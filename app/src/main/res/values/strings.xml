@@ -14,31 +14,22 @@
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
     <string name="share">Share</string>
-    <string name="close">Close</string>
     <string name="back">Back</string>
     <string name="search">Search</string>
     <string name="clear_all">Clear all</string>
     <string name="confirm">Confirm</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
-    <string name="ok">OK</string>
-    <string name="done">Done</string>
     <string name="add">Add</string>
     <string name="enable">Turn on</string>
-    <string name="disable">Turn off</string>
     <string name="open_settings">Open settings</string>
     <string name="not_available">Not available on this phone</string>
     <string name="not_available_short">Not available</string>
     <string name="not_enough_data">Not enough data</string>
     <string name="no_data">No data</string>
-    <string name="loading">Loading…</string>
-    <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="confirm_delete_title">Delete this item?</string>
     <string name="confirm_delete_message">This action cannot be undone.</string>
     <string name="export_csv">Export CSV</string>
-    <string name="export_success">Exported successfully</string>
-    <string name="export_failed">Export failed</string>
-    <string name="required_field">This field is required</string>
 
     <string name="home_scan_qr">Scan QR</string>
     <string name="home_today">Today</string>
@@ -50,9 +41,6 @@
     <string name="home_emergency_card">Emergency Card</string>
     <string name="home_emergency_card_hint">One-tap view for urgent help</string>
     <string name="home_no_card">Set up your Emergency Card</string>
-    <string name="home_add_medicine">Add medicine</string>
-    <string name="home_log_water">Log water</string>
-    <string name="home_add_bill">Add bill</string>
 
     <string name="ch_charging_alarm_name">Charging alarms</string>
     <string name="ch_charging_alarm_desc">High-priority alerts for charge level, low battery and overheat alarms</string>
@@ -113,7 +101,6 @@
     <string name="rel_oem_note">Some phone brands (Xiaomi, Oppo, Vivo, Realme, Samsung and others) stop background apps to save power. Allow auto-start or no-restrictions for VM Utilities in your phone settings if alarms miss.</string>
     <string name="rel_test_alarm">Test alarm now</string>
     <string name="rel_test_notif">Test notification</string>
-    <string name="rel_exact_fallback_notice">Exact alarm permission is off. Reminders may arrive late.</string>
 
     <string name="backup_warning">Backup JSON files are NOT encrypted. Store them safely.</string>
     <string name="backup_exclude_sensitive">Exclude My QR Wallet and Emergency Card</string>
@@ -152,7 +139,6 @@
     <string name="alarm_type">Alarm type</string>
     <string name="alarm_threshold">Threshold</string>
     <string name="alarm_sound">Alarm sound</string>
-    <string name="alarm_sound_default">Default alarm tone</string>
     <string name="alarm_vibrate">Vibrate</string>
     <string name="alarm_volume_note">Uses your phone\'s alarm volume.</string>
     <string name="alarm_ring_mode">Ring duration</string>
@@ -171,7 +157,6 @@
     <string name="alarm_action_snoozed">Snoozed</string>
     <string name="alarm_action_auto_stopped">Auto-stopped</string>
     <string name="alarm_action_expired">Expired</string>
-    <string name="alarm_threshold_invalid">Enter a valid value for this alarm type.</string>
 
     <string name="filter_week">This week</string>
     <string name="filter_month">This month</string>
@@ -269,10 +254,7 @@
     <string name="qr_saved_gallery">Saved to gallery</string>
     <string name="qr_save_wallet">Save to Wallet</string>
     <string name="qr_copy_content">Copy content</string>
-
-    <string name="scanner_permission_reason">Camera access is needed only to scan QR codes offline on your phone.</string>
     <string name="scanner_permission_denied">Camera permission denied. Enable it in Settings or scan an image from your gallery.</string>
-    <string name="scanner_no_camera">No camera available on this phone.</string>
     <string name="scanner_from_gallery">Scan from gallery</string>
     <string name="scanner_torch">Flashlight</string>
     <string name="scanner_hint">Hold steady and keep the QR code inside the frame.</string>
@@ -287,9 +269,7 @@
     <string name="scanner_open_chat">Open chat</string>
     <string name="scanner_open_dialer">Open dialer</string>
     <string name="scanner_history">Scan history</string>
-    <string name="scanner_save_history">Save scan history</string>
     <string name="scanner_history_empty">No scans saved yet.</string>
-    <string name="scanner_rescan">Scan again</string>
 
     <string name="wallet_empty">Your QR Wallet is empty. Save QR codes from the generator or scanner.</string>
     <string name="wallet_title">Title</string>
@@ -298,8 +278,6 @@
     <string name="wallet_show_details">Show details</string>
     <string name="wallet_hide_details">Hide details</string>
     <string name="wallet_add_manual">Add manually</string>
-    <string name="wallet_locked">Unlock to view My QR Wallet</string>
-    <string name="wallet_unlock">Unlock</string>
     <string name="wallet_content">QR content</string>
 
     <string name="wa_country_code">Country code</string>
@@ -310,9 +288,7 @@
     <string name="wa_copy_link">Copy link</string>
     <string name="wa_invalid_number">Enter 6 to 15 digits after the country code.</string>
     <string name="wa_not_installed">WhatsApp is not installed. Open link in browser instead?</string>
-    <string name="wa_open_browser">Open in browser</string>
     <string name="wa_recents">Recent numbers</string>
-    <string name="wa_save_recents">Save recent numbers</string>
     <string name="wa_disclaimer">Opens a wa.me link only. Does not send messages automatically.</string>
 
 
@@ -330,8 +306,6 @@
     <string name="med_dose_note">Dose note (e.g. 1 tablet)</string>
     <string name="med_notes">Notes (e.g. after food)</string>
     <string name="med_times">Times per day</string>
-    <string name="med_add_time">Add time</string>
-    <string name="med_schedule">Schedule</string>
     <string name="med_every_day">Every day</string>
     <string name="med_weekdays">Chosen weekdays</string>
     <string name="med_one_time">One-time date</string>
@@ -345,7 +319,6 @@
     <string name="med_missed">Missed</string>
     <string name="med_pending">Pending</string>
     <string name="med_all">All medicines</string>
-    <string name="med_archive">Archive</string>
     <string name="med_history">History</string>
     <string name="med_adherence">Adherence (taken ÷ scheduled)</string>
     <string name="med_empty">No medicines added yet.</string>
@@ -367,7 +340,6 @@
     <string name="water_avg_all">Avg (all days in range)</string>
     <string name="water_empty">No water logged for this day.</string>
     <string name="water_note">Goal is a personal target, not medical advice.</string>
-    <string name="water_future_blocked">Future days cannot be logged.</string>
 
     <string name="bill_add">Add bill</string>
     <string name="bill_edit">Edit bill</string>
@@ -379,20 +351,10 @@
     <string name="bill_repeat">Repeat</string>
     <string name="bill_repeat_none">No repeat</string>
     <string name="bill_repeat_monthly">Monthly</string>
-    <string name="bill_repeat_bimonthly">Every 2 months</string>
     <string name="bill_repeat_quarterly">Quarterly</string>
     <string name="bill_repeat_yearly">Yearly</string>
-    <string name="bill_lead_times">Remind me</string>
-    <string name="bill_lead_0">On due date</string>
-    <string name="bill_lead_1">1 day before</string>
-    <string name="bill_lead_3">3 days before</string>
-    <string name="bill_lead_7">7 days before</string>
     <string name="bill_mark_paid">Mark paid</string>
     <string name="bill_paid_history">Paid history</string>
-    <string name="bill_overdue">Overdue</string>
-    <string name="bill_due_today">Due today</string>
-    <string name="bill_this_week">This week</string>
-    <string name="bill_later">Later</string>
     <string name="bill_unpaid_month">Unpaid this month: %1$s</string>
     <string name="bill_amount_not_set">%1$d without amount</string>
     <string name="bill_empty">No bills added yet.</string>

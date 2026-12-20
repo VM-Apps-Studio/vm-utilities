@@ -14,31 +14,22 @@
     <string name="copy">कॉपी</string>
     <string name="copied">कॉपी हो गया</string>
     <string name="share">शेयर</string>
-    <string name="close">बंद करें</string>
     <string name="back">वापस</string>
     <string name="search">खोजें</string>
     <string name="clear_all">सब हटाएं</string>
     <string name="confirm">पुष्टि करें</string>
     <string name="yes">हाँ</string>
     <string name="no">नहीं</string>
-    <string name="ok">ठीक है</string>
-    <string name="done">हो गया</string>
     <string name="add">जोड़ें</string>
     <string name="enable">चालू करें</string>
-    <string name="disable">बंद करें</string>
     <string name="open_settings">सेटिंग्स खोलें</string>
     <string name="not_available">इस फ़ोन पर उपलब्ध नहीं</string>
     <string name="not_available_short">उपलब्ध नहीं</string>
     <string name="not_enough_data">पर्याप्त डेटा नहीं</string>
     <string name="no_data">कोई डेटा नहीं</string>
-    <string name="loading">लोड हो रहा है…</string>
-    <string name="error_generic">कुछ गड़बड़ हुई। कृपया फिर प्रयास करें।</string>
     <string name="confirm_delete_title">क्या इसे हटाएं?</string>
     <string name="confirm_delete_message">यह कार्य वापस नहीं लिया जा सकता।</string>
     <string name="export_csv">CSV निर्यात</string>
-    <string name="export_success">निर्यात सफल रहा</string>
-    <string name="export_failed">निर्यात विफल रहा</string>
-    <string name="required_field">यह फ़ील्ड ज़रूरी है</string>
 
     <string name="home_scan_qr">QR स्कैन करें</string>
     <string name="home_today">आज</string>
@@ -50,9 +41,6 @@
     <string name="home_emergency_card">आपातकालीन कार्ड</string>
     <string name="home_emergency_card_hint">ज़रूरत में तुरंत देखने के लिए</string>
     <string name="home_no_card">अपना आपातकालीन कार्ड बनाएं</string>
-    <string name="home_add_medicine">दवा जोड़ें</string>
-    <string name="home_log_water">पानी दर्ज करें</string>
-    <string name="home_add_bill">बिल जोड़ें</string>
 
     <string name="ch_charging_alarm_name">चार्जिंग अलार्म</string>
     <string name="ch_charging_alarm_desc">चार्ज स्तर, कम बैटरी और ज़्यादा गर्मी के उच्च प्राथमिकता अलार्म</string>
@@ -113,7 +101,6 @@
     <string name="rel_oem_note">कुछ फ़ोन ब्रांड (Xiaomi, Oppo, Vivo, Realme, Samsung आदि) बैकग्राउंड ऐप बंद कर देते हैं। अलार्म छूटने पर अपने फ़ोन की सेटिंग्स में VM Utilities के लिए ऑटो-स्टार्ट या बिना प्रतिबंध चालू करें।</string>
     <string name="rel_test_alarm">अभी टेस्ट अलार्म बजाएं</string>
     <string name="rel_test_notif">टेस्ट नोटिफ़िकेशन भेजें</string>
-    <string name="rel_exact_fallback_notice">सटीक अलार्म अनुमति बंद है। रिमाइंडर देर से आ सकते हैं।</string>
 
     <string name="backup_warning">बैकअप JSON फ़ाइल एन्क्रिप्ट नहीं होती। इसे सुरक्षित रखें।</string>
     <string name="backup_exclude_sensitive">मेरा QR वॉलेट और आपातकालीन कार्ड शामिल न करें</string>
@@ -152,7 +139,6 @@
     <string name="alarm_type">अलार्म प्रकार</string>
     <string name="alarm_threshold">सीमा मान</string>
     <string name="alarm_sound">अलार्म ध्वनि</string>
-    <string name="alarm_sound_default">डिफ़ॉल्ट अलार्म टोन</string>
     <string name="alarm_vibrate">कंपन</string>
     <string name="alarm_volume_note">फ़ोन के अलार्म वॉल्यूम का उपयोग होता है।</string>
     <string name="alarm_ring_mode">बजने की अवधि</string>
@@ -171,7 +157,6 @@
     <string name="alarm_action_snoozed">स्नूज़ किया</string>
     <string name="alarm_action_auto_stopped">अपने आप बंद</string>
     <string name="alarm_action_expired">समय समाप्त</string>
-    <string name="alarm_threshold_invalid">इस अलार्म प्रकार के लिए सही मान दर्ज करें।</string>
 
     <string name="filter_week">यह सप्ताह</string>
     <string name="filter_month">यह महीना</string>
@@ -269,10 +254,7 @@
     <string name="qr_saved_gallery">गैलरी में सहेज दिया गया</string>
     <string name="qr_save_wallet">वॉलेट में सहेजें</string>
     <string name="qr_copy_content">सामग्री कॉपी करें</string>
-
-    <string name="scanner_permission_reason">QR कोड को ऑफ़लाइन स्कैन करने के लिए केवल कैमरे की अनुमति चाहिए।</string>
     <string name="scanner_permission_denied">कैमरा अनुमति नहीं मिली। सेटिंग्स से चालू करें या गैलरी से चुनें।</string>
-    <string name="scanner_no_camera">इस फ़ोन पर कैमरा उपलब्ध नहीं है।</string>
     <string name="scanner_from_gallery">गैलरी से स्कैन</string>
     <string name="scanner_torch">फ़्लैशलाइट</string>
     <string name="scanner_hint">हाथ स्थिर रखें और QR कोड को फ्रेम के अंदर रखें।</string>
@@ -287,9 +269,7 @@
     <string name="scanner_open_chat">चैट खोलें</string>
     <string name="scanner_open_dialer">डायलर खोलें</string>
     <string name="scanner_history">स्कैन इतिहास</string>
-    <string name="scanner_save_history">स्कैन इतिहास सहेजें</string>
     <string name="scanner_history_empty">अभी कोई स्कैन सहेजा नहीं गया है।</string>
-    <string name="scanner_rescan">फिर से स्कैन करें</string>
 
     <string name="wallet_empty">आपका QR वॉलेट खाली है। जनरेटर या स्कैनर से कोड सहेजें।</string>
     <string name="wallet_title">शीर्षक</string>
@@ -298,8 +278,6 @@
     <string name="wallet_show_details">विवरण दिखाएं</string>
     <string name="wallet_hide_details">विवरण छिपाएं</string>
     <string name="wallet_add_manual">हाथ से जोड़ें</string>
-    <string name="wallet_locked">मेरा QR वॉलेट देखने के लिए अनलॉक करें</string>
-    <string name="wallet_unlock">अनलॉक करें</string>
     <string name="wallet_content">QR सामग्री</string>
 
     <string name="wa_country_code">देश कोड</string>
@@ -310,9 +288,7 @@
     <string name="wa_copy_link">लिंक कॉपी करें</string>
     <string name="wa_invalid_number">देश कोड के बाद 6 से 15 अंक दर्ज करें।</string>
     <string name="wa_not_installed">WhatsApp इंस्टॉल नहीं है। ब्राउज़र में खोलें?</string>
-    <string name="wa_open_browser">ब्राउज़र में खोलें</string>
     <string name="wa_recents">हाल के नंबर</string>
-    <string name="wa_save_recents">हाल के नंबर सहेजें</string>
     <string name="wa_disclaimer">केवल wa.me लिंक खोलता है। अपने आप संदेश नहीं भेजता।</string>
 
 
@@ -330,8 +306,6 @@
     <string name="med_dose_note">खुराक (जैसे: 1 गोली)</string>
     <string name="med_notes">नोट (जैसे: खाने के बाद)</string>
     <string name="med_times">दिन में समय</string>
-    <string name="med_add_time">समय जोड़ें</string>
-    <string name="med_schedule">शेड्यूल</string>
     <string name="med_every_day">रोज़ाना</string>
     <string name="med_weekdays">चुने हुए दिन</string>
     <string name="med_one_time">एक बार की तारीख</string>
@@ -345,7 +319,6 @@
     <string name="med_missed">छूट गई</string>
     <string name="med_pending">लंबित</string>
     <string name="med_all">सभी दवाएं</string>
-    <string name="med_archive">आर्काइव</string>
     <string name="med_history">इतिहास</string>
     <string name="med_adherence">नियमितता (ली गई ÷ तय खुराक)</string>
     <string name="med_empty">अभी कोई दवा नहीं जोड़ी गई है।</string>
@@ -367,7 +340,6 @@
     <string name="water_avg_all">औसत (सभी दिन)</string>
     <string name="water_empty">इस दिन के लिए पानी दर्ज नहीं है।</string>
     <string name="water_note">यह लक्ष्य आपकी अपनी पसंद है, चिकित्सीय सलाह नहीं।</string>
-    <string name="water_future_blocked">आने वाले दिनों में पानी दर्ज नहीं किया जा सकता।</string>
 
     <string name="bill_add">बिल जोड़ें</string>
     <string name="bill_edit">बिल बदलें</string>
@@ -379,20 +351,10 @@
     <string name="bill_repeat">दोहराव</string>
     <string name="bill_repeat_none">एक बार</string>
     <string name="bill_repeat_monthly">मासिक</string>
-    <string name="bill_repeat_bimonthly">हर 2 महीने</string>
     <string name="bill_repeat_quarterly">तिमाही</string>
     <string name="bill_repeat_yearly">वार्षिक</string>
-    <string name="bill_lead_times">कब याद दिलाएं</string>
-    <string name="bill_lead_0">उसी दिन</string>
-    <string name="bill_lead_1">1 दिन पहले</string>
-    <string name="bill_lead_3">3 दिन पहले</string>
-    <string name="bill_lead_7">7 दिन पहले</string>
     <string name="bill_mark_paid">भुगतान हो गया</string>
     <string name="bill_paid_history">भुगतान इतिहास</string>
-    <string name="bill_overdue">बकाया</string>
-    <string name="bill_due_today">आज देय</string>
-    <string name="bill_this_week">इस सप्ताह</string>
-    <string name="bill_later">बाद में</string>
     <string name="bill_unpaid_month">इस माह का बकाया: %1$s</string>
     <string name="bill_amount_not_set">%1$d बिना राशि</string>
     <string name="bill_empty">अभी कोई बिल नहीं जोड़ा गया है।</string>
