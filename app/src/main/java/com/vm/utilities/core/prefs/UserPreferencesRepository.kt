@@ -1,0 +1,127 @@
+package com.vm.utilities.core.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.vmDataStore: DataStore<Preferences> by preferencesDataStore(name = "vm_utilities_prefs")
+
+data class UserPrefs(
+    val language: String = "hi",
+    val themeMode: String = "system",
+    val use24Hour: Boolean = false,
+    val useFahrenheit: Boolean = false,
+    val appLockEnabled: Boolean = false,
+    val lockWallet: Boolean = true,
+    val lockEmergencyCard: Boolean = false,
+    val flagSecureBankQr: Boolean = true,
+    val batteryMonitorEnabled: Boolean = false,
+    val saveScanHistory: Boolean = true,
+    val saveWaRecents: Boolean = true,
+    val waterGoalMl: Int = 2000,
+    val waterStartMinute: Int = 8 * 60,
+    val waterEndMinute: Int = 22 * 60,
+    val waterIntervalMin: Int = 90,
+    val waterStopAfterGoal: Boolean = true,
+    val medSnoozeMin: Int = 10,
+    val medMaxRepeats: Int = 1,
+    val emergencyLockNotif: Boolean = false,
+    val emergencyLockShowBlood: Boolean = true,
+    val emergencyLockShowContact: Boolean = true
+)
+
+class UserPreferencesRepository(private val context: Context) {
+    private object Keys {
+        val LANGUAGE = stringPreferencesKey("language")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val USE_24H = booleanPreferencesKey("use_24h")
+        val USE_FAHRENHEIT = booleanPreferencesKey("use_fahrenheit")
+        val APP_LOCK = booleanPreferencesKey("app_lock")
+        val LOCK_WALLET = booleanPreferencesKey("lock_wallet")
+        val LOCK_EMERGENCY = booleanPreferencesKey("lock_emergency")
+        val FLAG_SECURE_BANK = booleanPreferencesKey("flag_secure_bank")
+        val BATTERY_MONITOR = booleanPreferencesKey("battery_monitor")
+        val SAVE_SCAN_HISTORY = booleanPreferencesKey("save_scan_history")
+        val SAVE_WA_RECENTS = booleanPreferencesKey("save_wa_recents")
+        val WATER_GOAL = intPreferencesKey("water_goal_ml")
+        val WATER_START = intPreferencesKey("water_start_min")
+        val WATER_END = intPreferencesKey("water_end_min")
+        val WATER_INTERVAL = intPreferencesKey("water_interval_min")
+        val WATER_STOP_GOAL = booleanPreferencesKey("water_stop_goal")
+        val MED_SNOOZE = intPreferencesKey("med_snooze_min")
+        val MED_REPEATS = intPreferencesKey("med_max_repeats")
+        val EMG_LOCK_NOTIF = booleanPreferencesKey("emg_lock_notif")
+        val EMG_LOCK_BLOOD = booleanPreferencesKey("emg_lock_blood")
+        val EMG_LOCK_CONTACT = booleanPreferencesKey("emg_lock_contact")
+    }
+
+    val prefsFlow: Flow<UserPrefs> = context.vmDataStore.data.map { p ->
+        UserPrefs(
+            language = p[Keys.LANGUAGE] ?: "hi",
+            themeMode = p[Keys.THEME_MODE] ?: "system",
+            use24Hour = p[Keys.USE_24H] ?: false,
+            useFahrenheit = p[Keys.USE_FAHRENHEIT] ?: false,
+            appLockEnabled = p[Keys.APP_LOCK] ?: false,
+            lockWallet = p[Keys.LOCK_WALLET] ?: true,
+            lockEmergencyCard = p[Keys.LOCK_EMERGENCY] ?: false,
+            flagSecureBankQr = p[Keys.FLAG_SECURE_BANK] ?: true,
+            batteryMonitorEnabled = p[Keys.BATTERY_MONITOR] ?: false,
+            saveScanHistory = p[Keys.SAVE_SCAN_HISTORY] ?: true,
+            saveWaRecents = p[Keys.SAVE_WA_RECENTS] ?: true,
+            waterGoalMl = p[Keys.WATER_GOAL] ?: 2000,
+            waterStartMinute = p[Keys.WATER_START] ?: (8 * 60),
+            waterEndMinute = p[Keys.WATER_END] ?: (22 * 60),
+            waterIntervalMin = p[Keys.WATER_INTERVAL] ?: 90,
+            waterStopAfterGoal = p[Keys.WATER_STOP_GOAL] ?: true,
+            medSnoozeMin = p[Keys.MED_SNOOZE] ?: 10,
+            medMaxRepeats = p[Keys.MED_REPEATS] ?: 1,
+            emergencyLockNotif = p[Keys.EMG_LOCK_NOTIF] ?: false,
+            emergencyLockShowBlood = p[Keys.EMG_LOCK_BLOOD] ?: true,
+            emergencyLockShowContact = p[Keys.EMG_LOCK_CONTACT] ?: true
+        )
+    }
+
+    suspend fun current(): UserPrefs = prefsFlow.first()
+
+    suspend fun setLanguage(lang: String) { context.vmDataStore.edit { it[Keys.LANGUAGE] = lang } }
+    suspend fun setThemeMode(mode: String) { context.vmDataStore.edit { it[Keys.THEME_MODE] = mode } }
+    suspend fun setUse24Hour(v: Boolean) { context.vmDataStore.edit { it[Keys.USE_24H] = v } }
+    suspend fun setUseFahrenheit(v: Boolean) { context.vmDataStore.edit { it[Keys.USE_FAHRENHEIT] = v } }
+    suspend fun setAppLockEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.APP_LOCK] = v } }
+    suspend fun setLockWallet(v: Boolean) { context.vmDataStore.edit { it[Keys.LOCK_WALLET] = v } }
+    suspend fun setLockEmergencyCard(v: Boolean) { context.vmDataStore.edit { it[Keys.LOCK_EMERGENCY] = v } }
+    suspend fun setFlagSecureBankQr(v: Boolean) { context.vmDataStore.edit { it[Keys.FLAG_SECURE_BANK] = v } }
+    suspend fun setBatteryMonitorEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.BATTERY_MONITOR] = v } }
+    suspend fun setSaveScanHistory(v: Boolean) { context.vmDataStore.edit { it[Keys.SAVE_SCAN_HISTORY] = v } }
+    suspend fun setSaveWaRecents(v: Boolean) { context.vmDataStore.edit { it[Keys.SAVE_WA_RECENTS] = v } }
+
+    suspend fun updateWaterSettings(goalMl: Int, startMin: Int, endMin: Int, intervalMin: Int, stopAfterGoal: Boolean) {
+        context.vmDataStore.edit {
+            it[Keys.WATER_GOAL] = goalMl
+            it[Keys.WATER_START] = startMin
+            it[Keys.WATER_END] = endMin
+            it[Keys.WATER_INTERVAL] = intervalMin
+            it[Keys.WATER_STOP_GOAL] = stopAfterGoal
+        }
+    }
+
+    suspend fun setEmergencyLockSettings(enabled: Boolean, showBlood: Boolean, showContact: Boolean) {
+        context.vmDataStore.edit {
+            it[Keys.EMG_LOCK_NOTIF] = enabled
+            it[Keys.EMG_LOCK_BLOOD] = showBlood
+            it[Keys.EMG_LOCK_CONTACT] = showContact
+        }
+    }
+
+    suspend fun clearAll() {
+        context.vmDataStore.edit { it.clear() }
+    }
+}

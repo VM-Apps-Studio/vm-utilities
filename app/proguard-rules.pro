@@ -1,0 +1,3 @@
+-keep class com.vm.utilities.data.db.** { *; }
+-keep class * extends androidx.room.RoomDatabase
+-keep class com.google.mlkit.** { *; }

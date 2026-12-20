@@ -1,0 +1,273 @@
+package com.vm.utilities
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.vm.utilities.core.security.AppLockManager
+import com.vm.utilities.core.theme.VmUtilitiesTheme
+import com.vm.utilities.core.ui.Routes
+import com.vm.utilities.feature.battery.AlarmEditorScreen
+import com.vm.utilities.feature.battery.AlarmLogScreen
+import com.vm.utilities.feature.battery.AlarmsScreen
+import com.vm.utilities.feature.battery.BatteryHubScreen
+import com.vm.utilities.feature.battery.BatteryInfoScreen
+import com.vm.utilities.feature.battery.BatteryViewModel
+import com.vm.utilities.feature.battery.ChargerCheckScreen
+import com.vm.utilities.feature.battery.ChargingHistoryScreen
+import com.vm.utilities.feature.battery.SessionDetailScreen
+import com.vm.utilities.feature.home.HomeScreen
+import com.vm.utilities.feature.info.DeviceNetworkInfoScreen
+import com.vm.utilities.feature.info.EmergencyCardEditorScreen
+import com.vm.utilities.feature.info.EmergencyCardScreen
+import com.vm.utilities.feature.info.MyInfoScreen
+import com.vm.utilities.feature.info.MyInfoViewModel
+import com.vm.utilities.feature.qr.QrGeneratorScreen
+import com.vm.utilities.feature.qr.QrHubScreen
+import com.vm.utilities.feature.qr.QrScannerScreen
+import com.vm.utilities.feature.qr.QrViewModel
+import com.vm.utilities.feature.qr.QrWalletScreen
+import com.vm.utilities.feature.qr.ScanHistoryScreen
+import com.vm.utilities.feature.qr.WalletFullScreen
+import com.vm.utilities.feature.qr.WhatsAppChatScreen
+import com.vm.utilities.feature.reminders.BillCategoriesScreen
+import com.vm.utilities.feature.reminders.BillEditorScreen
+import com.vm.utilities.feature.reminders.BillPaidHistoryScreen
+import com.vm.utilities.feature.reminders.MedicineEditorScreen
+import com.vm.utilities.feature.reminders.MedicineHistoryScreen
+import com.vm.utilities.feature.reminders.RemindersScreen
+import com.vm.utilities.feature.reminders.RemindersViewModel
+import com.vm.utilities.feature.reminders.WaterHistoryScreen
+import com.vm.utilities.feature.reminders.WaterSettingsScreen
+import com.vm.utilities.feature.settings.AboutScreen
+import com.vm.utilities.feature.settings.BackupRestoreScreen
+import com.vm.utilities.feature.settings.ReliabilityChecklistScreen
+import com.vm.utilities.feature.settings.SettingsScreen
+import com.vm.utilities.feature.settings.SettingsViewModel
+
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val settingsVm: SettingsViewModel = viewModel()
+            val batteryVm: BatteryViewModel = viewModel()
+            val qrVm: QrViewModel = viewModel()
+            val remindersVm: RemindersViewModel = viewModel()
+            val infoVm: MyInfoViewModel = viewModel()
+            val prefs by settingsVm.prefs.collectAsState()
+            VmUtilitiesTheme(themeMode = prefs.themeMode) {
+                VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun VmRootScaffold(
+    settingsVm: SettingsViewModel,
+    batteryVm: BatteryViewModel,
+    qrVm: QrViewModel,
+    remindersVm: RemindersViewModel,
+    infoVm: MyInfoViewModel
+) {
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route ?: Routes.HOME
+    val prefs by settingsVm.prefs.collectAsState()
+    val context = LocalContext.current
+    val unlockTitle = stringResource(R.string.app_lock_prompt_title)
+    val unlockSub = stringResource(R.string.app_lock_prompt_subtitle)
+
+    fun openWithOptionalLock(shouldLock: Boolean, route: String) {
+        if (shouldLock && context is FragmentActivity && AppLockManager.hasDeviceScreenLock(context)) {
+            AppLockManager.authenticate(
+                activity = context,
+                title = unlockTitle,
+                subtitle = unlockSub,
+                onSuccess = { navController.navigate(route) },
+                onError = { }
+            )
+        } else {
+            navController.navigate(route)
+        }
+    }
+
+    val bottomItems = listOf(
+        Triple(Routes.HOME, R.string.nav_home, Icons.Default.Home),
+        Triple(Routes.BATTERY, R.string.nav_battery, Icons.Default.BatteryChargingFull),
+        Triple(Routes.QR, R.string.nav_qr, Icons.Default.QrCodeScanner),
+        Triple(Routes.REMINDERS, R.string.nav_reminders, Icons.Default.Notifications),
+        Triple(Routes.INFO, R.string.nav_info, Icons.Default.Person)
+    )
+    val showBottomBar = currentRoute in bottomItems.map { it.first }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    bottomItems.forEach { (route, labelRes, icon) ->
+                        NavigationBarItem(
+                            selected = currentRoute == route,
+                            onClick = {
+                                navController.navigate(route) {
+                                    popUpTo(Routes.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(icon, contentDescription = stringResource(labelRes)) },
+                            label = { Text(stringResource(labelRes), maxLines = 1) }
+                        )
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            NavHost(navController = navController, startDestination = Routes.HOME) {
+                composable(Routes.HOME) {
+                    HomeScreen(
+                        batteryVm, remindersVm, prefs,
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenBattery = { navController.navigate(Routes.BATTERY) },
+                        onOpenScanner = { navController.navigate(Routes.QR_SCAN) },
+                        onOpenReminders = { navController.navigate(Routes.REMINDERS) },
+                        onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) }
+                    )
+                }
+                composable(Routes.BATTERY) {
+                    BatteryHubScreen(
+                        batteryVm, prefs.useFahrenheit,
+                        { navController.navigate(Routes.BATTERY_ALARMS) },
+                        { navController.navigate(Routes.BATTERY_HISTORY) },
+                        { navController.navigate(Routes.BATTERY_INFO) },
+                        { navController.navigate(Routes.CHARGER_CHECK) }
+                    )
+                }
+                composable(Routes.BATTERY_ALARMS) {
+                    AlarmsScreen(batteryVm, prefs.useFahrenheit, { navController.popBackStack() },
+                        { navController.navigate(Routes.alarmEditor(0L)) },
+                        { navController.navigate(Routes.alarmEditor(it)) },
+                        { navController.navigate(Routes.BATTERY_ALARM_LOG) }
+                    )
+                }
+                composable(Routes.BATTERY_ALARM_EDITOR, arguments = listOf(navArgument("alarmId") { type = NavType.LongType })) {
+                    AlarmEditorScreen(batteryVm, it.arguments?.getLong("alarmId") ?: 0L) { navController.popBackStack() }
+                }
+                composable(Routes.BATTERY_ALARM_LOG) { AlarmLogScreen(batteryVm, prefs.use24Hour, prefs.useFahrenheit) { navController.popBackStack() } }
+                composable(Routes.BATTERY_HISTORY) {
+                    ChargingHistoryScreen(batteryVm, prefs.useFahrenheit, { navController.popBackStack() }) { navController.navigate(Routes.sessionDetail(it)) }
+                }
+                composable(Routes.BATTERY_SESSION_DETAIL, arguments = listOf(navArgument("sessionId") { type = NavType.LongType })) {
+                    SessionDetailScreen(batteryVm, it.arguments?.getLong("sessionId") ?: 0L, prefs.use24Hour, prefs.useFahrenheit) { navController.popBackStack() }
+                }
+                composable(Routes.BATTERY_INFO) { BatteryInfoScreen(batteryVm, prefs.useFahrenheit) { navController.popBackStack() } }
+                composable(Routes.CHARGER_CHECK) { ChargerCheckScreen(batteryVm) { navController.popBackStack() } }
+
+                composable(Routes.QR) {
+                    QrHubScreen(
+                        { navController.navigate(Routes.QR_SCAN) },
+                        { navController.navigate(Routes.QR_GENERATE) },
+                        { openWithOptionalLock(prefs.appLockEnabled && prefs.lockWallet, Routes.QR_WALLET) },
+                        { navController.navigate(Routes.QR_WHATSAPP) }
+                    )
+                }
+                composable(Routes.QR_SCAN) { QrScannerScreen(qrVm, { navController.popBackStack() }) { navController.navigate(Routes.QR_HISTORY) } }
+                composable(Routes.QR_GENERATE) { QrGeneratorScreen(qrVm) { navController.popBackStack() } }
+                composable(Routes.QR_HISTORY) { ScanHistoryScreen(qrVm, prefs.use24Hour) { navController.popBackStack() } }
+                composable(Routes.QR_WALLET) { QrWalletScreen(qrVm, { navController.popBackStack() }) { navController.navigate(Routes.walletFull(it)) } }
+                composable(Routes.QR_WALLET_FULL, arguments = listOf(navArgument("itemId") { type = NavType.LongType })) {
+                    WalletFullScreen(qrVm, it.arguments?.getLong("itemId") ?: 0L, prefs.flagSecureBankQr) { navController.popBackStack() }
+                }
+                composable(Routes.QR_WHATSAPP) {
+                    WhatsAppChatScreen(qrVm, { navController.popBackStack() }) { link ->
+                        qrVm.setPrefillGeneratorPayload(link)
+                        navController.navigate(Routes.QR_GENERATE)
+                    }
+                }
+
+                composable(Routes.REMINDERS) {
+                    RemindersScreen(
+                        remindersVm, prefs,
+                        onAddMedicine = { navController.navigate(Routes.medEditor(0L)) },
+                        onEditMedicine = { navController.navigate(Routes.medEditor(it)) },
+                        onOpenMedHistory = { navController.navigate(Routes.medHistory(it)) },
+                        onOpenWaterSettings = { navController.navigate(Routes.WATER_SETTINGS) },
+                        onOpenWaterHistory = { navController.navigate(Routes.WATER_HISTORY) },
+                        onAddBill = { navController.navigate(Routes.billEditor(0L)) },
+                        onEditBill = { navController.navigate(Routes.billEditor(it)) },
+                        onOpenBillPaidHistory = { navController.navigate(Routes.BILL_PAID_HISTORY) },
+                        onOpenBillCategories = { navController.navigate(Routes.BILL_CATEGORIES) }
+                    )
+                }
+                composable(Routes.MED_EDITOR, arguments = listOf(navArgument("medId") { type = NavType.LongType })) {
+                    MedicineEditorScreen(remindersVm, it.arguments?.getLong("medId") ?: 0L) { navController.popBackStack() }
+                }
+                composable(Routes.MED_HISTORY, arguments = listOf(navArgument("medId") { type = NavType.LongType })) {
+                    MedicineHistoryScreen(remindersVm, it.arguments?.getLong("medId") ?: 0L, prefs.use24Hour) { navController.popBackStack() }
+                }
+                composable(Routes.WATER_SETTINGS) { WaterSettingsScreen(remindersVm, prefs) { navController.popBackStack() } }
+                composable(Routes.WATER_HISTORY) { WaterHistoryScreen(remindersVm) { navController.popBackStack() } }
+                composable(Routes.BILL_EDITOR, arguments = listOf(navArgument("billId") { type = NavType.LongType })) {
+                    BillEditorScreen(remindersVm, it.arguments?.getLong("billId") ?: 0L) { navController.popBackStack() }
+                }
+                composable(Routes.BILL_PAID_HISTORY) { BillPaidHistoryScreen(remindersVm) { navController.popBackStack() } }
+                composable(Routes.BILL_CATEGORIES) { BillCategoriesScreen(remindersVm) { navController.popBackStack() } }
+
+                composable(Routes.INFO) {
+                    MyInfoScreen(
+                        onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
+                        onOpenDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) }
+                    )
+                }
+                composable(Routes.EMERGENCY_CARD) {
+                    EmergencyCardScreen(infoVm, prefs, { navController.popBackStack() }) { navController.navigate(Routes.EMERGENCY_CARD_EDIT) }
+                }
+                composable(Routes.EMERGENCY_CARD_EDIT) {
+                    EmergencyCardEditorScreen(infoVm) { navController.popBackStack() }
+                }
+                composable(Routes.DEVICE_INFO) { DeviceNetworkInfoScreen { navController.popBackStack() } }
+
+                composable(Routes.SETTINGS) {
+                    SettingsScreen(settingsVm, { navController.popBackStack() },
+                        { navController.navigate(Routes.RELIABILITY) },
+                        { navController.navigate(Routes.BACKUP) },
+                        { navController.navigate(Routes.ABOUT) }
+                    )
+                }
+                composable(Routes.RELIABILITY) { ReliabilityChecklistScreen { navController.popBackStack() } }
+                composable(Routes.BACKUP) { BackupRestoreScreen(settingsVm) { navController.popBackStack() } }
+                composable(Routes.ABOUT) { AboutScreen { navController.popBackStack() } }
+            }
+        }
+    }
+}
