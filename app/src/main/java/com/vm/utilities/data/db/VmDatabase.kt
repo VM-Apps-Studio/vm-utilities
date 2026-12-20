@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
         EmergencyCardEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class VmDatabase : RoomDatabase() {
     abstract fun batteryDao(): BatteryDao
