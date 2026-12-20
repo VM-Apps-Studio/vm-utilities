@@ -70,7 +70,10 @@ fun EmergencyCardEditorScreen(viewModel: MyInfoViewModel, onBack: () -> Unit) {
             OutlinedTextField(fullName, { fullName = it }, label = { Text(stringResource(R.string.emergency_full_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Text(stringResource(R.string.emergency_blood_group), style = MaterialTheme.typography.titleMedium)
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                bloodGroups.forEach { bg -> FilterChip(selected = bloodGroup == bg, onClick = { bloodGroup = bg }, label = { Text(bg) }) }
+                bloodGroups.forEach { bg ->
+                    val label = if (bg == "Unknown") stringResource(R.string.emergency_unknown_blood) else bg
+                    FilterChip(selected = bloodGroup == bg, onClick = { bloodGroup = bg }, label = { Text(label) })
+                }
             }
             Text(stringResource(R.string.emergency_contacts), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(c1Name, { c1Name = it }, label = { Text("1. ${stringResource(R.string.emergency_contact_name)}") }, modifier = Modifier.fillMaxWidth(), singleLine = true)

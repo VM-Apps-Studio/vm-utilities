@@ -119,7 +119,7 @@ fun EmergencyCardScreen(
 
                 OutlinedButton(
                     onClick = {
-                        val bmp = renderEmergencyBitmap(c)
+                        val bmp = renderEmergencyBitmap(context, c)
                         val ok = ImageExportHelper.saveBitmapToGallery(context, bmp, "vm_emergency_card") != null
                         if (ok) notice = savedMsg
                     },
@@ -147,20 +147,21 @@ fun EmergencyCardScreen(
     }
 }
 
-private fun renderEmergencyBitmap(c: EmergencyCardModel): Bitmap {
+private fun renderEmergencyBitmap(context: android.content.Context, c: EmergencyCardModel): Bitmap {
     val bmp = Bitmap.createBitmap(1080, 1440, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     canvas.drawColor(Color.WHITE)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1B6E3A"); textSize = 56f }
-    canvas.drawText("EMERGENCY CARD", 60f, 120f, paint)
+    canvas.drawText(context.getString(R.string.emergency_card_header), 60f, 120f, paint)
     paint.color = Color.BLACK; paint.textSize = 44f
+    val bloodDisplay = if (c.bloodGroup == "Unknown") context.getString(R.string.emergency_unknown_blood) else c.bloodGroup
     var y = 220f
     listOf(
-        "Name: ${c.fullName}",
-        "Blood Group: ${c.bloodGroup}",
-        "Allergies: ${c.allergies}",
-        "Conditions: ${c.conditions}",
-        "Medicines: ${c.medicinesNote}"
+        "${context.getString(R.string.emergency_full_name)}: ${c.fullName}",
+        "${context.getString(R.string.emergency_blood_group)}: $bloodDisplay",
+        "${context.getString(R.string.emergency_allergies)}: ${c.allergies}",
+        "${context.getString(R.string.emergency_conditions)}: ${c.conditions}",
+        "${context.getString(R.string.emergency_medicines)}: ${c.medicinesNote}"
     ).filter { it.substringAfter(": ").isNotBlank() }.forEach { line ->
         canvas.drawText(line, 60f, y, paint); y += 80f
     }

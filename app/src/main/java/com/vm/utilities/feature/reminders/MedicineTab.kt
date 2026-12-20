@@ -50,7 +50,15 @@ fun MedicineTab(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${med.name} · ${FormatUtils.formatMinuteOfDay(dose.minuteOfDay, use24h)}", style = MaterialTheme.typography.titleMedium)
-                            Text("${med.doseNote} · ${dose.status}", style = MaterialTheme.typography.bodyMedium)
+                            val statusLabel = stringResource(
+                                when (dose.status.uppercase()) {
+                                    "TAKEN" -> R.string.med_status_taken
+                                    "SKIPPED" -> R.string.med_status_skipped
+                                    "MISSED" -> R.string.med_missed
+                                    else -> R.string.med_pending
+                                }
+                            )
+                            Text("${med.doseNote} · $statusLabel", style = MaterialTheme.typography.bodyMedium)
                             if (dose.status == "PENDING") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(onClick = { viewModel.setDoseStatus(dose, "TAKEN") }, modifier = Modifier.weight(1f)) {

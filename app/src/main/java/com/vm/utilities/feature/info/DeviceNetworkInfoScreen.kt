@@ -98,13 +98,13 @@ private data class DeviceInfoBundle(
 private fun collectDeviceInfo(context: Context): DeviceInfoBundle {
     val metrics = context.resources.displayMetrics
     val device = listOf(
-        "Manufacturer" to Build.MANUFACTURER,
-        "Model" to Build.MODEL,
-        "Android" to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-        "Security Patch" to Build.VERSION.SECURITY_PATCH,
-        "CPU ABI" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "-"),
-        "CPU Cores" to Runtime.getRuntime().availableProcessors().toString(),
-        "Screen" to "${metrics.widthPixels}×${metrics.heightPixels} (${metrics.densityDpi} dpi)"
+        context.getString(R.string.device_lbl_manufacturer) to Build.MANUFACTURER,
+        context.getString(R.string.device_lbl_model) to Build.MODEL,
+        context.getString(R.string.device_lbl_android) to "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+        context.getString(R.string.device_lbl_security_patch) to Build.VERSION.SECURITY_PATCH,
+        context.getString(R.string.device_lbl_cpu_abi) to (Build.SUPPORTED_ABIS.firstOrNull() ?: "-"),
+        context.getString(R.string.device_lbl_cpu_cores) to Runtime.getRuntime().availableProcessors().toString(),
+        context.getString(R.string.device_lbl_screen) to "${metrics.widthPixels}×${metrics.heightPixels} (${metrics.densityDpi} dpi)"
     )
 
     val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -120,29 +120,33 @@ private fun collectDeviceInfo(context: Context): DeviceInfoBundle {
     val usedStGb = (totalStGb - freeStGb).coerceAtLeast(0.0)
 
     val memory = listOf(
-        "RAM Total" to String.format("%.1f GB", totalRamGb),
-        "RAM Available" to String.format("%.1f GB", availRamGb),
-        "RAM Used" to String.format("%.1f GB", usedRamGb),
-        "Storage Total" to String.format("%.1f GB", totalStGb),
-        "Storage Free" to String.format("%.1f GB", freeStGb),
-        "Storage Used" to String.format("%.1f GB", usedStGb)
+        context.getString(R.string.device_lbl_ram_total) to String.format("%.1f GB", totalRamGb),
+        context.getString(R.string.device_lbl_ram_available) to String.format("%.1f GB", availRamGb),
+        context.getString(R.string.device_lbl_ram_used) to String.format("%.1f GB", usedRamGb),
+        context.getString(R.string.device_lbl_storage_total) to String.format("%.1f GB", totalStGb),
+        context.getString(R.string.device_lbl_storage_free) to String.format("%.1f GB", freeStGb),
+        context.getString(R.string.device_lbl_storage_used) to String.format("%.1f GB", usedStGb)
     )
 
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
     val type = when {
-        caps == null -> "None"
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile"
-        else -> "Other"
+        caps == null -> context.getString(R.string.device_net_none)
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> context.getString(R.string.device_net_wifi)
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> context.getString(R.string.device_net_mobile)
+        else -> context.getString(R.string.device_net_other)
     }
-    val metered = if (cm.isActiveNetworkMetered) "Yes" else "No"
-    val localIp = findLocalIp() ?: "Not available"
+    val metered = context.getString(if (cm.isActiveNetworkMetered) R.string.common_yes else R.string.common_no)
+    val localIp = findLocalIp() ?: context.getString(R.string.common_not_available)
 
     return DeviceInfoBundle(
         deviceRows = device,
         memoryRows = memory,
-        networkRows = listOf("Connection" to type, "Metered" to metered, "Local IP" to localIp)
+        networkRows = listOf(
+            context.getString(R.string.device_lbl_connection) to type,
+            context.getString(R.string.device_lbl_metered) to metered,
+            context.getString(R.string.device_lbl_local_ip) to localIp
+        )
     )
 }
 

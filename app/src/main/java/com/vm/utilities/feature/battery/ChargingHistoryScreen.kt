@@ -128,8 +128,16 @@ fun ChargingHistoryScreen(
                         val dur = ((s.endTs ?: System.currentTimeMillis()) - s.startTs).coerceAtLeast(0L)
                         Card(modifier = Modifier.fillMaxWidth().clickable { onOpenSession(s.id) }) {
                             Column(modifier = Modifier.padding(14.dp)) {
+                                val plugLabel = stringResource(
+                                    when (s.plugType.uppercase()) {
+                                        "AC" -> R.string.plug_ac
+                                        "USB" -> R.string.plug_usb
+                                        "WIRELESS" -> R.string.plug_wireless
+                                        else -> R.string.plug_unplugged
+                                    }
+                                )
                                 Text(
-                                    "${FormatUtils.formatDateFromEpoch(s.startTs)} · ${FormatUtils.formatDurationMs(dur)} · ${s.plugType}",
+                                    "${FormatUtils.formatDateFromEpoch(s.startTs)} · ${FormatUtils.formatDurationMs(dur)} · $plugLabel",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
