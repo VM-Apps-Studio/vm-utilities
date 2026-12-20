@@ -73,12 +73,24 @@ The project follows a clean, modular MVVM layout with calculation rules separate
 
 ## Building the APK via GitHub Actions
 
-No `gradle-wrapper.jar` is needed. The workflow at `.github/workflows/android-build.yml` sets up JDK 17 and Gradle `8.7` using `gradle/actions/setup-gradle@v4`, runs unit tests, builds the APK, and uploads it as a downloadable artifact.
+No `gradle-wrapper.jar` is needed. The workflow at `.github/workflows/android-build.yml` uses Node.js 24-native GitHub Actions (`actions/checkout@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v6`, and `actions/upload-artifact@v7`), sets up JDK 17 and Gradle `8.7`, runs unit tests, builds the APK, and uploads it as a downloadable artifact.
 
 1. Extract this repository into a folder and push it to GitHub (`main` or `master` branch).
 2. Open your repository on GitHub → **Actions** tab → select the latest **Build VM Utilities APK** workflow run.
 3. Under **Artifacts**, download either `vm-utilities-release-apk` (if signing secrets are configured) or `vm-utilities-debug-apk`.
 4. Transfer or open the downloaded `.apk` on your Android phone, allow **Install unknown apps** for your browser or file manager when prompted, and install.
+
+## Automated Dependency & Action Updates (Dependabot)
+
+This repository includes:
+- `.github/dependabot.yml` — checks weekly (Monday, 09:00 IST) for updates to both **GitHub Actions** and **Gradle** dependencies. Minor and patch Gradle updates are grouped together.
+- `.github/workflows/auto-update.yml` — uses `dependabot/fetch-metadata@v3` (Node.js 24) to auto-approve and enable squash auto-merge **only for patch and minor updates** after CI passes. Major version updates stay open as PRs for manual review so breaking changes do not silently break the app.
+
+### One-Time GitHub Repository Setup for Auto-Merge
+
+1. Open **GitHub Repository → Settings → General** and enable **Allow auto-merge**.
+2. Open **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, and check **Allow GitHub Actions to create and approve pull requests**.
+3. (Recommended) Add a branch protection rule for `main` requiring the **build** check (`Build VM Utilities APK`) to pass before merging, so GitHub waits for unit tests and APK compilation before completing any auto-merge.
 
 ## Signing Setup (Recommended for Updating Without Data Loss)
 
