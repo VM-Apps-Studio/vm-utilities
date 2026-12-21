@@ -4,10 +4,59 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Top-Left Tile (Mint): Power / Utility Spark -->
+    <path
+        android:fillColor="#C9F2DB"
+        android:pathData="M34,27h13c3.31,0 6,2.69 6,6v13c0,3.31 -2.69,6 -6,6H34c-3.31,0 -6,-2.69 -6,-6V33c0,-3.31 2.69,-6 6,-6z" />
+    <path
+        android:fillColor="#0B3B2D"
+        android:pathData="M41.2,31.5l-5.8,7.6h4.1l-1.2,5.3l5.9,-7.6h-4.1l1.1,-5.3z" />
+
+    <!-- Top-Right Tile (White): QR Finder Square -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M45,26h18v6h8c2.2,0 4,1.8 4,4v42c0,2.2 -1.8,4 -4,4H37c-2.2,0 -4,-1.8 -4,-4V36c0,-2.2 1.8,-4 4,-4h8V26zM39,38v38h30V38H39z" />
+        android:pathData="M61,27h13c3.31,0 6,2.69 6,6v13c0,3.31 -2.69,6 -6,6H61c-3.31,0 -6,-2.69 -6,-6V33c0,-3.31 2.69,-6 6,-6z" />
     <path
-        android:fillColor="#A5E6BA"
-        android:pathData="M56,43l-11,17h8l-2,13l12,-17h-8l1,-13z" />
+        android:fillColor="#0B3B2D"
+        android:pathData="M64.2,32.5h7.4c1.0,0 1.8,0.8 1.8,1.8v7.4c0,1.0 -0.8,1.8 -1.8,1.8h-7.4c-1.0,0 -1.8,-0.8 -1.8,-1.8v-7.4c0,-1.0 0.8,-1.8 1.8,-1.8zM64.9,35.0v5.8h5.8v-5.8h-5.8z" />
+
+    <!-- Bottom-Left Tile (White): Reminder / Pulse Ring -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,56h13c3.31,0 6,2.69 6,6v13c0,3.31 -2.69,6 -6,6H34c-3.31,0 -6,-2.69 -6,-6V62c0,-3.31 2.69,-6 6,-6z" />
+    <path
+        android:fillColor="#0B3B2D"
+        android:pathData="M39.8,63.2c3.4,0 6.2,2.8 6.2,6.2s-2.8,6.2 -6.2,6.2s-6.2,-2.8 -6.2,-6.2s2.8,-6.2 6.2,-6.2zM39.8,65.5c-2.15,0 -3.9,1.75 -3.9,3.9s1.75,3.9 3.9,3.9s3.9,-1.75 3.9,-3.9s-1.75,-3.9 -3.9,-3.9z" />
+    <path
+        android:fillColor="#0B3B2D"
+        android:pathData="M39.8,67.6c1.0,0 1.8,0.8 1.8,1.8s-0.8,1.8 -1.8,1.8s-1.8,-0.8 -1.8,-1.8s0.8,-1.8 1.8,-1.8z" />
+
+    <!-- Bottom-Right Tile (Mint): Shield + Check -->
+    <path
+        android:fillColor="#C9F2DB"
+        android:pathData="M61,56h13c3.31,0 6,2.69 6,6v13c0,3.31 -2.69,6 -6,6H61c-3.31,0 -6,-2.69 -6,-6V62c0,-3.31 2.69,-6 6,-6z" />
+    <path
+        android:fillColor="#0B3B2D"
+        android:pathData="M68.2,63.0l-5.0,2.1v4.0c0,3.2 2.1,5.9 5.0,6.9c2.9,-1.0 5.0,-3.7 5.0,-6.9v-4.0l-5.0,-2.1z" />
+    <path
+        android:fillColor="#C9F2DB"
+        android:pathData="M67.1,71.4l-2.2,-2.2l1.1,-1.1l1.1,1.1l2.9,-2.9l1.1,1.1l-4.0,4.0z" />
+
+    <!-- Central VM Brand Badge -->
+    <path
+        android:fillColor="#0B3B2D"
+        android:strokeColor="#C9F2DB"
+        android:strokeWidth="1.6"
+        android:pathData="M45,44h18c3.31,0 6,2.69 6,6v8c0,3.31 -2.69,6 -6,6H45c-3.31,0 -6,-2.69 -6,-6v-8c0,-3.31 2.69,-6 6,-6z" />
+
+    <!-- Crisp geometric 'V' -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.8,49.2h2.6l2.4,6.9l2.4,-6.9h2.5l-3.7,9.6h-2.5l-3.7,-9.6z" />
+
+    <!-- Crisp geometric 'M' -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54.6,49.2h2.4l2.3,5.2l2.3,-5.2h2.4v9.6h-2.2v-5.7l-1.9,4.3h-1.2l-1.9,-4.3v5.7h-2.2v-9.6z" />
 </vector>

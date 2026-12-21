@@ -362,7 +362,7 @@
     <string name="bill_new_category">New category name</string>
 
 
-    <!-- Phase 5: My Info & Home -->
+    <!-- Phase 5: My Info &amp; Home -->
 
     <string name="my_info_title">My Info</string>
     <string name="emergency_unverified">Information typed by you — not verified</string>
@@ -483,7 +483,7 @@
     <string name="battery_decrease">Decrease</string>
     <string name="battery_increase">Increase</string>
 
-    <!-- v1.6.2 QR Wallet & Generator UX fixes -->
+    <!-- v1.6.2 QR Wallet &amp; Generator UX fixes -->
     <string name="qr_saved_wallet">Saved to QR Wallet</string>
     <string name="qr_save_failed">Could not save QR to gallery</string>
     <string name="qr_sharing">Opening share sheet…</string>
@@ -496,4 +496,16 @@
     <string name="wallet_deleted">Removed from QR Wallet</string>
     <string name="wallet_pinned">Pinned to top</string>
     <string name="wallet_unpinned">Unpinned</string>
+
+    <!-- v1.7.0 Brand Identity &amp; Scalable ToolRegistry -->
+    <string name="cat_power_device">Power &amp; Device</string>
+    <string name="cat_qr_links">QR &amp; Links</string>
+    <string name="cat_reminders">Daily Reminders</string>
+    <string name="cat_personal">Personal &amp; Safety</string>
+    <string name="tool_battery_sub">Alarms &amp; 24h trend</string>
+    <string name="tool_scan_sub">Fast offline scanner</string>
+    <string name="tool_reminders_sub">Medicine, water &amp; bills</string>
+    <string name="tool_emergency_sub">Blood group &amp; contacts</string>
+    <string name="home_search_tools">Search tools…</string>
+    <string name="home_no_tools_found">No matching tools found.</string>
 </resources>

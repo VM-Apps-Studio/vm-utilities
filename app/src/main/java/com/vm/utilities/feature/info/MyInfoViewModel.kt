@@ -66,7 +66,7 @@ class MyInfoViewModel(app: Application) : AndroidViewModel(app) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notif = NotificationCompat.Builder(ctx, NotificationChannels.EMERGENCY_CARD)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_vm_utilities)
             .setContentTitle(ctx.getString(R.string.home_emergency_card))
             .setContentText(parts.joinToString(" · "))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

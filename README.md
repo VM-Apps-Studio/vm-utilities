@@ -139,3 +139,7 @@ Add these four secrets under **GitHub Repository → Settings → Secrets and va
 - **24-Hour Live Area Chart**: Real usage and charging trend graph powered by a lightweight local JSON ring buffer (no Room migration needed).
 - **Unified Safe Zone Alarm Range**: Quick inline `-` / `+` steppers and toggles for Low and Full charge alarms right on Battery Hub.
 - **Offline Voice Alert & Battery-Friendly Monitor**: Optional built-in Android TTS spoken alerts (Hindi/English) plus throttled foreground notification updates to minimize background drain.
+
+## v1.7.0 Highlights
+- **New Universal Brand Logo (4-Tile Bento Utility Grid)**: Replaced the battery-only launcher icon with a balanced adaptive vector icon (`ic_launcher_foreground.xml`), deep emerald-teal gradient background, Android 13+ monochrome themed icon, clean status-bar notification icon (`ic_stat_vm_utilities.xml`), and in-app brand badge.
+- **Scalable `ToolRegistry` Dashboard**: Refactored `HomeScreen` to render dynamically from a central `ToolRegistry` organized into categories (`Power & Device`, `QR & Links`, `Daily Reminders`, `Personal & Safety`), complete with instant live tool search.

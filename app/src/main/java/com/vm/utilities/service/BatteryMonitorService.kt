@@ -436,7 +436,7 @@ class BatteryMonitorService : Service() {
         )
 
         val notif = NotificationCompat.Builder(this, NotificationChannels.CHARGING_ALARM)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_vm_utilities)
             .setContentTitle(alarm.label)
             .setContentText("${state.level}%")
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -479,7 +479,7 @@ class BatteryMonitorService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, NotificationChannels.BATTERY_MONITOR)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_vm_utilities)
             .setContentTitle(getString(R.string.battery_monitor))
             .setContentText(getString(R.string.battery_monitor_on, level, statusLabel))
             .setContentIntent(pi)
