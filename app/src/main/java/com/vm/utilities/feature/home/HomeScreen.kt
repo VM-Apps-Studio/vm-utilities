@@ -198,7 +198,7 @@ fun HomeScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DashboardToolTile(
                     title = stringResource(R.string.nav_reminders),
-                    subtitle = "$waterPct% · $due7Count",
+                    subtitle = stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count),
                     icon = Icons.Default.Notifications,
                     badgeBg = MaterialTheme.colorScheme.tertiaryContainer,
                     badgeTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -232,7 +232,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) {
                     Icon(Icons.Default.MedicalInformation, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-                    Text(stringResource(R.string.home_emergency_card), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.dashboard_emergency_short), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
 

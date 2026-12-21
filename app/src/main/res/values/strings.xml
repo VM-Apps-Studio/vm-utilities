@@ -443,7 +443,7 @@
     <string name="dashboard_subtitle">Your offline toolkit</string>
     <string name="dashboard_tools_header">Tools</string>
     <string name="dashboard_qr_sub">Scan, create &amp; wallet</string>
-    <string name="dashboard_info_sub">Emergency card &amp; device</string>
+    <string name="dashboard_info_sub">Card &amp; device</string>
     <string name="settings_accent_color">Accent color</string>
     <string name="settings_amoled_black">AMOLED pure black</string>
     <string name="settings_preview_primary">Primary</string>
@@ -452,4 +452,6 @@
     <string name="settings_security_section">Security</string>
     <string name="scanner_box_small">Small</string>
     <string name="scanner_box_normal">Normal</string>
+    <string name="dashboard_emergency_short">Emergency</string>
+    <string name="dashboard_reminders_sub">Water %1$d%% · Bills %2$d</string>
 </resources>

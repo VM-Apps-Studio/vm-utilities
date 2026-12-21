@@ -2,6 +2,8 @@ package com.vm.utilities.feature.reminders
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +38,7 @@ import com.vm.utilities.core.ui.TonalChip
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> Unit) {
     val bills by viewModel.bills.collectAsState()
@@ -72,7 +74,7 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
             SoftInputField(title, { title = it }, label = { Text(stringResource(R.string.bill_title)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             SoftInputField(amountRupees, { amountRupees = it }, label = { Text(stringResource(R.string.bill_amount)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             SoftInputField(firstDue, { firstDue = it }, label = { Text(stringResource(R.string.bill_first_due)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     "NONE" to R.string.bill_repeat_none,
                     "MONTHLY" to R.string.bill_repeat_monthly,

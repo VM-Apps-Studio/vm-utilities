@@ -443,7 +443,7 @@
     <string name="dashboard_subtitle">आपका ऑफ़लाइन टूलकिट</string>
     <string name="dashboard_tools_header">टूल्स</string>
     <string name="dashboard_qr_sub">स्कैन, बनाएं और वॉलेट</string>
-    <string name="dashboard_info_sub">इमरजेंसी कार्ड और डिवाइस</string>
+    <string name="dashboard_info_sub">कार्ड और डिवाइस</string>
     <string name="settings_accent_color">एक्सेंट रंग</string>
     <string name="settings_amoled_black">AMOLED गहरा काला</string>
     <string name="settings_preview_primary">मुख्य</string>
@@ -452,4 +452,6 @@
     <string name="settings_security_section">सुरक्षा</string>
     <string name="scanner_box_small">छोटा</string>
     <string name="scanner_box_normal">सामान्य</string>
+    <string name="dashboard_emergency_short">इमरजेंसी</string>
+    <string name="dashboard_reminders_sub">पानी %1$d%% · बिल %2$d</string>
 </resources>

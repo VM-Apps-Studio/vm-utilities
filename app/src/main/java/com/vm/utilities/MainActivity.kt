@@ -7,6 +7,24 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
@@ -125,6 +143,8 @@ private fun VmRootScaffold(
     infoVm: MyInfoViewModel
 ) {
     val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route ?: Routes.HOME
     val prefs by settingsVm.prefs.collectAsState()
     val context = LocalContext.current
     val unlockTitle = stringResource(R.string.app_lock_prompt_title)
@@ -212,8 +232,15 @@ private fun VmRootScaffold(
         }
     }
 
+    val hubRoutes = setOf(Routes.BATTERY, Routes.QR, Routes.REMINDERS, Routes.INFO)
+    val showHubBar = currentRoute in hubRoutes
+
     Box(modifier = Modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = Routes.HOME) {
+        NavHost(
+            navController = navController,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(bottom = if (showHubBar) 82.dp else 0.dp)
+        ) {
             composable(Routes.HOME) {
                 HomeScreen(
                     batteryVm = batteryVm,
@@ -332,6 +359,27 @@ private fun VmRootScaffold(
             composable(Routes.BACKUP) { BackupRestoreScreen(settingsVm) { navController.popBackStack() } }
             composable(Routes.ABOUT) { AboutScreen { navController.popBackStack() } }
         }
+
+        if (showHubBar) {
+            HubSwitcherPillBar(
+                currentRoute = currentRoute,
+                onSelectRoute = { route ->
+                    if (route == Routes.HOME) {
+                        navController.popBackStack(Routes.HOME, inclusive = false)
+                    } else if (currentRoute != route) {
+                        navController.navigate(route) {
+                            popUpTo(Routes.HOME) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
     }
 
     if (needsAppLock) {
@@ -396,5 +444,64 @@ private fun VmRootScaffold(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun HubSwitcherPillBar(
+    currentRoute: String,
+    onSelectRoute: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val items = listOf(
+        Triple(Routes.HOME, R.string.nav_home, Icons.Default.Home),
+        Triple(Routes.BATTERY, R.string.nav_battery, Icons.Default.BatteryChargingFull),
+        Triple(Routes.QR, R.string.nav_qr, Icons.Default.QrCodeScanner),
+        Triple(Routes.REMINDERS, R.string.nav_reminders, Icons.Default.Notifications),
+        Triple(Routes.INFO, R.string.nav_info, Icons.Default.Person)
+    )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { (route, labelRes, icon) ->
+                val selected = currentRoute == route
+                val bg by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    label = "hub_bg"
+                )
+                val fg by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "hub_fg"
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(bg)
+                        .clickable { onSelectRoute(route) }
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(icon, contentDescription = stringResource(labelRes), tint = fg, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = fg,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
