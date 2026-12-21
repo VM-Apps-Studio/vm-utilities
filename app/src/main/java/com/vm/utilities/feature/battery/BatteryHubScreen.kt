@@ -68,6 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
+import com.vm.utilities.core.ui.GroupedCard
+import com.vm.utilities.core.ui.GroupedRow
+import com.vm.utilities.core.ui.SectionHeader
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.core.ui.TonalSwitch
 import com.vm.utilities.data.BatteryTrendPoint
@@ -433,10 +436,13 @@ fun BatteryHubScreen(
                 }
             }
 
-            HubCard(Icons.Default.Alarm, stringResource(R.string.battery_alarms), stringResource(R.string.battery_alarms_desc), onOpenAlarms)
-            HubCard(Icons.Default.History, stringResource(R.string.battery_history), stringResource(R.string.battery_history_desc), onOpenHistory)
-            HubCard(Icons.Default.Info, stringResource(R.string.battery_info), stringResource(R.string.battery_info_desc), onOpenInfo)
-            HubCard(Icons.Default.ElectricBolt, stringResource(R.string.charger_check), stringResource(R.string.charger_check_desc), onOpenChargerCheck)
+            SectionHeader(title = stringResource(R.string.cat_power_device))
+            GroupedCard {
+                GroupedRow(Icons.Default.Alarm, stringResource(R.string.battery_alarms), stringResource(R.string.battery_alarms_desc), isAccent = true, showDividerAfter = true, onClick = onOpenAlarms)
+                GroupedRow(Icons.Default.History, stringResource(R.string.battery_history), stringResource(R.string.battery_history_desc), showDividerAfter = true, onClick = onOpenHistory)
+                GroupedRow(Icons.Default.Info, stringResource(R.string.battery_info), stringResource(R.string.battery_info_desc), showDividerAfter = true, onClick = onOpenInfo)
+                GroupedRow(Icons.Default.ElectricBolt, stringResource(R.string.charger_check), stringResource(R.string.charger_check_desc), onClick = onOpenChargerCheck)
+            }
         }
     }
 }

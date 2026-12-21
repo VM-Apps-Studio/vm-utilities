@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +21,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,66 +36,104 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.GroupedCard
 import com.vm.utilities.core.ui.InfoRow
+import com.vm.utilities.core.ui.SectionHeader
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import com.vm.utilities.core.ui.SoftCard
-import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceNetworkInfoScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val data = remember { collectDeviceInfo(context) }
+    val copiedMsg = stringResource(R.string.copied)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 title = { Text(stringResource(R.string.device_info_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } }
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                }
             )
         }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(stringResource(R.string.device_no_cleaner_note), style = MaterialTheme.typography.labelMedium)
-            SoftCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(stringResource(R.string.device_section_device), style = MaterialTheme.typography.titleMedium)
-                    data.deviceRows.forEach { (k, v) -> InfoRow(k, v) }
-                }
-            }
-            SoftCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(stringResource(R.string.device_section_memory), style = MaterialTheme.typography.titleMedium)
-                    data.memoryRows.forEach { (k, v) -> InfoRow(k, v) }
-                    Text(stringResource(R.string.device_ram_formula), style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            SoftCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(stringResource(R.string.device_section_network), style = MaterialTheme.typography.titleMedium)
-                    data.networkRows.forEach { (k, v) -> InfoRow(k, v) }
-                    Text(stringResource(R.string.device_wifi_name_note), style = MaterialTheme.typography.labelMedium)
-                }
-            }
+            Text(
+                stringResource(R.string.device_no_cleaner_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            InfoSectionGroup(
+                title = stringResource(R.string.device_section_device),
+                rows = data.deviceRows
+            )
+            InfoSectionGroup(
+                title = stringResource(R.string.device_section_memory),
+                rows = data.memoryRows,
+                footerNote = stringResource(R.string.device_ram_formula)
+            )
+            InfoSectionGroup(
+                title = stringResource(R.string.device_section_network),
+                rows = data.networkRows,
+                footerNote = stringResource(R.string.device_wifi_name_note)
+            )
+
             Button(
                 onClick = {
                     val all = (data.deviceRows + data.memoryRows + data.networkRows).joinToString("\n") { "${it.first}: ${it.second}" }
                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cb.setPrimaryClip(ClipData.newPlainText("Device Info", all))
+                    Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.info_copy_all)) }
+        }
+    }
+}
+
+@Composable
+private fun InfoSectionGroup(
+    title: String,
+    rows: List<Pair<String, String>>,
+    footerNote: String? = null
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader(title = title)
+        GroupedCard {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                rows.forEachIndexed { idx, (k, v) ->
+                    InfoRow(k, v)
+                    if (idx < rows.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        )
+                    }
+                }
+                if (!footerNote.isNullOrBlank()) {
+                    Text(
+                        text = footerNote,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
         }
     }
 }

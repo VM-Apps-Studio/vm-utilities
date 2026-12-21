@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -112,7 +112,6 @@ fun HomeScreen(
         }
     }
 
-    // Resolve localized titles & subtitles once for search filtering
     val allTools = ToolRegistry.all
     val resolvedTitles = allTools.associate { it.id to stringResource(it.titleRes) }
     val resolvedSubtitles = allTools.associate { it.id to stringResource(it.subtitleRes) }
@@ -186,7 +185,7 @@ fun HomeScreen(
                 singleLine = true
             )
 
-            // Live Glance Strip (hidden only while actively searching)
+            // Live Glance Strip
             if (query.isEmpty()) {
                 Surface(
                     modifier = Modifier
@@ -233,11 +232,11 @@ fun HomeScreen(
                 }
             }
 
-            // Scalable Category-Driven Tool Grid with Accent Bar Headers
+            // Universal Full-Width Tool List Architecture with Accent Bar Headers
             if (filteredTools.isEmpty()) {
                 EmptyStateCard(message = stringResource(R.string.home_no_tools_found))
             } else if (query.isNotEmpty()) {
-                ToolGridRows(
+                ToolListGroup(
                     tools = filteredTools,
                     liveSubtitleProvider = { tool ->
                         when (tool.id) {
@@ -251,9 +250,9 @@ fun HomeScreen(
                 ToolCategory.entries.forEach { category ->
                     val catTools = filteredTools.filter { it.category == category }
                     if (catTools.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CategoryAccentHeader(title = stringResource(category.titleRes))
-                            ToolGridRows(
+                            ToolListGroup(
                                 tools = catTools,
                                 liveSubtitleProvider = { tool ->
                                     when (tool.id) {
@@ -343,63 +342,46 @@ private fun VmBrandMark(modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Universal one-line full-width grouped tool list.
+ * Every tool — current or future — gets generous horizontal room with no text clipping.
+ */
 @Composable
-private fun ToolGridRows(
+private fun ToolListGroup(
     tools: List<ToolDefinition>,
     liveSubtitleProvider: @Composable (ToolDefinition) -> String,
     onToolClick: (ToolDefinition) -> Unit
 ) {
-    // Full-width horizontal card when a category has a single tool — no empty half-row gap
-    if (tools.size == 1) {
-        val tool = tools.first()
-        val badgeBg = if (tool.isAccent) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        }
-        val badgeTint = if (tool.isAccent) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-        FullWidthToolCard(
-            title = stringResource(tool.titleRes),
-            subtitle = liveSubtitleProvider(tool),
-            icon = tool.icon,
-            badgeBg = badgeBg,
-            badgeTint = badgeTint,
-            onClick = { onToolClick(tool) }
-        )
-        return
-    }
-
-    val rows = tools.chunked(2)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEach { rowTools ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowTools.forEach { tool ->
-                    val badgeBg = if (tool.isAccent) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    }
-                    val badgeTint = if (tool.isAccent) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                    DashboardToolTile(
-                        title = stringResource(tool.titleRes),
-                        subtitle = liveSubtitleProvider(tool),
-                        icon = tool.icon,
-                        badgeBg = badgeBg,
-                        badgeTint = badgeTint,
-                        onClick = { onToolClick(tool) },
-                        modifier = Modifier.weight(1f)
-                    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            tools.forEachIndexed { index, tool ->
+                val badgeBg = if (tool.isAccent) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
                 }
-                if (rowTools.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+                val badgeTint = if (tool.isAccent) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+                ToolListRow(
+                    title = stringResource(tool.titleRes),
+                    subtitle = liveSubtitleProvider(tool),
+                    icon = tool.icon,
+                    badgeBg = badgeBg,
+                    badgeTint = badgeTint,
+                    onClick = { onToolClick(tool) }
+                )
+                if (index < tools.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 70.dp, end = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
                 }
             }
         }
@@ -407,7 +389,7 @@ private fun ToolGridRows(
 }
 
 @Composable
-private fun FullWidthToolCard(
+private fun ToolListRow(
     title: String,
     subtitle: String,
     icon: ImageVector,
@@ -415,101 +397,42 @@ private fun FullWidthToolCard(
     badgeTint: Color,
     onClick: () -> Unit
 ) {
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(badgeBg),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(badgeBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(22.dp))
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(icon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(22.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-private fun DashboardToolTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    badgeBg: Color,
-    badgeTint: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(badgeBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(22.dp))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

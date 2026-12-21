@@ -143,3 +143,7 @@ Add these four secrets under **GitHub Repository → Settings → Secrets and va
 ## v1.7.0 Highlights
 - **New Universal Brand Logo (4-Tile Bento Utility Grid)**: Replaced the battery-only launcher icon with a balanced adaptive vector icon (`ic_launcher_foreground.xml`), deep emerald-teal gradient background, Android 13+ monochrome themed icon, clean status-bar notification icon (`ic_stat_vm_utilities.xml`), and in-app brand badge.
 - **Scalable `ToolRegistry` Dashboard**: Refactored `HomeScreen` to render dynamically from a central `ToolRegistry` organized into categories (`Power & Device`, `QR & Links`, `Daily Reminders`, `Personal & Safety`), complete with instant live tool search.
+
+## v1.8.0 Highlights
+- **Universal Modern Grouped UI System**: Added reusable `SectionHeader`, `GroupedCard`, and `GroupedRow` components to `SoftUi.kt`.
+- **Consistent Borderless Hub Design**: Migrated `BatteryHubScreen`, `QrHubScreen`, `MyInfoScreen`, and `DeviceNetworkInfoScreen` to clean grouped surface cards with accent-bar headers and inline hairline dividers.
