@@ -456,4 +456,6 @@
     <string name="dashboard_reminders_sub">पानी %1$d%% · बिल %2$d</string>
     <string name="alarm_snooze_for">%1$d मिनट के लिए स्नूज़ करें</string>
     <string name="alarm_swipe_up_stop">बंद करने के लिए ऊपर स्वाइप करें</string>
+    <string name="rel_notif_sent">टेस्ट नोटिफिकेशन भेज दिया गया!</string>
+    <string name="rel_notif_perm_needed">कृपया पहले नोटिफिकेशन अनुमति चालू करें।</string>
 </resources>

@@ -3,7 +3,7 @@
 **VM Utilities** is an offline-first, privacy-focused native Android utility app built with Kotlin, Jetpack Compose, and Material 3. It brings practical everyday tools together in one lightweight app—without fake boosters, cleaners, ads, analytics, or cloud accounts.
 
 - **Package ID:** `com.vm.utilities`
-- **Version:** `1.4.7` (`versionCode = 13`)
+- **Version:** `1.5.0` (`versionCode = 16`)
 - **Supported OS:** Android 8.0 (API 26) and above (`minSdk 26`, `targetSdk 34`, `compileSdk 34`)
 - **Languages:** Hindi (Devanagari, default on first launch) and English (in-app switch via Settings)
 

@@ -262,7 +262,7 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.qr_copy_content)) }
-                    Button(
+                    FilledTonalButton(
                         onClick = {
                             viewModel.saveToWallet(
                                 title = when (type) {

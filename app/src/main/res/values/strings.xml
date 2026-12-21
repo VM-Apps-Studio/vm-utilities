@@ -456,4 +456,6 @@
     <string name="dashboard_reminders_sub">Water %1$d%% · Bills %2$d</string>
     <string name="alarm_snooze_for">Snooze for %1$d min</string>
     <string name="alarm_swipe_up_stop">Swipe up to stop</string>
+    <string name="rel_notif_sent">Test notification sent!</string>
+    <string name="rel_notif_perm_needed">Please allow Notification permission first.</string>
 </resources>

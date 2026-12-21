@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.vm.utilities.MainActivity
 import com.vm.utilities.R
+import com.vm.utilities.core.permissions.PermissionHelper
 import com.vm.utilities.service.AlarmRingingActivity
 
 object NotificationHelper {
@@ -14,7 +15,11 @@ object NotificationHelper {
     const val ID_EMERGENCY_CARD = 1002
     const val ID_TEST_NOTIF = 1099
 
-    fun showTestNotification(context: Context) {
+    fun showTestNotification(context: Context): Boolean {
+        if (!PermissionHelper.hasNotificationPermission(context)) {
+            return false
+        }
+        NotificationChannels.createAll(context)
         val intent = Intent(context, MainActivity::class.java)
         val pi = PendingIntent.getActivity(
             context,
@@ -22,15 +27,18 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notif = NotificationCompat.Builder(context, NotificationChannels.BILLS)
+        val notif = NotificationCompat.Builder(context, NotificationChannels.ALARM)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(context.getString(R.string.rel_test_notif))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(ID_TEST_NOTIF, notif)
+        return true
     }
 
     fun launchTestAlarmScreen(context: Context) {

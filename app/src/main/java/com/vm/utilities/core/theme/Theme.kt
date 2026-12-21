@@ -44,14 +44,14 @@ private fun buildLightScheme(accent: AccentPalette): ColorScheme = lightColorSch
     onSecondary = Color.White,
     secondaryContainer = accent.containerLight.copy(alpha = 0.7f),
     onSecondaryContainer = accent.onContainerLight,
-    background = Color(0xFFF6F7F6),
-    surface = Color(0xFFF6F7F6),
+    background = Color(0xFFF4F6F9),
+    surface = Color(0xFFF4F6F9),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF0F2F0),
-    surfaceContainer = Color(0xFFEAECE9),
-    surfaceContainerHigh = Color(0xFFE3E6E2),
-    surfaceContainerHighest = Color(0xFFDCDFD9),
-    surfaceVariant = Color(0xFFE3E6E2),
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFECEFF4),
+    surfaceContainerHigh = Color(0xFFE4E8EF),
+    surfaceContainerHighest = Color(0xFFDADFE8),
+    surfaceVariant = Color(0xFFE4E8EF),
     onBackground = Color(0xFF171A18),
     onSurface = Color(0xFF171A18),
     onSurfaceVariant = Color(0xFF484E49),
@@ -121,6 +121,12 @@ fun VmUtilitiesTheme(
             surfaceContainer = Color(0xFF121212),
             surfaceContainerHigh = Color(0xFF1B1B1B),
             surfaceContainerHighest = Color(0xFF242424)
+        )
+    } else if (!useDark && accentColor == "dynamic") {
+        baseScheme.copy(
+            background = Color(0xFFF4F6F9),
+            surface = Color(0xFFF4F6F9),
+            surfaceContainerLow = Color.White
         )
     } else {
         baseScheme
