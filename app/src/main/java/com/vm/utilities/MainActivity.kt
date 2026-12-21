@@ -19,10 +19,21 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.fragment.app.FragmentActivity
@@ -34,6 +45,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.vm.utilities.core.security.AppLockManager
+import com.vm.utilities.core.update.AppUpdateChecker
+import com.vm.utilities.core.update.AppUpdateInfo
+import com.vm.utilities.core.update.UpdateCheckResult
+import com.vm.utilities.core.update.UpdatePromptDialog
 import com.vm.utilities.core.theme.VmUtilitiesTheme
 import com.vm.utilities.core.ui.Routes
 import com.vm.utilities.feature.battery.AlarmEditorScreen
@@ -107,6 +122,30 @@ private fun VmRootScaffold(
     val context = LocalContext.current
     val unlockTitle = stringResource(R.string.app_lock_prompt_title)
     val unlockSub = stringResource(R.string.app_lock_prompt_subtitle)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val updateScope = rememberCoroutineScope()
+    var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableFloatStateOf(0f) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    val updateDownloadFailedMsg = stringResource(R.string.update_download_failed)
+
+    LaunchedEffect(Unit) {
+        when (val result = AppUpdateChecker.checkForUpdate(context)) {
+            is UpdateCheckResult.Available -> availableUpdate = result.info
+            else -> Unit
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                AppUpdateChecker.resumePendingInstallIfAllowed(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     fun openWithOptionalLock(shouldLock: Boolean, route: String) {
         if (shouldLock && context is FragmentActivity && AppLockManager.hasDeviceScreenLock(context)) {
@@ -270,5 +309,36 @@ private fun VmRootScaffold(
                 composable(Routes.ABOUT) { AboutScreen { navController.popBackStack() } }
             }
         }
+    }
+
+    availableUpdate?.let { info ->
+        UpdatePromptDialog(
+            info = info,
+            downloading = isDownloadingUpdate,
+            progress = updateProgress,
+            errorText = updateError,
+            onDismiss = {
+                availableUpdate = null
+                updateError = null
+                updateProgress = 0f
+            },
+            onDownloadAndInstall = {
+                updateScope.launch {
+                    updateError = null
+                    isDownloadingUpdate = true
+                    updateProgress = 0f
+                    val apk = AppUpdateChecker.downloadAndValidateApk(context, info) { p ->
+                        updateProgress = p
+                    }
+                    isDownloadingUpdate = false
+                    if (apk != null) {
+                        val started = AppUpdateChecker.installApk(context, apk)
+                        if (started) availableUpdate = null
+                    } else {
+                        updateError = updateDownloadFailedMsg
+                    }
+                }
+            }
+        )
     }
 }

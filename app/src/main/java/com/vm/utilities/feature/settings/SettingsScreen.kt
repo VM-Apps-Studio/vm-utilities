@@ -23,7 +23,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import android.widget.Toast
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +40,10 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.LocaleHelper
 import com.vm.utilities.core.security.AppLockManager
+import com.vm.utilities.core.update.AppUpdateChecker
+import com.vm.utilities.core.update.AppUpdateInfo
+import com.vm.utilities.core.update.UpdateCheckResult
+import com.vm.utilities.core.update.UpdatePromptDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +57,15 @@ fun SettingsScreen(
     val prefs by viewModel.prefs.collectAsState()
     val context = LocalContext.current
     val hasScreenLock = AppLockManager.hasDeviceScreenLock(context)
+    val scope = rememberCoroutineScope()
+    var manualUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var downloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var downloadError by remember { mutableStateOf<String?>(null) }
+    val upToDateMsg = stringResource(R.string.update_up_to_date)
+    val checkFailedMsg = stringResource(R.string.update_check_failed)
+    val downloadFailedMsg = stringResource(R.string.update_download_failed)
 
     Scaffold(
         topBar = {
@@ -188,8 +208,52 @@ fun SettingsScreen(
 
             SettingsNavRow(stringResource(R.string.settings_reliable), onOpenReliability)
             SettingsNavRow(stringResource(R.string.settings_backup), onOpenBackup)
+            SettingsNavRow(stringResource(R.string.settings_check_updates)) {
+                if (!checkingUpdate) {
+                    checkingUpdate = true
+                    scope.launch {
+                        when (val res = AppUpdateChecker.checkForUpdate(context)) {
+                            is UpdateCheckResult.Available -> manualUpdate = res.info
+                            is UpdateCheckResult.UpToDate -> Toast.makeText(context, upToDateMsg, Toast.LENGTH_SHORT).show()
+                            is UpdateCheckResult.Error -> Toast.makeText(context, checkFailedMsg, Toast.LENGTH_SHORT).show()
+                        }
+                        checkingUpdate = false
+                    }
+                }
+            }
             SettingsNavRow(stringResource(R.string.settings_about), onOpenAbout)
         }
+    }
+
+    manualUpdate?.let { info ->
+        UpdatePromptDialog(
+            info = info,
+            downloading = downloadingUpdate,
+            progress = downloadProgress,
+            errorText = downloadError,
+            onDismiss = {
+                manualUpdate = null
+                downloadError = null
+                downloadProgress = 0f
+            },
+            onDownloadAndInstall = {
+                scope.launch {
+                    downloadError = null
+                    downloadingUpdate = true
+                    downloadProgress = 0f
+                    val apk = AppUpdateChecker.downloadAndValidateApk(context, info) { p ->
+                        downloadProgress = p
+                    }
+                    downloadingUpdate = false
+                    if (apk != null) {
+                        val started = AppUpdateChecker.installApk(context, apk)
+                        if (started) manualUpdate = null
+                    } else {
+                        downloadError = downloadFailedMsg
+                    }
+                }
+            }
+        )
     }
 }
 

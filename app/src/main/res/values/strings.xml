@@ -428,4 +428,16 @@
     <string name="plug_unplugged">Unplugged</string>
     <string name="med_status_taken">Taken</string>
     <string name="med_status_skipped">Skipped</string>
+
+    <string name="settings_check_updates">Check for Updates</string>
+    <string name="update_available_title">Update Available</string>
+    <string name="update_available_version">Version %1$s is ready to install.</string>
+    <string name="update_default_notes">Bug fixes, stability improvements, and performance enhancements.</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading_pct">Downloading update… %1$d%%</string>
+    <string name="update_up_to_date">You are on the latest version.</string>
+    <string name="update_check_failed">Could not check for updates. Please check your internet connection.</string>
+    <string name="update_download_failed">Update download failed or the file was invalid.</string>
+    <string name="update_install_permission_toast">Please allow "Install unknown apps" for VM Utilities, then return to finish installing.</string>
 </resources>

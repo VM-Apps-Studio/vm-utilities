@@ -428,4 +428,16 @@
     <string name="plug_unplugged">अनप्लग्ड</string>
     <string name="med_status_taken">ली गई</string>
     <string name="med_status_skipped">छोड़ी गई</string>
+
+    <string name="settings_check_updates">अपडेट जांचें</string>
+    <string name="update_available_title">नया अपडेट उपलब्ध</string>
+    <string name="update_available_version">वर्ज़न %1$s इंस्टॉल करने के लिए तैयार है।</string>
+    <string name="update_default_notes">बग सुधार, स्थिरता और बेहतर प्रदर्शन के लिए अपडेट।</string>
+    <string name="update_download_install">डाउनलोड और इंस्टॉल करें</string>
+    <string name="update_later">बाद में</string>
+    <string name="update_downloading_pct">अपडेट डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="update_up_to_date">आप नवीनतम वर्ज़न का उपयोग कर रहे हैं।</string>
+    <string name="update_check_failed">अपडेट जांचने में समस्या आई। कृपया इंटरनेट कनेक्शन जांचें।</string>
+    <string name="update_download_failed">अपडेट डाउनलोड विफल रहा या फ़ाइल अमान्य थी।</string>
+    <string name="update_install_permission_toast">कृपया VM Utilities के लिए "अज्ञात ऐप्स इंस्टॉल करें" अनुमति दें, फिर वापस आकर इंस्टॉल पूरा करें।</string>
 </resources>
