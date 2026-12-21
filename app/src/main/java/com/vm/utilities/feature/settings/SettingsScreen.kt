@@ -201,12 +201,27 @@ fun SettingsScreen(
             SettingsSectionLabel(stringResource(R.string.settings_security_section))
             Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val lockTitle = stringResource(R.string.app_lock_prompt_title)
+                    val lockSub = stringResource(R.string.app_lock_prompt_subtitle)
                     TonalSwitchRow(
                         title = stringResource(R.string.settings_app_lock),
                         checked = prefs.appLockEnabled && hasScreenLock,
                         enabled = hasScreenLock,
                         subtitle = if (!hasScreenLock) stringResource(R.string.settings_lock_no_screen_lock) else null,
-                        onCheckedChange = viewModel::setAppLockEnabled
+                        onCheckedChange = { enable ->
+                            val activity = AppLockManager.findFragmentActivity(context)
+                            if (activity != null && hasScreenLock) {
+                                AppLockManager.authenticate(
+                                    activity = activity,
+                                    title = lockTitle,
+                                    subtitle = lockSub,
+                                    onSuccess = { viewModel.setAppLockEnabled(enable) },
+                                    onError = { }
+                                )
+                            } else {
+                                viewModel.setAppLockEnabled(false)
+                            }
+                        }
                     )
                     if (prefs.appLockEnabled && hasScreenLock) {
                         TonalSwitchRow(

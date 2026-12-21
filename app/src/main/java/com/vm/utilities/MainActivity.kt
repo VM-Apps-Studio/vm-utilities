@@ -7,6 +7,18 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -135,18 +146,61 @@ private fun VmRootScaffold(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                AppUpdateChecker.resumePendingInstallIfAllowed(context)
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> AppUpdateChecker.resumePendingInstallIfAllowed(context)
+                Lifecycle.Event.ON_STOP -> if (prefs.appLockEnabled) wasStopped = true
+                Lifecycle.Event.ON_START -> {
+                    if (wasStopped && prefs.appLockEnabled) {
+                        isAppUnlocked = false
+                    }
+                    wasStopped = false
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val hostActivity = remember(context) { AppLockManager.findFragmentActivity(context) }
+    val deviceSecure = remember(context) { AppLockManager.hasDeviceScreenLock(context) }
+    // Lock state tracks whether the user has passed biometric/PIN for the current foreground session.
+    // Default false so cold launch with App Lock ON immediately prompts to unlock.
+    var isAppUnlocked by remember { mutableStateOf(false) }
+    var wasStopped by remember { mutableStateOf(false) }
+    var prevAppLock by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(prefs.appLockEnabled) {
+        val prev = prevAppLock
+        // If user just verified fingerprint/PIN in Settings to turn App Lock ON, keep current session unlocked
+        if (prev == false && prefs.appLockEnabled) {
+            isAppUnlocked = true
+        }
+        prevAppLock = prefs.appLockEnabled
+    }
+    val needsAppLock = prefs.appLockEnabled && deviceSecure && hostActivity != null && !isAppUnlocked
+
+    fun triggerAppUnlock() {
+        val act = hostActivity ?: return
+        AppLockManager.authenticate(
+            activity = act,
+            title = unlockTitle,
+            subtitle = unlockSub,
+            onSuccess = { isAppUnlocked = true },
+            onError = { }
+        )
+    }
+
+    LaunchedEffect(needsAppLock) {
+        if (needsAppLock) {
+            triggerAppUnlock()
+        }
+    }
+
     fun openWithOptionalLock(shouldLock: Boolean, route: String) {
-        if (shouldLock && context is FragmentActivity && AppLockManager.hasDeviceScreenLock(context)) {
+        val act = hostActivity
+        if (shouldLock && act != null && deviceSecure) {
             AppLockManager.authenticate(
-                activity = context,
+                activity = act,
                 title = unlockTitle,
                 subtitle = unlockSub,
                 onSuccess = { navController.navigate(route) },
@@ -276,6 +330,39 @@ private fun VmRootScaffold(
             composable(Routes.RELIABILITY) { ReliabilityChecklistScreen { navController.popBackStack() } }
             composable(Routes.BACKUP) { BackupRestoreScreen(settingsVm) { navController.popBackStack() } }
             composable(Routes.ABOUT) { AboutScreen { navController.popBackStack() } }
+        }
+    }
+
+    if (needsAppLock) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(56.dp)
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = unlockSub,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(onClick = { triggerAppUnlock() }) {
+                    Text(unlockTitle)
+                }
+            }
         }
     }
 
