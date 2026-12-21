@@ -508,4 +508,9 @@
     <string name="tool_emergency_sub">ब्लड ग्रुप और संपर्क</string>
     <string name="home_search_tools">टूल खोजें…</string>
     <string name="home_no_tools_found">कोई मिलता-जुलता टूल नहीं मिला।</string>
+
+    <!-- v1.8.1 Today at a Glance 3-pill strip -->
+    <string name="glance_battery">बैटरी</string>
+    <string name="glance_water">पानी</string>
+    <string name="glance_bills">बाकी बिल</string>
 </resources>
