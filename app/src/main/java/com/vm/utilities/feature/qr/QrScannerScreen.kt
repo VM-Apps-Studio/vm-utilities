@@ -2,6 +2,7 @@ package com.vm.utilities.feature.qr
 
 import android.Manifest
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,18 +10,25 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,12 +56,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -63,8 +73,12 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -75,7 +89,50 @@ import com.vm.utilities.R
 import com.vm.utilities.core.permissions.PermissionHelper
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.math.hypot
 import kotlin.math.max
+
+private enum class ScanBoxSize(val maxDp: Dp, val widthFraction: Float) {
+    SMALL(maxDp = 200.dp, widthFraction = 0.54f),
+    NORMAL(maxDp = 260.dp, widthFraction = 0.66f)
+}
+
+/**
+ * Maps an ML Kit barcode [rect] from image coordinates into PreviewView (FILL_CENTER) screen coordinates.
+ */
+private fun mapBarcodeRectToView(
+    rect: Rect,
+    imageWidth: Int,
+    imageHeight: Int,
+    imageRotation: Int,
+    viewWidth: Float,
+    viewHeight: Float
+): RectF {
+    val rotated = imageRotation == 90 || imageRotation == 270
+    val srcW = (if (rotated) imageHeight else imageWidth).toFloat()
+    val srcH = (if (rotated) imageWidth else imageHeight).toFloat()
+    val scale = max(viewWidth / srcW, viewHeight / srcH)
+    val offsetX = (viewWidth - srcW * scale) / 2f
+    val offsetY = (viewHeight - srcH * scale) / 2f
+    return RectF(
+        rect.left * scale + offsetX,
+        rect.top * scale + offsetY,
+        rect.right * scale + offsetX,
+        rect.bottom * scale + offsetY
+    )
+}
+
+private fun computeViewfinderRect(
+    viewWidth: Float,
+    viewHeight: Float,
+    boxSizePx: Float,
+    verticalShiftPx: Float
+): RectF {
+    val left = (viewWidth - boxSizePx) / 2f
+    val top = (viewHeight - boxSizePx) / 2f - verticalShiftPx
+    return RectF(left, top, left + boxSizePx, top + boxSizePx)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,20 +143,32 @@ fun QrScannerScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val density = LocalDensity.current
+
     var hasPermission by remember { mutableStateOf(PermissionHelper.hasCameraPermission(context)) }
     var scannedRaw by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var torchOn by remember { mutableStateOf(false) }
     var cameraRef by remember { mutableStateOf<Camera?>(null) }
+    var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
+
+    // User-manageable scan box size (default NORMAL; switch to SMALL for tightly packed QR tags)
+    var boxMode by remember { mutableStateOf(ScanBoxSize.NORMAL) }
+    val animatedMaxBoxDp by animateDpAsState(targetValue = boxMode.maxDp, label = "qr_box_dp")
+    val animatedFraction by animateFloatAsState(targetValue = boxMode.widthFraction, label = "qr_box_frac")
+
+    // Exact view dimensions so ROI filtering matches the drawn viewfinder box pixel-for-pixel
+    var viewWidthPx by remember { mutableFloatStateOf(0f) }
+    var viewHeightPx by remember { mutableFloatStateOf(0f) }
 
     // Live QR bounding box tracking for modern lock-on highlight
-    var detectedRect by remember { mutableStateOf<Rect?>(null) }
-    var imageWidth by remember { mutableIntStateOf(0) }
-    var imageHeight by remember { mutableIntStateOf(0) }
-    var imageRotation by remember { mutableIntStateOf(0) }
+    var detectedViewRect by remember { mutableStateOf<RectF?>(null) }
     var pendingRaw by remember { mutableStateOf<String?>(null) }
+    var focusIndicator by remember { mutableStateOf<Offset?>(null) }
 
     val unreadableMsg = stringResource(R.string.scanner_unreadable)
+    val verticalShiftPx = with(density) { 28.dp.toPx() }
+    val maxBoxPx = with(density) { animatedMaxBoxDp.toPx() }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasPermission = granted
@@ -128,13 +197,21 @@ fun QrScannerScreen(
         if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
-    // Brief lock-on pause so user sees the glowing box around the detected QR before the sheet opens
+    // Brief lock-on pause so user sees the glowing box around the targeted QR before the sheet opens
     LaunchedEffect(pendingRaw) {
         val raw = pendingRaw ?: return@LaunchedEffect
         delay(220)
         scannedRaw = raw
         pendingRaw = null
-        detectedRect = null
+        detectedViewRect = null
+    }
+
+    // Auto-hide tap-to-focus ring
+    LaunchedEffect(focusIndicator) {
+        if (focusIndicator != null) {
+            delay(750)
+            focusIndicator = null
+        }
     }
 
     Scaffold(
@@ -175,7 +252,41 @@ fun QrScannerScreen(
             )
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .onSizeChanged { size ->
+                    viewWidthPx = size.width.toFloat()
+                    viewHeightPx = size.height.toFloat()
+                }
+                .pointerInput(cameraRef) {
+                    // Pinch-to-zoom for fine / faint / distant QR codes
+                    detectTransformGestures { _, _, zoom, _ ->
+                        val cam = cameraRef ?: return@detectTransformGestures
+                        val zs = cam.cameraInfo.zoomState.value ?: return@detectTransformGestures
+                        if (zoom != 1f) {
+                            val next = (zs.zoomRatio * zoom).coerceIn(zs.minZoomRatio, zs.maxZoomRatio)
+                            runCatching { cam.cameraControl.setZoomRatio(next) }
+                        }
+                    }
+                }
+                .pointerInput(cameraRef, previewViewRef) {
+                    // Tap-to-focus anywhere on the preview
+                    detectTapGestures { offset ->
+                        val cam = cameraRef ?: return@detectTapGestures
+                        val pv = previewViewRef ?: return@detectTapGestures
+                        focusIndicator = offset
+                        runCatching {
+                            val point = pv.meteringPointFactory.createPoint(offset.x, offset.y)
+                            val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
+                                .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                                .build()
+                            cam.cameraControl.startFocusAndMetering(action)
+                        }
+                    }
+                }
+        ) {
             if (!hasPermission) {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -207,6 +318,7 @@ fun QrScannerScreen(
                         val previewView = PreviewView(ctx).apply {
                             scaleType = PreviewView.ScaleType.FILL_CENTER
                         }
+                        previewViewRef = previewView
                         val future = ProcessCameraProvider.getInstance(ctx)
                         future.addListener({
                             runCatching {
@@ -226,15 +338,33 @@ fun QrScannerScreen(
                                         val ih = imageProxy.height
                                         scanner.process(input)
                                             .addOnSuccessListener { barcodes ->
-                                                val barcode = barcodes.firstOrNull()
-                                                val value = barcode?.rawValue
-                                                if (!value.isNullOrBlank() && scannedRaw == null && pendingRaw == null) {
-                                                    imageWidth = iw
-                                                    imageHeight = ih
-                                                    imageRotation = rotation
-                                                    detectedRect = barcode.boundingBox
-                                                    pendingRaw = value
-                                                    viewModel.recordScan(value)
+                                                if (barcodes.isEmpty() || scannedRaw != null || pendingRaw != null) return@addOnSuccessListener
+                                                val vw = viewWidthPx
+                                                val vh = viewHeightPx
+                                                if (vw <= 0f || vh <= 0f) return@addOnSuccessListener
+
+                                                val boxPx = (minOf(vw, vh) * animatedFraction).coerceAtMost(maxBoxPx)
+                                                val roi = computeViewfinderRect(vw, vh, boxPx, verticalShiftPx)
+                                                val roiCx = roi.centerX()
+                                                val roiCy = roi.centerY()
+
+                                                // STRICT ROI FILTERING: accept ONLY barcodes whose center is inside the viewfinder box,
+                                                // and when multiple are inside, pick the one closest to the exact center!
+                                                val best = barcodes
+                                                    .mapNotNull { b ->
+                                                        val raw = b.rawValue?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                                        val rect = b.boundingBox ?: return@mapNotNull null
+                                                        val mapped = mapBarcodeRectToView(rect, iw, ih, rotation, vw, vh)
+                                                        if (!roi.contains(mapped.centerX(), mapped.centerY())) return@mapNotNull null
+                                                        val dist = hypot((mapped.centerX() - roiCx).toDouble(), (mapped.centerY() - roiCy).toDouble())
+                                                        Triple(raw, mapped, dist)
+                                                    }
+                                                    .minByOrNull { it.third }
+
+                                                if (best != null && scannedRaw == null && pendingRaw == null) {
+                                                    detectedViewRect = best.second
+                                                    pendingRaw = best.first
+                                                    viewModel.recordScan(best.first)
                                                     runCatching {
                                                         val vib = ctx.getSystemService(Vibrator::class.java)
                                                         vib?.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
@@ -262,30 +392,57 @@ fun QrScannerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Modern viewfinder overlay: darkened scrim, rounded scan window, corner brackets, animated scan line, & live QR box
+                // Modern viewfinder overlay matching the exact ROI rect used for barcode filtering
                 QrViewfinderOverlay(
                     accentColor = MaterialTheme.colorScheme.primary,
-                    detectedRect = detectedRect,
-                    imageWidth = imageWidth,
-                    imageHeight = imageHeight,
-                    imageRotation = imageRotation,
+                    boxFraction = animatedFraction,
+                    maxBoxDp = animatedMaxBoxDp,
+                    detectedViewRect = detectedViewRect,
+                    focusPoint = focusIndicator,
                     isScanning = scannedRaw == null && pendingRaw == null
                 )
 
-                // Clean floating pill hint below the viewfinder
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color.Black.copy(alpha = 0.62f),
+                // Bottom controls: Small / Normal scan box toggle + floating hint pill
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 36.dp, start = 24.dp, end = 24.dp)
+                        .padding(bottom = 28.dp, start = 24.dp, end = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = errorMsg ?: stringResource(R.string.scanner_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.Black.copy(alpha = 0.58f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ScanBoxToggleChip(
+                                label = stringResource(R.string.scanner_box_small),
+                                selected = boxMode == ScanBoxSize.SMALL,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                onClick = { boxMode = ScanBoxSize.SMALL }
+                            )
+                            ScanBoxToggleChip(
+                                label = stringResource(R.string.scanner_box_normal),
+                                selected = boxMode == ScanBoxSize.NORMAL,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                onClick = { boxMode = ScanBoxSize.NORMAL }
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.Black.copy(alpha = 0.62f)
+                    ) {
+                        Text(
+                            text = errorMsg ?: stringResource(R.string.scanner_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                        )
+                    }
                 }
             }
         }
@@ -296,7 +453,7 @@ fun QrScannerScreen(
             raw = raw,
             onDismiss = {
                 scannedRaw = null
-                detectedRect = null
+                detectedViewRect = null
                 pendingRaw = null
             },
             onSaveWallet = { title, type, payload -> viewModel.saveToWallet(title, type, payload) }
@@ -305,12 +462,38 @@ fun QrScannerScreen(
 }
 
 @Composable
+private fun ScanBoxToggleChip(
+    label: String,
+    selected: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit
+) {
+    val bg by animateColorAsState(if (selected) accentColor else Color.Transparent, label = "box_chip_bg")
+    val fg by animateColorAsState(if (selected) Color.Black else Color.White, label = "box_chip_fg")
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = fg,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
 private fun QrViewfinderOverlay(
     accentColor: Color,
-    detectedRect: Rect?,
-    imageWidth: Int,
-    imageHeight: Int,
-    imageRotation: Int,
+    boxFraction: Float,
+    maxBoxDp: Dp,
+    detectedViewRect: RectF?,
+    focusPoint: Offset?,
     isScanning: Boolean
 ) {
     val transition = rememberInfiniteTransition(label = "qr_laser")
@@ -329,13 +512,13 @@ private fun QrViewfinderOverlay(
             .fillMaxSize()
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     ) {
-        val boxSize = (minOf(size.width, size.height) * 0.68f).coerceAtMost(290.dp.toPx())
+        val boxSize = (minOf(size.width, size.height) * boxFraction).coerceAtMost(maxBoxDp.toPx())
         val left = (size.width - boxSize) / 2f
         val top = (size.height - boxSize) / 2f - 28.dp.toPx()
         val cornerRadius = 24.dp.toPx()
 
         // 1. Translucent dark scrim outside the scan window
-        drawRect(color = Color.Black.copy(alpha = 0.56f))
+        drawRect(color = Color.Black.copy(alpha = 0.60f))
 
         // 2. Clear rounded scan window
         drawRoundRect(
@@ -356,25 +539,21 @@ private fun QrViewfinderOverlay(
         )
 
         // 4. Crisp L-shaped accent corner brackets
-        val bracketLen = 30.dp.toPx()
+        val bracketLen = 28.dp.toPx()
         val strokeW = 4.dp.toPx()
         val r = 6.dp.toPx()
 
-        // Top-left
         drawLine(accentColor, Offset(left, top + r), Offset(left, top + bracketLen), strokeW, StrokeCap.Round)
         drawLine(accentColor, Offset(left + r, top), Offset(left + bracketLen, top), strokeW, StrokeCap.Round)
-        // Top-right
         drawLine(accentColor, Offset(left + boxSize - bracketLen, top), Offset(left + boxSize - r, top), strokeW, StrokeCap.Round)
         drawLine(accentColor, Offset(left + boxSize, top + r), Offset(left + boxSize, top + bracketLen), strokeW, StrokeCap.Round)
-        // Bottom-left
         drawLine(accentColor, Offset(left, top + boxSize - bracketLen), Offset(left, top + boxSize - r), strokeW, StrokeCap.Round)
         drawLine(accentColor, Offset(left + r, top + boxSize), Offset(left + bracketLen, top + boxSize), strokeW, StrokeCap.Round)
-        // Bottom-right
         drawLine(accentColor, Offset(left + boxSize - bracketLen, top + boxSize), Offset(left + boxSize - r, top + boxSize), strokeW, StrokeCap.Round)
         drawLine(accentColor, Offset(left + boxSize, top + boxSize - bracketLen), Offset(left + boxSize, top + boxSize - r), strokeW, StrokeCap.Round)
 
         // 5. Animated scanning laser line inside the scan window
-        if (isScanning && detectedRect == null) {
+        if (isScanning && detectedViewRect == null) {
             val pad = 16.dp.toPx()
             val y = top + pad + (boxSize - pad * 2f) * laserProgress
             drawLine(
@@ -386,30 +565,28 @@ private fun QrViewfinderOverlay(
             )
         }
 
-        // 6. Live detected QR bounding box highlight (mapped with PreviewView FILL_CENTER math)
-        if (detectedRect != null && imageWidth > 0 && imageHeight > 0) {
-            val rotated = imageRotation == 90 || imageRotation == 270
-            val srcW = (if (rotated) imageHeight else imageWidth).toFloat()
-            val srcH = (if (rotated) imageWidth else imageHeight).toFloat()
-            val scale = max(size.width / srcW, size.height / srcH)
-            val offsetX = (size.width - srcW * scale) / 2f
-            val offsetY = (size.height - srcH * scale) / 2f
+        // 6. Tap-to-focus ring feedback
+        if (focusPoint != null) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.85f),
+                radius = 26.dp.toPx(),
+                center = focusPoint,
+                style = Stroke(width = 2.dp.toPx())
+            )
+        }
 
-            val mappedLeft = detectedRect.left * scale + offsetX
-            val mappedTop = detectedRect.top * scale + offsetY
-            val mappedW = (detectedRect.right - detectedRect.left) * scale
-            val mappedH = (detectedRect.bottom - detectedRect.top) * scale
-
+        // 7. Live detected QR bounding box highlight
+        if (detectedViewRect != null) {
             drawRoundRect(
-                color = accentColor.copy(alpha = 0.18f),
-                topLeft = Offset(mappedLeft, mappedTop),
-                size = Size(mappedW, mappedH),
+                color = accentColor.copy(alpha = 0.20f),
+                topLeft = Offset(detectedViewRect.left, detectedViewRect.top),
+                size = Size(detectedViewRect.width(), detectedViewRect.height()),
                 cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
             )
             drawRoundRect(
                 color = accentColor,
-                topLeft = Offset(mappedLeft, mappedTop),
-                size = Size(mappedW, mappedH),
+                topLeft = Offset(detectedViewRect.left, detectedViewRect.top),
+                size = Size(detectedViewRect.width(), detectedViewRect.height()),
                 cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
                 style = Stroke(width = 3.dp.toPx())
             )

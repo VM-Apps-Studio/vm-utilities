@@ -450,4 +450,6 @@
     <string name="settings_preview_secondary">सहायक</string>
     <string name="settings_display_section">डिस्प्ले</string>
     <string name="settings_security_section">सुरक्षा</string>
+    <string name="scanner_box_small">छोटा</string>
+    <string name="scanner_box_normal">सामान्य</string>
 </resources>

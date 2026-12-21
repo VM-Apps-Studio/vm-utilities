@@ -450,4 +450,6 @@
     <string name="settings_preview_secondary">Secondary</string>
     <string name="settings_display_section">Display</string>
     <string name="settings_security_section">Security</string>
+    <string name="scanner_box_small">Small</string>
+    <string name="scanner_box_normal">Normal</string>
 </resources>
