@@ -27,7 +27,7 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notif = NotificationCompat.Builder(context, NotificationChannels.ALARM)
+        val notif = NotificationCompat.Builder(context, NotificationChannels.CHARGING_ALARM)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText(context.getString(R.string.rel_test_notif))
