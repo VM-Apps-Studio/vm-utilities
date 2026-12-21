@@ -144,6 +144,14 @@ private fun VmRootScaffold(
         }
     }
 
+    val hostActivity = remember(context) { AppLockManager.findFragmentActivity(context) }
+    val deviceSecure = remember(context) { AppLockManager.hasDeviceScreenLock(context) }
+    // Lock state tracks whether the user has passed biometric/PIN for the current foreground session.
+    // Default false so cold launch with App Lock ON immediately prompts to unlock.
+    var isAppUnlocked by remember { mutableStateOf(false) }
+    var wasStopped by remember { mutableStateOf(false) }
+    var prevAppLock by remember { mutableStateOf<Boolean?>(null) }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -162,13 +170,6 @@ private fun VmRootScaffold(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val hostActivity = remember(context) { AppLockManager.findFragmentActivity(context) }
-    val deviceSecure = remember(context) { AppLockManager.hasDeviceScreenLock(context) }
-    // Lock state tracks whether the user has passed biometric/PIN for the current foreground session.
-    // Default false so cold launch with App Lock ON immediately prompts to unlock.
-    var isAppUnlocked by remember { mutableStateOf(false) }
-    var wasStopped by remember { mutableStateOf(false) }
-    var prevAppLock by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(prefs.appLockEnabled) {
         val prev = prevAppLock
         // If user just verified fingerprint/PIN in Settings to turn App Lock ON, keep current session unlocked
