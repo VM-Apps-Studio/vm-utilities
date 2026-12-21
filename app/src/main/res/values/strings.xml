@@ -482,4 +482,18 @@
     <string name="battery_voice_alert_desc">Speaks battery alerts using built-in voice (no internet)</string>
     <string name="battery_decrease">Decrease</string>
     <string name="battery_increase">Increase</string>
+
+    <!-- v1.6.2 QR Wallet & Generator UX fixes -->
+    <string name="qr_saved_wallet">Saved to QR Wallet</string>
+    <string name="qr_save_failed">Could not save QR to gallery</string>
+    <string name="qr_sharing">Opening share sheet…</string>
+    <string name="qr_ecc_desc_l">L (7%): Simplest QR — best for clean digital screens.</string>
+    <string name="qr_ecc_desc_m">M (15%): Balanced everyday default for most uses.</string>
+    <string name="qr_ecc_desc_q">Q (25%): Safer recovery if slightly smudged or worn.</string>
+    <string name="qr_ecc_desc_h">H (30%): Strongest recovery — best for printing or stickers.</string>
+    <string name="wallet_delete_title">Delete saved QR?</string>
+    <string name="wallet_delete_confirm">Remove "%1$s" from your QR Wallet?</string>
+    <string name="wallet_deleted">Removed from QR Wallet</string>
+    <string name="wallet_pinned">Pinned to top</string>
+    <string name="wallet_unpinned">Unpinned</string>
 </resources>

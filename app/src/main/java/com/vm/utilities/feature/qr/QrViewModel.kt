@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -27,7 +28,7 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
     )
     val walletEntities: StateFlow<List<WalletItemEntity>> = repo.walletEntities.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
+        viewModelScope, SharingStarted.Eagerly, emptyList()
     )
     val walletItems: StateFlow<List<WalletItemModel>> = repo.walletEntities
         .map { list -> list.map { repo.decryptWallet(it) } }
@@ -65,14 +66,14 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
 
     fun togglePin(id: Long) {
         viewModelScope.launch {
-            val entity = walletEntities.value.firstOrNull { it.id == id } ?: return@launch
+            val entity = repo.walletEntities.first().firstOrNull { it.id == id } ?: return@launch
             repo.updateWalletEntity(entity.copy(pinned = !entity.pinned, updatedTs = System.currentTimeMillis()))
         }
     }
 
     fun deleteWalletItem(id: Long) {
         viewModelScope.launch {
-            val entity = walletEntities.value.firstOrNull { it.id == id } ?: return@launch
+            val entity = repo.walletEntities.first().firstOrNull { it.id == id } ?: return@launch
             repo.deleteWalletEntity(entity)
         }
     }

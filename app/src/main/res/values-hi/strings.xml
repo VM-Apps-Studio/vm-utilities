@@ -482,4 +482,18 @@
     <string name="battery_voice_alert_desc">फ़ोन की अपनी आवाज़ से अलर्ट बोलकर बताता है (बिना इंटरनेट)</string>
     <string name="battery_decrease">कम करें</string>
     <string name="battery_increase">बढ़ाएं</string>
+
+    <!-- v1.6.2 QR Wallet & Generator UX fixes -->
+    <string name="qr_saved_wallet">QR Wallet में सेव हो गया</string>
+    <string name="qr_save_failed">QR गैलरी में सेव नहीं हो सका</string>
+    <string name="qr_sharing">शेयर विकल्प खुल रहा है…</string>
+    <string name="qr_ecc_desc_l">L (7%): सबसे हल्का QR — साफ़ स्क्रीन पर दिखाने के लिए।</string>
+    <string name="qr_ecc_desc_m">M (15%): सामान्य रोज़मर्रा के उपयोग के लिए सबसे सही (डिफ़ॉल्ट)।</string>
+    <string name="qr_ecc_desc_q">Q (25%): हल्के दाग, खरोंच या कम रोशनी में भी आसानी से स्कैन होता है।</string>
+    <string name="qr_ecc_desc_h">H (30%): सबसे मज़बूत रिकवरी — प्रिंट, बोर्ड या स्टिकर के लिए।</string>
+    <string name="wallet_delete_title">सेव किया QR हटाएं?</string>
+    <string name="wallet_delete_confirm">क्या "%1$s" को अपने QR Wallet से हटाना है?</string>
+    <string name="wallet_deleted">QR Wallet से हटा दिया गया</string>
+    <string name="wallet_pinned">ऊपर पिन कर दिया गया</string>
+    <string name="wallet_unpinned">पिन हटा दिया गया</string>
 </resources>
