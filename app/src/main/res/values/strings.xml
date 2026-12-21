@@ -458,4 +458,28 @@
     <string name="alarm_swipe_up_stop">Swipe up to stop</string>
     <string name="rel_notif_sent">Test notification sent!</string>
     <string name="rel_notif_perm_needed">Please allow Notification permission first.</string>
+
+    <!-- v1.6.0 Battery Hub Overhaul -->
+    <string name="battery_safe_zone_title">Safe Zone Alarm Range</string>
+    <string name="battery_safe_zone_desc">Quickly tune low and full charge alerts</string>
+    <string name="battery_safe_low_label">Low battery</string>
+    <string name="battery_safe_full_label">Full charge</string>
+    <string name="battery_check_temp_normal">Temp OK</string>
+    <string name="battery_check_temp_warm">Warm</string>
+    <string name="battery_check_temp_hot">Hot</string>
+    <string name="battery_check_speed_fast">Fast charge</string>
+    <string name="battery_check_speed_normal">Normal charge</string>
+    <string name="battery_check_speed_slow">Slow charge</string>
+    <string name="battery_check_speed_discharging">On battery</string>
+    <string name="battery_check_alarms_ready">Alarms ready</string>
+    <string name="battery_check_alarms_setup">Needs setup</string>
+    <string name="battery_chart_24h_title">24-Hour Trend</string>
+    <string name="battery_chart_legend_usage">Usage</string>
+    <string name="battery_chart_legend_charging">Charging</string>
+    <string name="battery_chart_warming_up">Collecting live points — keep using your phone to fill this graph.</string>
+    <string name="battery_eta_charging">Est. full in %1$s</string>
+    <string name="battery_voice_alert">Offline Voice Alert</string>
+    <string name="battery_voice_alert_desc">Speaks battery alerts using built-in voice (no internet)</string>
+    <string name="battery_decrease">Decrease</string>
+    <string name="battery_increase">Increase</string>
 </resources>

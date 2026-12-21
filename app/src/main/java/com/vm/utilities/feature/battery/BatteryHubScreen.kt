@@ -1,45 +1,82 @@
 package com.vm.utilities.feature.battery
 
 import android.os.BatteryManager
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BatteryStd
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
-import com.vm.utilities.core.ui.TonalSwitch
 import com.vm.utilities.core.ui.SoftCard
-import androidx.compose.material3.TopAppBarDefaults
+import com.vm.utilities.core.ui.TonalSwitch
+import com.vm.utilities.data.BatteryTrendPoint
+import com.vm.utilities.domain.AlarmKind
+import com.vm.utilities.domain.BatteryRules
+import java.util.Locale
+import kotlin.math.max
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BatteryHubScreen(
     viewModel: BatteryViewModel,
@@ -47,12 +84,22 @@ fun BatteryHubScreen(
     onOpenAlarms: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenInfo: () -> Unit,
-    onOpenChargerCheck: () -> Unit
+    onOpenChargerCheck: () -> Unit,
+    onOpenReliability: () -> Unit = {}
 ) {
     val live by viewModel.liveSnapshot.collectAsState()
     val monitorOn by viewModel.monitorEnabled.collectAsState()
+    val voiceAlertOn by viewModel.voiceAlertEnabled.collectAsState()
     val alarms by viewModel.alarms.collectAsState()
+    val history24h by viewModel.history24h.collectAsState()
+
     val anyAlarmEnabled = alarms.any { it.enabled }
+    val lowAlarm = alarms.firstOrNull { AlarmKind.fromDb(it.kind) == AlarmKind.LOW_BATTERY }
+    val fullAlarm = alarms.firstOrNull { AlarmKind.fromDb(it.kind) == AlarmKind.CHARGE_LEVEL }
+    val lowThreshold = lowAlarm?.threshold ?: 20
+    val lowEnabled = lowAlarm?.enabled ?: false
+    val fullThreshold = fullAlarm?.threshold ?: 80
+    val fullEnabled = fullAlarm?.enabled ?: false
 
     val statusText = when (live.status) {
         BatteryManager.BATTERY_STATUS_CHARGING -> stringResource(R.string.battery_status_charging)
@@ -70,45 +117,176 @@ fun BatteryHubScreen(
         else -> stringResource(R.string.plug_none)
     }
 
+    val tempText = FormatUtils.formatTempFromC10(live.tempC10, useFahrenheit)
+    val voltageText = if (live.voltageMv > 0) {
+        String.format(Locale.US, "%.2f V", live.voltageMv / 1000.0)
+    } else null
+    val etaLabel = live.chargeTimeRemainingMs?.let { ms ->
+        if (live.isCharging && !live.isFull && ms > 0L) {
+            val totalMin = (ms / 60_000L).toInt().coerceAtLeast(1)
+            val h = totalMin / 60
+            val m = totalMin % 60
+            val formatted = if (h > 0) "${h}h ${m}m" else "${m}m"
+            stringResource(R.string.battery_eta_charging, formatted)
+        } else null
+    }
+
+    // Smart Check-up statuses
+    val tempLevel = when {
+        live.tempC10 >= 420 -> 2
+        live.tempC10 >= 380 -> 1
+        else -> 0
+    }
+    val tempBadgeText = when (tempLevel) {
+        2 -> stringResource(R.string.battery_check_temp_hot)
+        1 -> stringResource(R.string.battery_check_temp_warm)
+        else -> stringResource(R.string.battery_check_temp_normal)
+    }
+    val approxWatts = BatteryRules.approximatePowerWatts(live.voltageMv, live.currentMa)
+    val speedBadgeText = when {
+        !live.isCharging -> stringResource(R.string.battery_check_speed_discharging)
+        (approxWatts != null && approxWatts >= 15.0) || (live.currentMa ?: 0) >= 2000 ->
+            stringResource(R.string.battery_check_speed_fast)
+        (approxWatts != null && approxWatts < 5.0) || (live.currentMa in 1..900) ->
+            stringResource(R.string.battery_check_speed_slow)
+        else -> stringResource(R.string.battery_check_speed_normal)
+    }
+    val alarmsReady = monitorOn && anyAlarmEnabled
+    val alarmBadgeText = if (alarmsReady) {
+        stringResource(R.string.battery_check_alarms_ready)
+    } else {
+        stringResource(R.string.battery_check_alarms_setup)
+    }
+
+    val fillFraction by animateFloatAsState(
+        targetValue = (live.level / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 550),
+        label = "battery_fill"
+    )
+    val heroFillColor = when {
+        live.level <= 15 && !live.isCharging -> MaterialTheme.colorScheme.error
+        live.isCharging -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+    }
+    val heroTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val heroTextColor = if (fillFraction > 0.45f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+
     Scaffold(
-        topBar = { TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),title = { Text(stringResource(R.string.battery_hub_title)) }) }
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                title = { Text(stringResource(R.string.battery_hub_title)) }
+            )
+        }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SoftCard(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            // 1. Soft-Fill Hero Battery Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(onClick = onOpenInfo),
+                color = heroTrackColor,
+                shape = RoundedCornerShape(24.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("${live.level}%", style = MaterialTheme.typography.headlineLarge)
-                        Text("$statusText · $plugText", style = MaterialTheme.typography.bodyLarge)
-                        Text(FormatUtils.formatTempFromC10(live.tempC10, useFahrenheit), style = MaterialTheme.typography.bodyMedium)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(fillFraction)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(heroFillColor, heroFillColor.copy(alpha = 0.82f))
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "${live.level}%",
+                                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                                    color = heroTextColor
+                                )
+                                Text(
+                                    text = statusText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = heroTextColor.copy(alpha = 0.9f),
+                                    modifier = Modifier.padding(bottom = 5.dp)
+                                )
+                            }
+                            val metaLine = buildList {
+                                add(plugText)
+                                add(tempText)
+                                if (voltageText != null) add(voltageText)
+                            }.joinToString(" · ")
+                            Text(
+                                text = metaLine,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = heroTextColor.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (etaLabel != null) {
+                                Text(
+                                    text = etaLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = heroTextColor.copy(alpha = 0.92f)
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (live.isCharging) Icons.Default.BatteryChargingFull else Icons.Default.BatteryStd,
+                                    contentDescription = null,
+                                    tint = if (fillFraction > 0.82f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
                     }
-                    Icon(Icons.Default.BatteryChargingFull, contentDescription = null)
                 }
             }
 
+            // Banner if monitor off while alarms enabled
             if (!monitorOn && anyAlarmEnabled) {
                 SoftCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -124,17 +302,134 @@ fun BatteryHubScreen(
                 }
             }
 
+            // 2. Smart Battery Check-up Summary Pill Row
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CheckupPill(
+                    icon = Icons.Default.Thermostat,
+                    label = tempBadgeText,
+                    isWarning = tempLevel > 0,
+                    onClick = onOpenInfo
+                )
+                CheckupPill(
+                    icon = Icons.Default.Speed,
+                    label = speedBadgeText,
+                    isWarning = false,
+                    onClick = onOpenChargerCheck
+                )
+                CheckupPill(
+                    icon = if (alarmsReady) Icons.Default.CheckCircle else Icons.Default.Warning,
+                    label = alarmBadgeText,
+                    isWarning = !alarmsReady,
+                    onClick = onOpenReliability
+                )
+            }
+
+            // 3. 24-Hour Live Area Chart (Real Data)
+            BatteryTrendCard(points = history24h)
+
+            // 4. Unified Low ↔ Full Safe Zone Alarm Card
             SoftCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.battery_monitor), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.battery_monitor_desc), style = MaterialTheme.typography.bodyMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.battery_safe_zone_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.battery_safe_zone_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    TonalSwitch(checked = monitorOn, onCheckedChange = viewModel::setMonitorEnabled)
+                    SafeZoneRow(
+                        label = stringResource(R.string.battery_safe_low_label),
+                        value = lowThreshold,
+                        enabled = lowEnabled,
+                        minVal = 5,
+                        maxVal = 50,
+                        onAdjust = { newVal ->
+                            viewModel.upsertQuickThreshold(AlarmKind.LOW_BATTERY, newVal, lowEnabled)
+                        },
+                        onToggle = { checked ->
+                            viewModel.upsertQuickThreshold(AlarmKind.LOW_BATTERY, lowThreshold, checked)
+                        }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    SafeZoneRow(
+                        label = stringResource(R.string.battery_safe_full_label),
+                        value = fullThreshold,
+                        enabled = fullEnabled,
+                        minVal = 50,
+                        maxVal = 100,
+                        onAdjust = { newVal ->
+                            viewModel.upsertQuickThreshold(AlarmKind.CHARGE_LEVEL, newVal, fullEnabled)
+                        },
+                        onToggle = { checked ->
+                            viewModel.upsertQuickThreshold(AlarmKind.CHARGE_LEVEL, fullThreshold, checked)
+                        }
+                    )
+                }
+            }
+
+            // 5. Monitor & Offline Voice Alert Card
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.battery_monitor), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.battery_monitor_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TonalSwitch(checked = monitorOn, onCheckedChange = viewModel::setMonitorEnabled)
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RecordVoiceOver,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.battery_voice_alert), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.battery_voice_alert_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TonalSwitch(checked = voiceAlertOn, onCheckedChange = viewModel::setVoiceAlertEnabled)
+                    }
                 }
             }
 
@@ -142,6 +437,243 @@ fun BatteryHubScreen(
             HubCard(Icons.Default.History, stringResource(R.string.battery_history), stringResource(R.string.battery_history_desc), onOpenHistory)
             HubCard(Icons.Default.Info, stringResource(R.string.battery_info), stringResource(R.string.battery_info_desc), onOpenInfo)
             HubCard(Icons.Default.ElectricBolt, stringResource(R.string.charger_check), stringResource(R.string.charger_check_desc), onOpenChargerCheck)
+        }
+    }
+}
+
+@Composable
+private fun CheckupPill(
+    icon: ImageVector,
+    label: String,
+    isWarning: Boolean,
+    onClick: () -> Unit
+) {
+    val bg = if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
+    val fg = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+    val iconTint = if (isWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = bg,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BatteryTrendCard(points: List<BatteryTrendPoint>) {
+    val usageColor = MaterialTheme.colorScheme.tertiary
+    val chargeColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+
+    SoftCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.battery_chart_24h_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LegendDot(color = usageColor, text = stringResource(R.string.battery_chart_legend_usage))
+                    LegendDot(color = chargeColor, text = stringResource(R.string.battery_chart_legend_charging))
+                }
+            }
+
+            if (points.size < 2) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.battery_chart_warming_up),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = labelColor,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(132.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(end = 6.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text("100%", style = MaterialTheme.typography.labelSmall, color = labelColor)
+                        Text("50%", style = MaterialTheme.typography.labelSmall, color = labelColor)
+                        Text("0%", style = MaterialTheme.typography.labelSmall, color = labelColor)
+                    }
+                    Canvas(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(vertical = 6.dp)
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        listOf(0f, 0.5f, 1f).forEach { frac ->
+                            val y = h * frac
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, y),
+                                end = Offset(w, y),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+
+                        val minTs = points.first().ts
+                        val spanTs = max(1L, points.last().ts - minTs)
+                        fun ptX(p: BatteryTrendPoint): Float = ((p.ts - minTs).toFloat() / spanTs.toFloat()) * w
+                        fun ptY(p: BatteryTrendPoint): Float = h * (1f - (p.level.coerceIn(0, 100) / 100f))
+
+                        // Subtle area fill using latest state tint
+                        val areaColor = if (points.last().isCharging) chargeColor else usageColor
+                        val areaPath = Path().apply {
+                            moveTo(ptX(points.first()), h)
+                            points.forEach { lineTo(ptX(it), ptY(it)) }
+                            lineTo(ptX(points.last()), h)
+                            close()
+                        }
+                        drawPath(
+                            path = areaPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(areaColor.copy(alpha = 0.28f), areaColor.copy(alpha = 0.02f))
+                            )
+                        )
+
+                        // Draw colored segments: green for charging, tertiary/blue for usage
+                        for (i in 0 until points.lastIndex) {
+                            val p1 = points[i]
+                            val p2 = points[i + 1]
+                            val segColor = if (p2.isCharging) chargeColor else usageColor
+                            drawLine(
+                                color = segColor,
+                                start = Offset(ptX(p1), ptY(p1)),
+                                end = Offset(ptX(p2), ptY(p2)),
+                                strokeWidth = 2.6.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+
+                        val last = points.last()
+                        val lx = ptX(last)
+                        val ly = ptY(last)
+                        val dotColor = if (last.isCharging) chargeColor else usageColor
+                        drawCircle(color = dotColor.copy(alpha = 0.25f), radius = 8.dp.toPx(), center = Offset(lx, ly))
+                        drawCircle(color = Color.White, radius = 4.5.dp.toPx(), center = Offset(lx, ly))
+                        drawCircle(color = dotColor, radius = 3.dp.toPx(), center = Offset(lx, ly))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SafeZoneRow(
+    label: String,
+    value: Int,
+    enabled: Boolean,
+    minVal: Int,
+    maxVal: Int,
+    onAdjust: (Int) -> Unit,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(
+                text = "$value%",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StepIconButton(
+                icon = Icons.Default.Remove,
+                contentDescription = stringResource(R.string.battery_decrease),
+                enabled = value > minVal,
+                onClick = { onAdjust((value - 5).coerceAtLeast(minVal)) }
+            )
+            StepIconButton(
+                icon = Icons.Default.Add,
+                contentDescription = stringResource(R.string.battery_increase),
+                enabled = value < maxVal,
+                onClick = { onAdjust((value + 5).coerceAtMost(maxVal)) }
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            TonalSwitch(checked = enabled, onCheckedChange = onToggle)
+        }
+    }
+}
+
+@Composable
+private fun StepIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (enabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

@@ -261,7 +261,8 @@ private fun VmRootScaffold(
                     { navController.navigate(Routes.BATTERY_ALARMS) },
                     { navController.navigate(Routes.BATTERY_HISTORY) },
                     { navController.navigate(Routes.BATTERY_INFO) },
-                    { navController.navigate(Routes.CHARGER_CHECK) }
+                    { navController.navigate(Routes.CHARGER_CHECK) },
+                    { navController.navigate(Routes.RELIABILITY) }
                 )
             }
             composable(Routes.BATTERY_ALARMS) {

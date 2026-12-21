@@ -458,4 +458,28 @@
     <string name="alarm_swipe_up_stop">बंद करने के लिए ऊपर स्वाइप करें</string>
     <string name="rel_notif_sent">टेस्ट नोटिफिकेशन भेज दिया गया!</string>
     <string name="rel_notif_perm_needed">कृपया पहले नोटिफिकेशन अनुमति चालू करें।</string>
+
+    <!-- v1.6.0 Battery Hub Overhaul -->
+    <string name="battery_safe_zone_title">सेफ़ ज़ोन अलार्म रेंज</string>
+    <string name="battery_safe_zone_desc">कम और फुल चार्ज अलर्ट यहीं से बदलें</string>
+    <string name="battery_safe_low_label">कम बैटरी</string>
+    <string name="battery_safe_full_label">फुल चार्ज</string>
+    <string name="battery_check_temp_normal">तापमान सही</string>
+    <string name="battery_check_temp_warm">गर्म</string>
+    <string name="battery_check_temp_hot">ज़्यादा गर्म</string>
+    <string name="battery_check_speed_fast">फ़ास्ट चार्ज</string>
+    <string name="battery_check_speed_normal">सामान्य चार्ज</string>
+    <string name="battery_check_speed_slow">धीमा चार्ज</string>
+    <string name="battery_check_speed_discharging">बैटरी पर</string>
+    <string name="battery_check_alarms_ready">अलार्म तैयार</string>
+    <string name="battery_check_alarms_setup">सेटअप बाकी</string>
+    <string name="battery_chart_24h_title">24 घंटे का ट्रेंड</string>
+    <string name="battery_chart_legend_usage">उपयोग</string>
+    <string name="battery_chart_legend_charging">चार्जिंग</string>
+    <string name="battery_chart_warming_up">लाइव डेटा जमा हो रहा है — उपयोग जारी रखते ही ग्राफ़ अपने-आप भरने लगेगा।</string>
+    <string name="battery_eta_charging">लगभग %1$s में फुल</string>
+    <string name="battery_voice_alert">ऑफ़लाइन वॉइस अलर्ट</string>
+    <string name="battery_voice_alert_desc">फ़ोन की अपनी आवाज़ से अलर्ट बोलकर बताता है (बिना इंटरनेट)</string>
+    <string name="battery_decrease">कम करें</string>
+    <string name="battery_increase">बढ़ाएं</string>
 </resources>

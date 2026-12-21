@@ -26,6 +26,7 @@ data class UserPrefs(
     val lockEmergencyCard: Boolean = false,
     val flagSecureBankQr: Boolean = true,
     val batteryMonitorEnabled: Boolean = false,
+    val voiceAlertEnabled: Boolean = false,
     val saveScanHistory: Boolean = true,
     val saveWaRecents: Boolean = true,
     val waterGoalMl: Int = 2000,
@@ -53,6 +54,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCK_EMERGENCY = booleanPreferencesKey("lock_emergency")
         val FLAG_SECURE_BANK = booleanPreferencesKey("flag_secure_bank")
         val BATTERY_MONITOR = booleanPreferencesKey("battery_monitor")
+        val VOICE_ALERT = booleanPreferencesKey("voice_alert")
         val SAVE_SCAN_HISTORY = booleanPreferencesKey("save_scan_history")
         val SAVE_WA_RECENTS = booleanPreferencesKey("save_wa_recents")
         val WATER_GOAL = intPreferencesKey("water_goal_ml")
@@ -80,6 +82,7 @@ class UserPreferencesRepository(private val context: Context) {
             lockEmergencyCard = p[Keys.LOCK_EMERGENCY] ?: false,
             flagSecureBankQr = p[Keys.FLAG_SECURE_BANK] ?: true,
             batteryMonitorEnabled = p[Keys.BATTERY_MONITOR] ?: false,
+            voiceAlertEnabled = p[Keys.VOICE_ALERT] ?: false,
             saveScanHistory = p[Keys.SAVE_SCAN_HISTORY] ?: true,
             saveWaRecents = p[Keys.SAVE_WA_RECENTS] ?: true,
             waterGoalMl = p[Keys.WATER_GOAL] ?: 2000,
@@ -108,6 +111,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setLockEmergencyCard(v: Boolean) { context.vmDataStore.edit { it[Keys.LOCK_EMERGENCY] = v } }
     suspend fun setFlagSecureBankQr(v: Boolean) { context.vmDataStore.edit { it[Keys.FLAG_SECURE_BANK] = v } }
     suspend fun setBatteryMonitorEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.BATTERY_MONITOR] = v } }
+    suspend fun setVoiceAlertEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.VOICE_ALERT] = v } }
     suspend fun setSaveScanHistory(v: Boolean) { context.vmDataStore.edit { it[Keys.SAVE_SCAN_HISTORY] = v } }
     suspend fun setSaveWaRecents(v: Boolean) { context.vmDataStore.edit { it[Keys.SAVE_WA_RECENTS] = v } }
 

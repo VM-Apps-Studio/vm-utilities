@@ -19,6 +19,8 @@ import com.vm.utilities.MainActivity
 import com.vm.utilities.R
 import com.vm.utilities.core.notifications.NotificationChannels
 import com.vm.utilities.core.notifications.NotificationHelper
+import com.vm.utilities.core.prefs.UserPreferencesRepository
+import com.vm.utilities.data.BatteryHistoryBuffer
 import com.vm.utilities.data.db.AlarmEventEntity
 import com.vm.utilities.data.db.ChargeAlarmEntity
 import com.vm.utilities.data.db.ChargeSampleEntity
@@ -69,10 +71,14 @@ class BatteryMonitorService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var repo: BatteryRepository
+    private lateinit var prefsRepo: UserPreferencesRepository
 
     private var activeSessionId: Long? = null
     private var lastSampleLevel: Int = -1
     private var lastSampleTs: Long = 0L
+    private var lastNotifLevel: Int = -1
+    private var lastNotifStatus: Int = -1
+    private var lastNotifPlugged: Int = -1
     private var sessionMaxTempC10: Int = 0
     private val sessionCurrentReadings = mutableListOf<Int>()
 
@@ -95,6 +101,8 @@ class BatteryMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         repo = BatteryRepository(VmDatabase.getInstance(this).batteryDao())
+        prefsRepo = UserPreferencesRepository(this)
+        BatteryHistoryBuffer.load(this)
         BatteryMonitorState.isRunning = true
 
         val initialNotif = buildMonitorNotification(0, getString(R.string.battery_status_unknown))
@@ -224,11 +232,18 @@ class BatteryMonitorService : Service() {
         )
         BatteryMonitorState.update(state)
 
-        val statusLabel = statusText(status)
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NotificationHelper.ID_BATTERY_MONITOR, buildMonitorNotification(pct, statusLabel))
+        // Battery-friendly optimization: only update foreground notification when level, status, or plug changes
+        if (pct != lastNotifLevel || status != lastNotifStatus || plugged != lastNotifPlugged) {
+            lastNotifLevel = pct
+            lastNotifStatus = status
+            lastNotifPlugged = plugged
+            val statusLabel = statusText(status)
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(NotificationHelper.ID_BATTERY_MONITOR, buildMonitorNotification(pct, statusLabel))
+        }
 
         serviceScope.launch {
+            BatteryHistoryBuffer.maybeRecord(this@BatteryMonitorService, state.level, state.isCharging, state.tempC10)
             if (plugged != 0 && activeSessionId == null) {
                 startNewSession(state)
             } else if (plugged == 0 && activeSessionId != null) {
@@ -346,15 +361,21 @@ class BatteryMonitorService : Service() {
         }
     }
 
-    private fun fireAlarm(alarm: ChargeAlarmEntity, state: LiveBatteryState) {
+    private suspend fun fireAlarm(alarm: ChargeAlarmEntity, state: LiveBatteryState) {
         val notifId = 2000 + alarm.id.toInt()
         activeRingingNotifId = notifId
         activeRingingStopOnUnplug = alarm.stopOnUnplug
 
-        // CRITICAL FIX: Start alarm sound DIRECTLY in the foreground service so sound
-        // ALWAYS plays even when unlocked or full-screen intent is suppressed by Android/OEM.
+        val prefs = runCatching { prefsRepo.current() }.getOrNull()
+        val voiceLang = prefs?.language ?: "hi"
+        val voiceText = if (prefs?.voiceAlertEnabled == true) {
+            buildVoiceAlertMessage(AlarmKind.fromDb(alarm.kind), state.level, voiceLang)
+        } else null
+
+        // Start alarm sound DIRECTLY in the foreground service so sound ALWAYS plays
+        // even when unlocked or full-screen intent is suppressed by Android/OEM.
         mainHandler.post {
-            AlarmRingingController.start(this, alarm.soundUri, alarm.vibrate)
+            AlarmRingingController.start(this, alarm.soundUri, alarm.vibrate, voiceText, voiceLang)
             autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
             BatteryRules.ringModeDurationMs(alarm.ringMode)?.let { dur ->
                 val r = Runnable {
@@ -431,6 +452,22 @@ class BatteryMonitorService : Service() {
         nm.notify(notifId, notif)
 
         runCatching { startActivity(activityIntent) }
+    }
+
+    private fun buildVoiceAlertMessage(kind: AlarmKind, level: Int, lang: String): String {
+        return if (lang == "hi") {
+            when (kind) {
+                AlarmKind.CHARGE_LEVEL -> "बैटरी $level प्रतिशत हो गई है, कृपया चार्जर हटा दें।"
+                AlarmKind.LOW_BATTERY -> "बैटरी कम होकर $level प्रतिशत रह गई है, कृपया चार्ज करें।"
+                AlarmKind.OVERHEAT -> "चेतावनी, बैटरी का तापमान अधिक है।"
+            }
+        } else {
+            when (kind) {
+                AlarmKind.CHARGE_LEVEL -> "Battery reached $level percent. Please unplug the charger."
+                AlarmKind.LOW_BATTERY -> "Battery is low at $level percent. Please plug in the charger."
+                AlarmKind.OVERHEAT -> "Warning, battery temperature is high."
+            }
+        }
     }
 
     private fun buildMonitorNotification(level: Int, statusLabel: String): Notification {

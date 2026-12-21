@@ -12,6 +12,8 @@ import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 
 object AlarmRingingController {
     private var mediaPlayer: MediaPlayer? = null
@@ -19,12 +21,19 @@ object AlarmRingingController {
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var tts: TextToSpeech? = null
 
     @Volatile
     var isRinging: Boolean = false
         private set
 
-    fun start(context: Context, soundUriString: String?, vibrate: Boolean) {
+    fun start(
+        context: Context,
+        soundUriString: String?,
+        vibrate: Boolean,
+        voiceAlertText: String? = null,
+        voiceLangTag: String = "hi"
+    ) {
         stop()
         val appCtx = context.applicationContext
         val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -67,7 +76,7 @@ object AlarmRingingController {
                 mp.setAudioAttributes(attrs)
                 mp.setDataSource(appCtx, uri)
                 mp.isLooping = true
-                mp.setVolume(1.0f, 1.0f)
+                mp.setVolume(if (!voiceAlertText.isNullOrBlank()) 0.45f else 1.0f, if (!voiceAlertText.isNullOrBlank()) 0.45f else 1.0f)
                 mp.prepare()
                 mp.start()
                 mediaPlayer = mp
@@ -79,7 +88,7 @@ object AlarmRingingController {
             }
         }
 
-        isRinging = started || vibrate
+        isRinging = started || vibrate || !voiceAlertText.isNullOrBlank()
 
         if (vibrate) {
             runCatching {
@@ -95,10 +104,40 @@ object AlarmRingingController {
                 vib.vibrate(VibrationEffect.createWaveform(pattern, 0))
             }
         }
+
+        if (!voiceAlertText.isNullOrBlank()) {
+            speakAlert(appCtx, voiceAlertText, voiceLangTag, attrs)
+        }
+    }
+
+    private fun speakAlert(appCtx: Context, message: String, langTag: String, attrs: AudioAttributes) {
+        runCatching {
+            val targetLocale = if (langTag == "hi") Locale("hi", "IN") else Locale.ENGLISH
+            var engine: TextToSpeech? = null
+            engine = TextToSpeech(appCtx) { status ->
+                if (status != TextToSpeech.SUCCESS) return@TextToSpeech
+                runCatching {
+                    val e = engine ?: return@runCatching
+                    e.setAudioAttributes(attrs)
+                    val langRes = e.setLanguage(targetLocale)
+                    if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        e.setLanguage(Locale.getDefault())
+                    }
+                    e.setSpeechRate(0.95f)
+                    e.speak(message, TextToSpeech.QUEUE_FLUSH, null, "vm_battery_voice_alert")
+                }
+            }
+            tts = engine
+        }
     }
 
     fun stop() {
         isRinging = false
+        runCatching {
+            tts?.stop()
+            tts?.shutdown()
+        }
+        tts = null
         runCatching {
             mediaPlayer?.stop()
             mediaPlayer?.release()

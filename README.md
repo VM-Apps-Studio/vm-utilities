@@ -132,3 +132,10 @@ Add these four secrets under **GitHub Repository → Settings → Secrets and va
 - Charging current (`BATTERY_PROPERTY_CURRENT_NOW`), charge counter, cycle count (`EXTRA_CYCLE_COUNT`), and time remaining depend entirely on hardware/OEM Android support; unsupported values display **"Not available on this phone"**.
 - Background alarms and foreground services depend on Android and OEM battery management policies.
 - Wi-Fi network name (SSID) is intentionally omitted to avoid requiring location permission.
+
+## v1.6.0 Highlights
+- **Soft-Fill Hero Battery Card**: Animated horizontal fill bar displaying live level, voltage, temperature, plug type, and charging ETA.
+- **Smart Battery Check-up Pills**: At-a-glance temperature, charging speed, and alarm readiness indicators linking directly to Battery Info, Charger Check, and Reliability Checklist.
+- **24-Hour Live Area Chart**: Real usage and charging trend graph powered by a lightweight local JSON ring buffer (no Room migration needed).
+- **Unified Safe Zone Alarm Range**: Quick inline `-` / `+` steppers and toggles for Low and Full charge alarms right on Battery Hub.
+- **Offline Voice Alert & Battery-Friendly Monitor**: Optional built-in Android TTS spoken alerts (Hindi/English) plus throttled foreground notification updates to minimize background drain.

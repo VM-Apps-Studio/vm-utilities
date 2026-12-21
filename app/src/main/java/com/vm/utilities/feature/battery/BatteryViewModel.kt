@@ -7,13 +7,17 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vm.utilities.R
 import com.vm.utilities.core.prefs.UserPreferencesRepository
+import com.vm.utilities.data.BatteryHistoryBuffer
+import com.vm.utilities.data.BatteryTrendPoint
 import com.vm.utilities.data.db.AlarmEventEntity
 import com.vm.utilities.data.db.ChargeAlarmEntity
 import com.vm.utilities.data.db.ChargeSampleEntity
 import com.vm.utilities.data.db.ChargeSessionEntity
 import com.vm.utilities.data.db.VmDatabase
 import com.vm.utilities.data.repository.BatteryRepository
+import com.vm.utilities.domain.AlarmKind
 import com.vm.utilities.domain.BatteryRules
 import com.vm.utilities.service.BatteryMonitorService
 import com.vm.utilities.service.BatteryMonitorState
@@ -42,21 +46,34 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
     )
     val monitorState: StateFlow<LiveBatteryState> = BatteryMonitorState.live
+    val history24h: StateFlow<List<BatteryTrendPoint>> = BatteryHistoryBuffer.pointsFlow
 
     private val _monitorEnabled = MutableStateFlow(false)
     val monitorEnabled: StateFlow<Boolean> = _monitorEnabled.asStateFlow()
+
+    private val _voiceAlertEnabled = MutableStateFlow(false)
+    val voiceAlertEnabled: StateFlow<Boolean> = _voiceAlertEnabled.asStateFlow()
 
     private val _liveSnapshot = MutableStateFlow(readSnapshot())
     val liveSnapshot: StateFlow<LiveBatteryState> = _liveSnapshot.asStateFlow()
 
     init {
+        BatteryHistoryBuffer.load(app)
+        val initial = _liveSnapshot.value
+        BatteryHistoryBuffer.maybeRecord(app, initial.level, initial.isCharging, initial.tempC10)
+
         viewModelScope.launch {
-            prefsRepo.prefsFlow.collect { _monitorEnabled.value = it.batteryMonitorEnabled }
+            prefsRepo.prefsFlow.collect {
+                _monitorEnabled.value = it.batteryMonitorEnabled
+                _voiceAlertEnabled.value = it.voiceAlertEnabled
+            }
         }
         viewModelScope.launch {
             while (isActive) {
-                _liveSnapshot.value = readSnapshot()
-                delay(2000L)
+                val snap = readSnapshot()
+                _liveSnapshot.value = snap
+                BatteryHistoryBuffer.maybeRecord(getApplication(), snap.level, snap.isCharging, snap.tempC10)
+                delay(3000L)
             }
         }
     }
@@ -108,6 +125,40 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
             prefsRepo.setBatteryMonitorEnabled(enabled)
             if (enabled) BatteryMonitorService.start(getApplication())
             else BatteryMonitorService.stop(getApplication())
+        }
+    }
+
+    fun setVoiceAlertEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setVoiceAlertEnabled(enabled)
+        }
+    }
+
+    fun upsertQuickThreshold(kind: AlarmKind, threshold: Int, enabled: Boolean) {
+        viewModelScope.launch {
+            val clamped = when (kind) {
+                AlarmKind.LOW_BATTERY -> threshold.coerceIn(5, 50)
+                AlarmKind.CHARGE_LEVEL -> threshold.coerceIn(50, 100)
+                AlarmKind.OVERHEAT -> threshold.coerceIn(350, 550)
+            }
+            val existing = alarms.value.firstOrNull { AlarmKind.fromDb(it.kind) == kind }
+            val defaultLabel = when (kind) {
+                AlarmKind.LOW_BATTERY -> getApplication<Application>().getString(R.string.battery_safe_low_label)
+                AlarmKind.CHARGE_LEVEL -> getApplication<Application>().getString(R.string.battery_safe_full_label)
+                AlarmKind.OVERHEAT -> getApplication<Application>().getString(R.string.alarm_kind_overheat)
+            }
+            val target = existing?.copy(threshold = clamped, enabled = enabled)
+                ?: ChargeAlarmEntity(
+                    kind = kind.dbValue,
+                    label = defaultLabel,
+                    threshold = clamped,
+                    enabled = enabled
+                )
+            repo.upsertAlarm(target)
+            if (enabled) {
+                prefsRepo.setBatteryMonitorEnabled(true)
+                BatteryMonitorService.start(getApplication())
+            }
         }
     }
 
