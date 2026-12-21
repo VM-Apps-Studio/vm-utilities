@@ -18,13 +18,11 @@ import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -37,6 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
+import com.vm.utilities.core.ui.TonalSwitch
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,13 +71,20 @@ fun BatteryHubScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.battery_hub_title)) }) }
+        topBar = { TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),title = { Text(stringResource(R.string.battery_hub_title)) }) }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Card(
+            SoftCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
@@ -95,7 +103,7 @@ fun BatteryHubScreen(
             }
 
             if (!monitorOn && anyAlarmEnabled) {
-                Card(
+                SoftCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
@@ -116,7 +124,7 @@ fun BatteryHubScreen(
                 }
             }
 
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -126,7 +134,7 @@ fun BatteryHubScreen(
                         Text(stringResource(R.string.battery_monitor), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.battery_monitor_desc), style = MaterialTheme.typography.bodyMedium)
                     }
-                    Switch(checked = monitorOn, onCheckedChange = viewModel::setMonitorEnabled)
+                    TonalSwitch(checked = monitorOn, onCheckedChange = viewModel::setMonitorEnabled)
                 }
             }
 
@@ -140,7 +148,7 @@ fun BatteryHubScreen(
 
 @Composable
 private fun HubCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    SoftCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -11,7 +11,8 @@ class StringResourcesTest {
     private val allowedLatinOnlyHiKeys = setOf(
         "app_name",
         "qr_type_whatsapp",
-        "settings_lang_en"
+        "settings_lang_en",
+        "settings_lang_hi"
     )
 
     private fun parseStrings(path: String): Map<String, String> {

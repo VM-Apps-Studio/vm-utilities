@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +36,8 @@ import com.vm.utilities.R
 import com.vm.utilities.core.ui.InfoRow
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +48,13 @@ fun DeviceNetworkInfoScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.device_info_title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } }
             )
@@ -57,20 +65,20 @@ fun DeviceNetworkInfoScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(stringResource(R.string.device_no_cleaner_note), style = MaterialTheme.typography.labelMedium)
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(stringResource(R.string.device_section_device), style = MaterialTheme.typography.titleMedium)
                     data.deviceRows.forEach { (k, v) -> InfoRow(k, v) }
                 }
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(stringResource(R.string.device_section_memory), style = MaterialTheme.typography.titleMedium)
                     data.memoryRows.forEach { (k, v) -> InfoRow(k, v) }
                     Text(stringResource(R.string.device_ram_formula), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(stringResource(R.string.device_section_network), style = MaterialTheme.typography.titleMedium)
                     data.networkRows.forEach { (k, v) -> InfoRow(k, v) }

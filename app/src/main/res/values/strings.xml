@@ -75,7 +75,7 @@
     <string name="alarm_test_label">Test Alarm</string>
 
     <string name="settings_language">Language</string>
-    <string name="settings_lang_hi">हिन्दी (Hindi)</string>
+    <string name="settings_lang_hi">Hindi</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
@@ -440,4 +440,14 @@
     <string name="update_check_failed">Could not check for updates. Please check your internet connection.</string>
     <string name="update_download_failed">Update download failed or the file was invalid.</string>
     <string name="update_install_permission_toast">Please allow "Install unknown apps" for VM Utilities, then return to finish installing.</string>
+    <string name="dashboard_subtitle">Your offline toolkit</string>
+    <string name="dashboard_tools_header">Tools</string>
+    <string name="dashboard_qr_sub">Scan, create &amp; wallet</string>
+    <string name="dashboard_info_sub">Emergency card &amp; device</string>
+    <string name="settings_accent_color">Accent color</string>
+    <string name="settings_amoled_black">AMOLED pure black</string>
+    <string name="settings_preview_primary">Primary</string>
+    <string name="settings_preview_secondary">Secondary</string>
+    <string name="settings_display_section">Display</string>
+    <string name="settings_security_section">Security</string>
 </resources>

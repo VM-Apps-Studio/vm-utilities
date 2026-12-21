@@ -14,12 +14,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +39,10 @@ import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.domain.BatteryRules
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +62,13 @@ fun SessionDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.history_session_detail)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -82,7 +91,7 @@ fun SessionDetailScreen(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     InfoRow(stringResource(R.string.history_range_fmt, session.startLevel, session.endLevel), session.plugType)
                     InfoRow(stringResource(R.string.history_max_temp), FormatUtils.formatTempFromC10(session.maxTempC10, useFahrenheit))
@@ -95,7 +104,7 @@ fun SessionDetailScreen(
                 }
             }
 
-            OutlinedTextField(
+            SoftInputField(
                 value = labelInput,
                 onValueChange = { labelInput = it },
                 label = { Text(stringResource(R.string.history_session_label)) },
@@ -125,6 +134,8 @@ fun SessionDetailScreen(
 
     if (confirmDelete && session != null) {
         AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.confirm_delete_title)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },

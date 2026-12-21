@@ -10,9 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -34,6 +32,10 @@ import com.vm.utilities.domain.ReminderRules
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.vm.utilities.core.ui.TonalChip
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +59,13 @@ fun WaterHistoryScreen(viewModel: RemindersViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.water_history)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } }
             )
@@ -64,10 +73,10 @@ fun WaterHistoryScreen(viewModel: RemindersViewModel, onBack: () -> Unit) {
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = daysRange == 7, onClick = { daysRange = 7 }, label = { Text(stringResource(R.string.water_7_days)) })
-                FilterChip(selected = daysRange == 30, onClick = { daysRange = 30 }, label = { Text(stringResource(R.string.water_30_days)) })
+                TonalChip(selected = daysRange == 7, onClick = { daysRange = 7 }, label = { Text(stringResource(R.string.water_7_days)) })
+                TonalChip(selected = daysRange == 30, onClick = { daysRange = 30 }, label = { Text(stringResource(R.string.water_30_days)) })
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     InfoRow(stringResource(R.string.water_avg_logged), "$avgLogged ml")
                     InfoRow(stringResource(R.string.water_avg_all), "$avgAll ml")
@@ -75,7 +84,7 @@ fun WaterHistoryScreen(viewModel: RemindersViewModel, onBack: () -> Unit) {
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(grouped) { (date, ml) ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    SoftCard(modifier = Modifier.fillMaxWidth()) {
                         InfoRow(FormatUtils.formatDateFromIso(date), "$ml ml", modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                     }
                 }

@@ -14,10 +14,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,8 +32,15 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.data.db.MedicineEntity
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.TonalChip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () -> Unit) {
     val meds by viewModel.medicines.collectAsState()
@@ -55,6 +60,13 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(if (existing == null) R.string.med_add else R.string.med_edit)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
@@ -71,22 +83,22 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.med_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(doseNote, { doseNote = it }, label = { Text(stringResource(R.string.med_dose_note)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.med_notes)) }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(hourText, { hourText = it }, label = { Text(stringResource(R.string.med_times)) }, placeholder = { Text("8,20") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(name, { name = it }, label = { Text(stringResource(R.string.med_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(doseNote, { doseNote = it }, label = { Text(stringResource(R.string.med_dose_note)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(notes, { notes = it }, label = { Text(stringResource(R.string.med_notes)) }, modifier = Modifier.fillMaxWidth())
+            SoftInputField(hourText, { hourText = it }, label = { Text(stringResource(R.string.med_times)) }, placeholder = { Text("8,20") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("DAILY" to R.string.med_every_day, "WEEKDAYS" to R.string.med_weekdays, "ONE_TIME" to R.string.med_one_time).forEach { (k, res) ->
-                    FilterChip(selected = scheduleType == k, onClick = { scheduleType = k }, label = { Text(stringResource(res)) })
+                    TonalChip(selected = scheduleType == k, onClick = { scheduleType = k }, label = { Text(stringResource(res)) })
                 }
             }
 
-            OutlinedTextField(startDate, { startDate = it }, label = { Text(stringResource(R.string.med_start_date)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(endDate, { endDate = it }, label = { Text(stringResource(R.string.med_end_date)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(startDate, { startDate = it }, label = { Text(stringResource(R.string.med_start_date)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(endDate, { endDate = it }, label = { Text(stringResource(R.string.med_end_date)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(stockStr, { stockStr = it }, label = { Text(stringResource(R.string.med_stock)) }, modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(lowStockStr, { lowStockStr = it }, label = { Text(stringResource(R.string.med_low_stock_at)) }, modifier = Modifier.weight(1f), singleLine = true)
+                SoftInputField(stockStr, { stockStr = it }, label = { Text(stringResource(R.string.med_stock)) }, modifier = Modifier.weight(1f), singleLine = true)
+                SoftInputField(lowStockStr, { lowStockStr = it }, label = { Text(stringResource(R.string.med_low_stock_at)) }, modifier = Modifier.weight(1f), singleLine = true)
             }
 
             Button(
@@ -118,6 +130,8 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
 
     if (confirmDeleteStep == 1 && existing != null) {
         AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { confirmDeleteStep = 0 },
             title = { Text(stringResource(R.string.confirm_delete_title)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },
@@ -127,6 +141,8 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
     }
     if (confirmDeleteStep == 2 && existing != null) {
         AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { confirmDeleteStep = 0 },
             title = { Text(stringResource(R.string.delete)) },
             text = { Text(stringResource(R.string.med_delete_confirm_2)) },

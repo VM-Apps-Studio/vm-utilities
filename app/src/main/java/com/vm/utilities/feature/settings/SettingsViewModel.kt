@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vm.utilities.core.export.BackupManager
 import com.vm.utilities.core.export.BackupPreview
-import com.vm.utilities.core.i18n.LocaleHelper
 import com.vm.utilities.core.prefs.UserPreferencesRepository
 import com.vm.utilities.core.prefs.UserPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,14 +30,14 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val _pendingRestore = MutableStateFlow<BackupPreview?>(null)
     val pendingRestore: StateFlow<BackupPreview?> = _pendingRestore.asStateFlow()
 
+    // Blink-free instant switch: MainActivity provides localized ConfigurationContext reactively.
     fun setLanguage(lang: String) {
-        viewModelScope.launch {
-            prefsRepo.setLanguage(lang)
-            LocaleHelper.applyLanguage(lang)
-        }
+        viewModelScope.launch { prefsRepo.setLanguage(lang) }
     }
 
     fun setThemeMode(mode: String) { viewModelScope.launch { prefsRepo.setThemeMode(mode) } }
+    fun setAccentColor(accent: String) { viewModelScope.launch { prefsRepo.setAccentColor(accent) } }
+    fun setAmoledBlack(v: Boolean) { viewModelScope.launch { prefsRepo.setAmoledBlack(v) } }
     fun setUse24Hour(v: Boolean) { viewModelScope.launch { prefsRepo.setUse24Hour(v) } }
     fun setUseFahrenheit(v: Boolean) { viewModelScope.launch { prefsRepo.setUseFahrenheit(v) } }
     fun setAppLockEnabled(v: Boolean) { viewModelScope.launch { prefsRepo.setAppLockEnabled(v) } }

@@ -30,6 +30,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 data class AppUpdateInfo(
     val versionCode: Long,
@@ -320,6 +321,8 @@ fun UpdatePromptDialog(
         fallback = stringResource(R.string.update_default_notes)
     )
     AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = { if (!downloading) onDismiss() },
         title = { Text(stringResource(R.string.update_available_title)) },
         text = {

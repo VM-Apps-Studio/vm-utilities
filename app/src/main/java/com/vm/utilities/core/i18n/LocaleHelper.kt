@@ -1,22 +1,22 @@
 package com.vm.utilities.core.i18n
 
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
+import android.content.Context
+import android.content.res.Configuration
+import java.util.Locale
 
 object LocaleHelper {
     const val LANG_HINDI = "hi"
     const val LANG_ENGLISH = "en"
 
-    fun applyLanguage(langTag: String) {
+    fun wrapContext(base: Context, langTag: String): Context {
         val normalized = if (langTag == LANG_ENGLISH) LANG_ENGLISH else LANG_HINDI
-        val locales = LocaleListCompat.forLanguageTags(normalized)
-        AppCompatDelegate.setApplicationLocales(locales)
+        val locale = Locale.forLanguageTag(normalized)
+        Locale.setDefault(locale)
+        val config = Configuration(base.resources.configuration)
+        config.setLocale(locale)
+        return base.createConfigurationContext(config)
     }
 
-    fun currentLanguageTag(): String {
-        val current = AppCompatDelegate.getApplicationLocales()
-        if (current.isEmpty) return LANG_HINDI
-        val tag = current[0]?.language ?: LANG_HINDI
-        return if (tag == LANG_ENGLISH) LANG_ENGLISH else LANG_HINDI
-    }
+    fun normalize(langTag: String?): String =
+        if (langTag == LANG_ENGLISH) LANG_ENGLISH else LANG_HINDI
 }

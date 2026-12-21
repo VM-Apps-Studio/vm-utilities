@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
+import androidx.compose.material3.FilledTonalButton
+import com.vm.utilities.core.ui.SoftCard
 
 @Composable
 fun MedicineTab(
@@ -47,7 +47,7 @@ fun MedicineTab(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(doses, key = { it.id }) { dose ->
                     val med = medMap[dose.medicineId] ?: return@items
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    SoftCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${med.name} · ${FormatUtils.formatMinuteOfDay(dose.minuteOfDay, use24h)}", style = MaterialTheme.typography.titleMedium)
                             val statusLabel = stringResource(
@@ -64,7 +64,7 @@ fun MedicineTab(
                                     Button(onClick = { viewModel.setDoseStatus(dose, "TAKEN") }, modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.med_taken))
                                     }
-                                    OutlinedButton(onClick = { viewModel.setDoseStatus(dose, "SKIPPED") }, modifier = Modifier.weight(1f)) {
+                                    FilledTonalButton(onClick = { viewModel.setDoseStatus(dose, "SKIPPED") }, modifier = Modifier.weight(1f)) {
                                         Text(stringResource(R.string.med_skip))
                                     }
                                 }
@@ -76,7 +76,7 @@ fun MedicineTab(
                     Text(stringResource(R.string.med_all), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 }
                 items(medicines, key = { "m_${it.id}" }) { med ->
-                    Card(modifier = Modifier.fillMaxWidth().clickable { onEditMedicine(med.id) }) {
+                    SoftCard(modifier = Modifier.fillMaxWidth().clickable { onEditMedicine(med.id) }) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(med.name, style = MaterialTheme.typography.titleMedium)

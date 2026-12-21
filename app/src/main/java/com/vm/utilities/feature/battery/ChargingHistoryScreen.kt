@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +38,13 @@ import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
 import java.time.LocalDate
 import java.time.ZoneId
+import com.vm.utilities.core.ui.TonalChip
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChargingHistoryScreen(
     viewModel: BatteryViewModel,
@@ -94,6 +97,13 @@ fun ChargingHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.battery_history)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -110,9 +120,9 @@ fun ChargingHistoryScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.battery_history_banner), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("WEEK" to R.string.filter_week, "MONTH" to R.string.filter_month, "LAST_MONTH" to R.string.filter_last_month, "ALL" to R.string.filter_all).forEach { (key, res) ->
-                    FilterChip(selected = filter == key, onClick = { filter = key }, label = { Text(stringResource(res)) })
+                    TonalChip(selected = filter == key, onClick = { filter = key }, label = { Text(stringResource(res)) })
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -126,7 +136,7 @@ fun ChargingHistoryScreen(
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filtered, key = { it.id }) { s ->
                         val dur = ((s.endTs ?: System.currentTimeMillis()) - s.startTs).coerceAtLeast(0L)
-                        Card(modifier = Modifier.fillMaxWidth().clickable { onOpenSession(s.id) }) {
+                        SoftCard(modifier = Modifier.fillMaxWidth().clickable { onOpenSession(s.id) }) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 val plugLabel = stringResource(
                                     when (s.plugType.uppercase()) {

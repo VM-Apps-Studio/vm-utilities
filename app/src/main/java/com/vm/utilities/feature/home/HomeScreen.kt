@@ -1,29 +1,37 @@
 package com.vm.utilities.feature.home
 
 import android.os.BatteryManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.MedicalInformation
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,7 +39,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
@@ -42,6 +54,7 @@ import com.vm.utilities.feature.reminders.RemindersViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,8 +64,10 @@ fun HomeScreen(
     prefs: UserPrefs,
     onOpenSettings: () -> Unit,
     onOpenBattery: () -> Unit,
+    onOpenQrHub: () -> Unit,
     onOpenScanner: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenInfo: () -> Unit,
     onOpenEmergencyCard: () -> Unit
 ) {
     val live by batteryVm.liveSnapshot.collectAsState()
@@ -80,7 +95,23 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                title = {
+                    Column {
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.dashboard_subtitle),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings))
@@ -90,59 +121,183 @@ fun HomeScreen(
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenBattery),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            // Hero live battery card
+            Surface(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onOpenBattery),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text("${live.level}%", style = MaterialTheme.typography.headlineLarge)
-                        Text("$statusLabel · ${FormatUtils.formatTempFromC10(live.tempC10, prefs.useFahrenheit)}", style = MaterialTheme.typography.bodyLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "${live.level}%",
+                            style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            "$statusLabel · ${FormatUtils.formatTempFromC10(live.tempC10, prefs.useFahrenheit)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        )
                     }
-                    Icon(Icons.Default.BatteryChargingFull, contentDescription = null)
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.BatteryChargingFull,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
                 }
             }
 
-            Button(
-                onClick = onOpenScanner,
-                modifier = Modifier.fillMaxWidth().height(60.dp)
-            ) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.padding(end = 10.dp))
-                Text(stringResource(R.string.home_scan_qr), style = MaterialTheme.typography.titleMedium)
+            // 2x2 Modern Mini-App Grid
+            Text(
+                stringResource(R.string.dashboard_tools_header),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, start = 4.dp)
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DashboardToolTile(
+                    title = stringResource(R.string.nav_battery),
+                    subtitle = "${live.level}% · $statusLabel",
+                    icon = Icons.Default.BatteryChargingFull,
+                    badgeBg = MaterialTheme.colorScheme.primaryContainer,
+                    badgeTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    onClick = onOpenBattery,
+                    modifier = Modifier.weight(1f)
+                )
+                DashboardToolTile(
+                    title = stringResource(R.string.nav_qr),
+                    subtitle = stringResource(R.string.dashboard_qr_sub),
+                    icon = Icons.Default.QrCodeScanner,
+                    badgeBg = MaterialTheme.colorScheme.secondaryContainer,
+                    badgeTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = onOpenQrHub,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DashboardToolTile(
+                    title = stringResource(R.string.nav_reminders),
+                    subtitle = "$waterPct% · $due7Count",
+                    icon = Icons.Default.Notifications,
+                    badgeBg = MaterialTheme.colorScheme.tertiaryContainer,
+                    badgeTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    onClick = onOpenReminders,
+                    modifier = Modifier.weight(1f)
+                )
+                DashboardToolTile(
+                    title = stringResource(R.string.nav_info),
+                    subtitle = stringResource(R.string.dashboard_info_sub),
+                    icon = Icons.Default.Person,
+                    badgeBg = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    badgeTint = MaterialTheme.colorScheme.onSurface,
+                    onClick = onOpenInfo,
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenReminders)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.home_today), style = MaterialTheme.typography.titleLarge)
+            // Quick Actions Row
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton(
+                    onClick = onOpenScanner,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                    Text(stringResource(R.string.home_scan_qr), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+                FilledTonalButton(
+                    onClick = onOpenEmergencyCard,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Icon(Icons.Default.MedicalInformation, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                    Text(stringResource(R.string.home_emergency_card), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+            }
+
+            // Today's Snapshot Card
+            Surface(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onOpenReminders),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.home_today), style = MaterialTheme.typography.titleMedium)
                     InfoRow(
                         stringResource(R.string.home_next_medicine),
                         if (nextDose != null && nextMedName != null) "$nextMedName · ${FormatUtils.formatMinuteOfDay(nextDose.minuteOfDay, prefs.use24Hour)}"
                         else stringResource(R.string.home_no_medicine_today)
                     )
-                    InfoRow(stringResource(R.string.home_water_progress), "$waterTodayMl / ${prefs.waterGoalMl} ml ($waterPct%)")
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        InfoRow(stringResource(R.string.home_water_progress), "$waterTodayMl / ${prefs.waterGoalMl} ml ($waterPct%)")
+                        LinearProgressIndicator(
+                            progress = { (waterPct / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
+                        )
+                    }
                     InfoRow(stringResource(R.string.home_bills_due), "$due7Count · ${stringResource(R.string.home_bills_overdue, overdueCount)}")
                 }
             }
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
 
-            Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenEmergencyCard)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(Icons.Default.MedicalInformation, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Column {
-                        Text(stringResource(R.string.home_emergency_card), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.home_emergency_card_hint), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+@Composable
+private fun DashboardToolTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    badgeBg: Color,
+    badgeTint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(badgeBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(22.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

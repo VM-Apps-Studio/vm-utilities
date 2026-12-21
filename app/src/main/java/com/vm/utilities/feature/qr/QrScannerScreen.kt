@@ -52,6 +52,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.vm.utilities.R
 import com.vm.utilities.core.permissions.PermissionHelper
 import java.util.concurrent.Executors
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +100,13 @@ fun QrScannerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.qr_scan)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

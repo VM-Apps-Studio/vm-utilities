@@ -12,10 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,6 +31,10 @@ import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.data.db.BillEntity
 import com.vm.utilities.domain.ReminderRules
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.TonalChip
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +53,13 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(if (existing == null) R.string.bill_add else R.string.bill_edit)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } }
             )
@@ -60,9 +69,9 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.bill_title)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(amountRupees, { amountRupees = it }, label = { Text(stringResource(R.string.bill_amount)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(firstDue, { firstDue = it }, label = { Text(stringResource(R.string.bill_first_due)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(title, { title = it }, label = { Text(stringResource(R.string.bill_title)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(amountRupees, { amountRupees = it }, label = { Text(stringResource(R.string.bill_amount)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(firstDue, { firstDue = it }, label = { Text(stringResource(R.string.bill_first_due)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
                     "NONE" to R.string.bill_repeat_none,
@@ -70,10 +79,10 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
                     "QUARTERLY" to R.string.bill_repeat_quarterly,
                     "YEARLY" to R.string.bill_repeat_yearly
                 ).forEach { (k, res) ->
-                    FilterChip(selected = repeatType == k, onClick = { repeatType = k }, label = { Text(stringResource(res)) })
+                    TonalChip(selected = repeatType == k, onClick = { repeatType = k }, label = { Text(stringResource(res)) })
                 }
             }
-            OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.wallet_note)) }, modifier = Modifier.fillMaxWidth())
+            SoftInputField(note, { note = it }, label = { Text(stringResource(R.string.wallet_note)) }, modifier = Modifier.fillMaxWidth())
             Button(
                 enabled = title.isNotBlank() && firstDue.isNotBlank(),
                 onClick = {

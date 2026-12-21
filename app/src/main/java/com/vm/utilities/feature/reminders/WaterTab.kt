@@ -11,13 +11,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.SoftCard
 
 @Composable
 fun WaterTab(
@@ -51,7 +51,7 @@ fun WaterTab(
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.water_note), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(modifier = Modifier.fillMaxWidth()) {
+        SoftCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("$totalMl / $goalMl ml (${(pct * 100).toInt()}%)", style = MaterialTheme.typography.headlineMedium)
                 LinearProgressIndicator(progress = { pct }, modifier = Modifier.fillMaxWidth())
@@ -68,7 +68,7 @@ fun WaterTab(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(customInput, { customInput = it }, label = { Text(stringResource(R.string.water_custom)) }, modifier = Modifier.weight(1f), singleLine = true)
+            SoftInputField(customInput, { customInput = it }, label = { Text(stringResource(R.string.water_custom)) }, modifier = Modifier.weight(1f), singleLine = true)
             Button(onClick = {
                 val ml = customInput.toIntOrNull()
                 if (ml != null && ml > 0) {
@@ -89,7 +89,7 @@ fun WaterTab(
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(todayLogs, key = { it.id }) { log ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    SoftCard(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${log.ml} ml · ${FormatUtils.formatEpochTime(log.ts, use24h)}", modifier = Modifier.weight(1f))
                             IconButton(onClick = { viewModel.deleteWater(log) }) {

@@ -10,12 +10,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -34,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.domain.BatteryRules
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +67,13 @@ fun ChargerCheckScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.charger_check)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -80,11 +88,11 @@ fun ChargerCheckScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!live.isCharging) {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SoftCard(modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.charger_not_charging), modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     InfoRow(stringResource(R.string.charger_live_current), live.currentMa?.takeIf { live.isCharging }?.let { "$it mA" } ?: na)
                     InfoRow(stringResource(R.string.charger_live_power), power?.let { String.format("%.1f W", it) } ?: na)
@@ -94,7 +102,7 @@ fun ChargerCheckScreen(
             }
 
             if (activeSession != null) {
-                OutlinedTextField(
+                SoftInputField(
                     value = tagInput,
                     onValueChange = { tagInput = it },
                     label = { Text(stringResource(R.string.charger_tag_label)) },
@@ -114,14 +122,14 @@ fun ChargerCheckScreen(
             if (comparisons.isEmpty()) {
                 Text(stringResource(R.string.charger_compare_empty), style = MaterialTheme.typography.bodyMedium)
             } else {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SoftCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         comparisons.forEach { (tag, avg) -> InfoRow(tag, "$avg mA") }
                     }
                 }
             }
 
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.charger_note), modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }

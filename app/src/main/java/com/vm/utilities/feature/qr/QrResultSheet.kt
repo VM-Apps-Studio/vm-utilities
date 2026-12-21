@@ -13,11 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.domain.QrUtils
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +46,11 @@ fun QrResultSheet(
     val noUpiMsg = stringResource(R.string.scanner_no_upi_app)
     val copiedMsg = stringResource(R.string.copied)
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -56,7 +61,7 @@ fun QrResultSheet(
                 "UPI" -> {
                     val upi = QrUtils.parseUpi(raw)
                     if (upi != null) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        SoftCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 if (upi.pn.isNotBlank()) InfoRow(stringResource(R.string.qr_upi_name), upi.pn)
                                 InfoRow(stringResource(R.string.qr_upi_id), upi.pa)
@@ -82,14 +87,14 @@ fun QrResultSheet(
                 "WIFI" -> {
                     val wifi = QrUtils.parseWifi(raw)
                     if (wifi != null) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        SoftCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 InfoRow(stringResource(R.string.qr_wifi_ssid), wifi.ssid)
                                 InfoRow(stringResource(R.string.qr_wifi_security), wifi.security)
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = {
                                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     cb.setPrimaryClip(ClipData.newPlainText("WiFi Password", wifi.password))
@@ -138,7 +143,7 @@ fun QrResultSheet(
             if (feedback != null) Text(feedback!!, color = MaterialTheme.colorScheme.primary)
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = {
                         val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cb.setPrimaryClip(ClipData.newPlainText("QR", raw))
@@ -146,7 +151,7 @@ fun QrResultSheet(
                     },
                     modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.copy)) }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = {
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             this.type = "text/plain"

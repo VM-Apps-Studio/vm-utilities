@@ -16,13 +16,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +38,10 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.domain.QrUtils
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +63,13 @@ fun QrWalletScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.qr_wallet)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -76,13 +85,13 @@ fun QrWalletScreen(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(query, { query = it }, label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             if (filtered.isEmpty()) {
                 EmptyStateCard(message = stringResource(R.string.wallet_empty))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filtered, key = { it.id }) { item ->
-                        Card(modifier = Modifier.fillMaxWidth().clickable { onOpenFull(item.id) }) {
+                        SoftCard(modifier = Modifier.fillMaxWidth().clickable { onOpenFull(item.id) }) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.title, style = MaterialTheme.typography.titleMedium)
@@ -108,12 +117,14 @@ fun QrWalletScreen(
 
     if (showAdd) {
         AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { showAdd = false },
             title = { Text(stringResource(R.string.wallet_add_manual)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(newTitle, { newTitle = it }, label = { Text(stringResource(R.string.wallet_title)) }, singleLine = true)
-                    OutlinedTextField(newPayload, { newPayload = it }, label = { Text(stringResource(R.string.wallet_content)) })
+                    SoftInputField(newTitle, { newTitle = it }, label = { Text(stringResource(R.string.wallet_title)) }, singleLine = true)
+                    SoftInputField(newPayload, { newPayload = it }, label = { Text(stringResource(R.string.wallet_content)) })
                 }
             },
             confirmButton = {

@@ -16,12 +16,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +39,10 @@ import com.vm.utilities.R
 import com.vm.utilities.core.export.CsvExporter
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
+import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +68,13 @@ fun ScanHistoryScreen(viewModel: QrViewModel, use24h: Boolean, onBack: () -> Uni
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.scanner_history)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -86,13 +95,13 @@ fun ScanHistoryScreen(viewModel: QrViewModel, use24h: Boolean, onBack: () -> Uni
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            SoftInputField(query, { query = it }, label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             if (filtered.isEmpty()) {
                 EmptyStateCard(message = stringResource(R.string.scanner_history_empty))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filtered, key = { it.id }) { item ->
-                        Card(modifier = Modifier.fillMaxWidth().clickable { selectedRaw = item.raw }) {
+                        SoftCard(modifier = Modifier.fillMaxWidth().clickable { selectedRaw = item.raw }) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.type, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -118,6 +127,8 @@ fun ScanHistoryScreen(viewModel: QrViewModel, use24h: Boolean, onBack: () -> Uni
 
     if (confirmClear) {
         AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.clear_all)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },

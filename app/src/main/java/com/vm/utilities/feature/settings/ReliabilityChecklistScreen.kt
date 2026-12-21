@@ -13,12 +13,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,6 +30,9 @@ import com.vm.utilities.R
 import com.vm.utilities.core.notifications.NotificationHelper
 import com.vm.utilities.core.permissions.PermissionHelper
 import com.vm.utilities.service.BatteryMonitorState
+import androidx.compose.material3.FilledTonalButton
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +47,13 @@ fun ReliabilityChecklistScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.settings_reliable)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -77,7 +85,7 @@ fun ReliabilityChecklistScreen(onBack: () -> Unit) {
             }
             CheckItem(stringResource(R.string.rel_service_running), serviceOk, null)
 
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     stringResource(R.string.rel_oem_note),
                     modifier = Modifier.padding(16.dp),
@@ -92,7 +100,7 @@ fun ReliabilityChecklistScreen(onBack: () -> Unit) {
                 ) {
                     Text(stringResource(R.string.rel_test_alarm))
                 }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = { NotificationHelper.showTestNotification(context) },
                     modifier = Modifier.weight(1f)
                 ) {
@@ -105,7 +113,7 @@ fun ReliabilityChecklistScreen(onBack: () -> Unit) {
 
 @Composable
 private fun CheckItem(title: String, passed: Boolean, onFix: (() -> Unit)?) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SoftCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -118,7 +126,7 @@ private fun CheckItem(title: String, passed: Boolean, onFix: (() -> Unit)?) {
             )
             Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (!passed && onFix != null) {
-                OutlinedButton(onClick = onFix) {
+                FilledTonalButton(onClick = onFix) {
                     Text(stringResource(R.string.open_settings))
                 }
             }

@@ -18,16 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,8 +43,16 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.vm.utilities.R
 import com.vm.utilities.core.export.ImageExportHelper
 import com.vm.utilities.domain.QrUtils
+import com.vm.utilities.core.ui.SoftInputField
+import androidx.compose.material3.FilledTonalButton
+import com.vm.utilities.core.ui.TonalChip
+import com.vm.utilities.core.ui.TonalSwitch
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -124,6 +127,13 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.qr_create)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -146,56 +156,56 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
                     "WHATSAPP" to R.string.qr_type_whatsapp,
                     "BANK" to R.string.qr_type_bank
                 ).forEach { (key, res) ->
-                    FilterChip(selected = type == key, onClick = { type = key }, label = { Text(stringResource(res)) })
+                    TonalChip(selected = type == key, onClick = { type = key }, label = { Text(stringResource(res)) })
                 }
             }
 
             when (type) {
                 "TEXT" -> {
-                    OutlinedTextField(textInput, { textInput = it }, label = { Text(stringResource(R.string.qr_type_text)) }, modifier = Modifier.fillMaxWidth())
+                    SoftInputField(textInput, { textInput = it }, label = { Text(stringResource(R.string.qr_type_text)) }, modifier = Modifier.fillMaxWidth())
                     Text(stringResource(R.string.qr_chars_left, (QrUtils.MAX_TEXT_CHARS - textInput.length).coerceAtLeast(0)), style = MaterialTheme.typography.labelMedium)
                 }
                 "LINK" -> {
-                    OutlinedTextField(urlInput, { urlInput = it }, label = { Text(stringResource(R.string.qr_type_link)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(urlInput, { urlInput = it }, label = { Text(stringResource(R.string.qr_type_link)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     if (urlInput.isNotBlank() && !urlInput.startsWith("http://") && !urlInput.startsWith("https://")) {
                         TextButton(onClick = { urlInput = "https://${urlInput.trim()}" }) { Text(stringResource(R.string.qr_add_https)) }
                     }
                 }
                 "UPI" -> {
-                    OutlinedTextField(upiVpa, { upiVpa = it }, label = { Text(stringResource(R.string.qr_upi_id)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(upiName, { upiName = it }, label = { Text(stringResource(R.string.qr_upi_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(upiAmount, { upiAmount = it }, label = { Text(stringResource(R.string.qr_upi_amount)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(upiNote, { upiNote = it }, label = { Text(stringResource(R.string.qr_upi_note)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(upiVpa, { upiVpa = it }, label = { Text(stringResource(R.string.qr_upi_id)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(upiName, { upiName = it }, label = { Text(stringResource(R.string.qr_upi_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(upiAmount, { upiAmount = it }, label = { Text(stringResource(R.string.qr_upi_amount)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(upiNote, { upiNote = it }, label = { Text(stringResource(R.string.qr_upi_note)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 }
                 "WIFI" -> {
-                    OutlinedTextField(wifiSsid, { wifiSsid = it }, label = { Text(stringResource(R.string.qr_wifi_ssid)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(wifiPassword, { wifiPassword = it }, label = { Text(stringResource(R.string.qr_wifi_password)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftInputField(wifiSsid, { wifiSsid = it }, label = { Text(stringResource(R.string.qr_wifi_ssid)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(wifiPassword, { wifiPassword = it }, label = { Text(stringResource(R.string.qr_wifi_password)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("WPA", "WEP", "nopass").forEach { sec ->
-                            FilterChip(selected = wifiSecurity == sec, onClick = { wifiSecurity = sec }, label = { Text(sec) })
+                            TonalChip(selected = wifiSecurity == sec, onClick = { wifiSecurity = sec }, label = { Text(sec) })
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.qr_wifi_hidden))
-                        Switch(checked = wifiHidden, onCheckedChange = { wifiHidden = it })
+                        TonalSwitch(checked = wifiHidden, onCheckedChange = { wifiHidden = it })
                     }
                 }
                 "WHATSAPP" -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(waCode, { waCode = it }, label = { Text(stringResource(R.string.wa_country_code)) }, modifier = Modifier.weight(0.35f), singleLine = true)
-                        OutlinedTextField(waNumber, { waNumber = it }, label = { Text(stringResource(R.string.wa_number)) }, modifier = Modifier.weight(0.65f), singleLine = true)
+                        SoftInputField(waCode, { waCode = it }, label = { Text(stringResource(R.string.wa_country_code)) }, modifier = Modifier.weight(0.35f), singleLine = true)
+                        SoftInputField(waNumber, { waNumber = it }, label = { Text(stringResource(R.string.wa_number)) }, modifier = Modifier.weight(0.65f), singleLine = true)
                     }
-                    OutlinedTextField(waMessage, { waMessage = it }, label = { Text(stringResource(R.string.wa_message)) }, modifier = Modifier.fillMaxWidth())
+                    SoftInputField(waMessage, { waMessage = it }, label = { Text(stringResource(R.string.wa_message)) }, modifier = Modifier.fillMaxWidth())
                 }
                 "BANK" -> {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    SoftCard(modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.qr_bank_warning), modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
                     }
-                    OutlinedTextField(bankHolder, { bankHolder = it }, label = { Text(stringResource(R.string.qr_bank_holder)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(bankAccount, { bankAccount = it }, label = { Text(stringResource(R.string.qr_bank_account)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(bankIfsc, { bankIfsc = it.uppercase() }, label = { Text(stringResource(R.string.qr_bank_ifsc)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(bankName, { bankName = it }, label = { Text(stringResource(R.string.qr_bank_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(bankBranch, { bankBranch = it }, label = { Text(stringResource(R.string.qr_bank_branch)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(bankHolder, { bankHolder = it }, label = { Text(stringResource(R.string.qr_bank_holder)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(bankAccount, { bankAccount = it }, label = { Text(stringResource(R.string.qr_bank_account)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(bankIfsc, { bankIfsc = it.uppercase() }, label = { Text(stringResource(R.string.qr_bank_ifsc)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(bankName, { bankName = it }, label = { Text(stringResource(R.string.qr_bank_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    SoftInputField(bankBranch, { bankBranch = it }, label = { Text(stringResource(R.string.qr_bank_branch)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 }
             }
 
@@ -203,10 +213,10 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
                 Text(errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.qr_ecc_level), style = MaterialTheme.typography.bodyMedium)
                 listOf(ErrorCorrectionLevel.L, ErrorCorrectionLevel.M, ErrorCorrectionLevel.Q, ErrorCorrectionLevel.H).forEach { lvl ->
-                    FilterChip(selected = ecc == lvl, onClick = { ecc = lvl }, label = { Text(lvl.name) })
+                    TonalChip(selected = ecc == lvl, onClick = { ecc = lvl }, label = { Text(lvl.name) })
                 }
             }
 
@@ -216,7 +226,7 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = { showDetails = !showDetails }) { Text(stringResource(R.string.qr_details_expander)) }
                 if (showDetails) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    SoftCard(modifier = Modifier.fillMaxWidth()) {
                         Text(payload, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -230,7 +240,7 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
                         },
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.qr_save_gallery)) }
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = {
                             val uri = ImageExportHelper.cacheBitmapForShare(context, qrBitmap, "vm_qr_share")
                             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -244,7 +254,7 @@ fun QrGeneratorScreen(viewModel: QrViewModel, onBack: () -> Unit) {
                     ) { Text(stringResource(R.string.share)) }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cb.setPrimaryClip(ClipData.newPlainText("QR", payload))

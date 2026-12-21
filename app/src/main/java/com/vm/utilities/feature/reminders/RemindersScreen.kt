@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vm.utilities.R
 import com.vm.utilities.core.prefs.UserPrefs
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,7 +40,14 @@ fun RemindersScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(R.string.tab_medicine, R.string.tab_water, R.string.tab_bills)
 
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.reminders_title)) }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),title = { Text(stringResource(R.string.reminders_title)) }) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             TabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { idx, res ->

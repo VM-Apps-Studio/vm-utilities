@@ -13,14 +13,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -35,6 +33,9 @@ import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.data.db.ChargeAlarmEntity
 import com.vm.utilities.domain.AlarmKind
+import com.vm.utilities.core.ui.TonalSwitch
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +53,13 @@ fun AlarmsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.battery_alarms)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -73,7 +81,7 @@ fun AlarmsScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!monitorOn && alarms.any { it.enabled }) {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SoftCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.battery_monitor_off_banner),
                         modifier = Modifier.padding(12.dp),
@@ -122,7 +130,7 @@ private fun AlarmRow(
         AlarmKind.LOW_BATTERY -> stringResource(R.string.alarm_kind_low)
         AlarmKind.OVERHEAT -> stringResource(R.string.alarm_kind_overheat)
     }
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    SoftCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -132,7 +140,7 @@ private fun AlarmRow(
                 Text(alarm.label, style = MaterialTheme.typography.titleMedium)
                 Text("$kindLabel · $valueText", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = alarm.enabled, onCheckedChange = onToggle)
+            TonalSwitch(checked = alarm.enabled, onCheckedChange = onToggle)
         }
     }
 }

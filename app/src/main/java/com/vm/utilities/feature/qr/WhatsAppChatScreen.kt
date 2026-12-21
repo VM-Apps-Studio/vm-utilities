@@ -17,13 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +37,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.domain.QrUtils
+import com.vm.utilities.core.ui.SoftInputField
+import androidx.compose.material3.FilledTonalButton
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +65,13 @@ fun WhatsAppChatScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.qr_whatsapp)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -78,10 +86,10 @@ fun WhatsAppChatScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(countryCode, { countryCode = it }, label = { Text(stringResource(R.string.wa_country_code)) }, modifier = Modifier.weight(0.32f), singleLine = true)
-                OutlinedTextField(number, { number = it }, label = { Text(stringResource(R.string.wa_number)) }, modifier = Modifier.weight(0.68f), singleLine = true)
+                SoftInputField(countryCode, { countryCode = it }, label = { Text(stringResource(R.string.wa_country_code)) }, modifier = Modifier.weight(0.32f), singleLine = true)
+                SoftInputField(number, { number = it }, label = { Text(stringResource(R.string.wa_number)) }, modifier = Modifier.weight(0.68f), singleLine = true)
             }
-            OutlinedTextField(message, { message = it }, label = { Text(stringResource(R.string.wa_message)) }, modifier = Modifier.fillMaxWidth())
+            SoftInputField(message, { message = it }, label = { Text(stringResource(R.string.wa_message)) }, modifier = Modifier.fillMaxWidth())
 
             if (notice != null) Text(notice!!, color = MaterialTheme.colorScheme.error)
 
@@ -104,13 +112,13 @@ fun WhatsAppChatScreen(
             ) { Text(stringResource(R.string.wa_open_chat)) }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = {
                         if (link != null) onMakeQr(link) else notice = invalidMsg
                     },
                     modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.wa_make_qr)) }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = {
                         if (link != null) {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -130,7 +138,7 @@ fun WhatsAppChatScreen(
                     TextButton(onClick = viewModel::clearWaRecents) { Text(stringResource(R.string.clear_all)) }
                 }
                 recents.forEach { rec ->
-                    Card(modifier = Modifier.fillMaxWidth().clickable {
+                    SoftCard(modifier = Modifier.fillMaxWidth().clickable {
                         countryCode = rec.countryCode
                         number = rec.number
                     }) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +23,7 @@ import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.domain.ReminderRules
+import com.vm.utilities.core.ui.SoftCard
 
 @Composable
 fun BillsTab(
@@ -44,7 +44,7 @@ fun BillsTab(
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.bill_disclaimer), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(modifier = Modifier.fillMaxWidth()) {
+        SoftCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(stringResource(R.string.bill_unpaid_month, FormatUtils.formatInrPaise(summary.totalPaise)), style = MaterialTheme.typography.titleMedium)
                 if (summary.withoutAmountCount > 0) {
@@ -65,7 +65,7 @@ fun BillsTab(
                 items(unpaid, key = { it.id }) { occ ->
                     val bill = billMap[occ.billId] ?: return@items
                     val status = ReminderRules.billOccurrenceStatus(occ.dueDate, today, false)
-                    Card(modifier = Modifier.fillMaxWidth().clickable { onEditBill(bill.id) }) {
+                    SoftCard(modifier = Modifier.fillMaxWidth().clickable { onEditBill(bill.id) }) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(bill.title, style = MaterialTheme.typography.titleMedium)
                             Text(

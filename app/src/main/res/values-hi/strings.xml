@@ -75,7 +75,7 @@
     <string name="alarm_test_label">टेस्ट अलार्म</string>
 
     <string name="settings_language">भाषा</string>
-    <string name="settings_lang_hi">हिन्दी (Hindi)</string>
+    <string name="settings_lang_hi">Hindi</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_theme">थीम</string>
     <string name="settings_theme_system">सिस्टम</string>
@@ -440,4 +440,14 @@
     <string name="update_check_failed">अपडेट जांचने में समस्या आई। कृपया इंटरनेट कनेक्शन जांचें।</string>
     <string name="update_download_failed">अपडेट डाउनलोड विफल रहा या फ़ाइल अमान्य थी।</string>
     <string name="update_install_permission_toast">कृपया VM Utilities के लिए "अज्ञात ऐप्स इंस्टॉल करें" अनुमति दें, फिर वापस आकर इंस्टॉल पूरा करें।</string>
+    <string name="dashboard_subtitle">आपका ऑफ़लाइन टूलकिट</string>
+    <string name="dashboard_tools_header">टूल्स</string>
+    <string name="dashboard_qr_sub">स्कैन, बनाएं और वॉलेट</string>
+    <string name="dashboard_info_sub">इमरजेंसी कार्ड और डिवाइस</string>
+    <string name="settings_accent_color">एक्सेंट रंग</string>
+    <string name="settings_amoled_black">AMOLED गहरा काला</string>
+    <string name="settings_preview_primary">मुख्य</string>
+    <string name="settings_preview_secondary">सहायक</string>
+    <string name="settings_display_section">डिस्प्ले</string>
+    <string name="settings_security_section">सुरक्षा</string>
 </resources>

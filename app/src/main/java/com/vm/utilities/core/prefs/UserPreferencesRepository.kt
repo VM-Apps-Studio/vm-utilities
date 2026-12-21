@@ -17,6 +17,8 @@ private val Context.vmDataStore: DataStore<Preferences> by preferencesDataStore(
 data class UserPrefs(
     val language: String = "hi",
     val themeMode: String = "system",
+    val accentColor: String = "green",
+    val amoledBlack: Boolean = false,
     val use24Hour: Boolean = false,
     val useFahrenheit: Boolean = false,
     val appLockEnabled: Boolean = false,
@@ -42,6 +44,8 @@ class UserPreferencesRepository(private val context: Context) {
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
         val USE_24H = booleanPreferencesKey("use_24h")
         val USE_FAHRENHEIT = booleanPreferencesKey("use_fahrenheit")
         val APP_LOCK = booleanPreferencesKey("app_lock")
@@ -67,6 +71,8 @@ class UserPreferencesRepository(private val context: Context) {
         UserPrefs(
             language = p[Keys.LANGUAGE] ?: "hi",
             themeMode = p[Keys.THEME_MODE] ?: "system",
+            accentColor = p[Keys.ACCENT_COLOR] ?: "green",
+            amoledBlack = p[Keys.AMOLED_BLACK] ?: false,
             use24Hour = p[Keys.USE_24H] ?: false,
             useFahrenheit = p[Keys.USE_FAHRENHEIT] ?: false,
             appLockEnabled = p[Keys.APP_LOCK] ?: false,
@@ -93,6 +99,8 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setLanguage(lang: String) { context.vmDataStore.edit { it[Keys.LANGUAGE] = lang } }
     suspend fun setThemeMode(mode: String) { context.vmDataStore.edit { it[Keys.THEME_MODE] = mode } }
+    suspend fun setAccentColor(accent: String) { context.vmDataStore.edit { it[Keys.ACCENT_COLOR] = accent } }
+    suspend fun setAmoledBlack(v: Boolean) { context.vmDataStore.edit { it[Keys.AMOLED_BLACK] = v } }
     suspend fun setUse24Hour(v: Boolean) { context.vmDataStore.edit { it[Keys.USE_24H] = v } }
     suspend fun setUseFahrenheit(v: Boolean) { context.vmDataStore.edit { it[Keys.USE_FAHRENHEIT] = v } }
     suspend fun setAppLockEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.APP_LOCK] = v } }

@@ -20,14 +20,11 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +45,11 @@ import com.vm.utilities.core.prefs.UserPrefs
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.data.repository.EmergencyCardModel
+import androidx.compose.material3.FilledTonalButton
+import com.vm.utilities.core.ui.TonalSwitch
+import com.vm.utilities.core.ui.SoftCard
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +68,13 @@ fun EmergencyCardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 title = { Text(stringResource(R.string.home_emergency_card)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
                 actions = { IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit)) } }
@@ -81,7 +90,7 @@ fun EmergencyCardScreen(
                 EmptyStateCard(stringResource(R.string.home_no_card), stringResource(R.string.emergency_edit), onEdit)
             } else {
                 val c = card!!
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SoftCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(c.fullName.ifBlank { "-" }, style = MaterialTheme.typography.headlineMedium)
                         Text("${stringResource(R.string.emergency_blood_group)}: ${c.bloodGroup}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -104,10 +113,10 @@ fun EmergencyCardScreen(
                     }
                 }
 
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SoftCard(modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.emergency_lock_notif), modifier = Modifier.weight(1f))
-                        Switch(
+                        TonalSwitch(
                             checked = prefs.emergencyLockNotif,
                             onCheckedChange = { enable ->
                                 if (enable) showLockWarning = true
@@ -117,7 +126,7 @@ fun EmergencyCardScreen(
                     }
                 }
 
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = {
                         val bmp = renderEmergencyBitmap(context, c)
                         val ok = ImageExportHelper.saveBitmapToGallery(context, bmp, "vm_emergency_card") != null
@@ -133,6 +142,8 @@ fun EmergencyCardScreen(
 
     if (showLockWarning) {
         AlertDialog(
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = { showLockWarning = false },
             title = { Text(stringResource(R.string.emergency_lock_notif)) },
             text = { Text(stringResource(R.string.emergency_lock_warning)) },

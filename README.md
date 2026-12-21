@@ -3,7 +3,7 @@
 **VM Utilities** is an offline-first, privacy-focused native Android utility app built with Kotlin, Jetpack Compose, and Material 3. It brings practical everyday tools together in one lightweight app—without fake boosters, cleaners, ads, analytics, or cloud accounts.
 
 - **Package ID:** `com.vm.utilities`
-- **Version:** `1.1.0` (`versionCode = 3`)
+- **Version:** `1.4.0` (`versionCode = 6`)
 - **Supported OS:** Android 8.0 (API 26) and above (`minSdk 26`, `targetSdk 34`, `compileSdk 34`)
 - **Languages:** Hindi (Devanagari, default on first launch) and English (in-app switch via Settings)
 
@@ -37,7 +37,7 @@
    - **Emergency Card:** Encrypted personal card labeled as user-typed/unverified, blood group picker, up to 3 contacts with `ACTION_DIAL` Call buttons, optional lock-screen notification (off by default with privacy warning), and Save Card as PNG.
    - **Device & Network Info:** Read-only hardware, RAM/storage (`used = total − available`), and network details. Wi-Fi SSID is intentionally omitted because Android requires location permission to read it.
 5. **Settings, Reliability & Backup**
-   - Language switch (Hindi / English), Theme (System / Light / Dark), 12/24-hour time, °C/°F unit, optional App Lock (`androidx.biometric` / system device credential).
+   - Instant blink-free language switch (Hindi / English), Modern UI Engine v2.0 Theme (System / Light / Dark, 6 accent palettes + Android 12+ dynamic color, AMOLED pure black), 12/24-hour time, °C/°F unit, optional App Lock (`androidx.biometric` / system device credential).
    - **Make alarms reliable:** Live status checklist for notification permission, exact alarm permission, full-screen alert permission, battery optimization exemption, and Battery Monitor service status, plus Test Alarm and Test Notification buttons.
    - **Export / Backup / Restore:** Unencrypted JSON backup via Storage Access Framework (with option to exclude My QR Wallet and Emergency Card), validated restore preview, per-module CSV export, and Erase All Data confirmation.
 
