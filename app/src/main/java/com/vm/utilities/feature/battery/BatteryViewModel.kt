@@ -112,7 +112,13 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveAlarm(alarm: ChargeAlarmEntity) {
-        viewModelScope.launch { repo.upsertAlarm(alarm) }
+        viewModelScope.launch {
+            repo.upsertAlarm(alarm)
+            if (alarm.enabled) {
+                prefsRepo.setBatteryMonitorEnabled(true)
+                BatteryMonitorService.start(getApplication())
+            }
+        }
     }
 
     fun deleteAlarm(alarm: ChargeAlarmEntity) {

@@ -65,8 +65,11 @@ class AlarmRingingActivity : ComponentActivity() {
         val ringMode = intent.getStringExtra("ring_mode") ?: "UNTIL_STOP"
         val snoozeMin = intent.getIntExtra("snooze_min", 5)
         val notifId = intent.getIntExtra("notif_id", -1)
+        val alreadyRinging = intent.getBooleanExtra("already_ringing", false)
 
-        AlarmRingingController.start(this, soundUri, vibrate)
+        if (!alreadyRinging && !AlarmRingingController.isRinging) {
+            AlarmRingingController.start(this, soundUri, vibrate)
+        }
 
         BatteryRules.ringModeDurationMs(ringMode)?.let { dur ->
             val r = Runnable {
@@ -143,7 +146,6 @@ class AlarmRingingActivity : ComponentActivity() {
 
     override fun onDestroy() {
         autoStopRunnable?.let { handler.removeCallbacks(it) }
-        AlarmRingingController.stop()
         super.onDestroy()
     }
 }

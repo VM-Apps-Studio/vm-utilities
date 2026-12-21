@@ -11,13 +11,15 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.vm.utilities.MainActivity
 import com.vm.utilities.R
 import com.vm.utilities.core.notifications.NotificationChannels
 import com.vm.utilities.core.notifications.NotificationHelper
-import com.vm.utilities.core.prefs.UserPreferencesRepository
+import com.vm.utilities.data.db.AlarmEventEntity
 import com.vm.utilities.data.db.ChargeAlarmEntity
 import com.vm.utilities.data.db.ChargeSampleEntity
 import com.vm.utilities.data.db.ChargeSessionEntity
@@ -65,6 +67,7 @@ object BatteryMonitorState {
 
 class BatteryMonitorService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var repo: BatteryRepository
 
     private var activeSessionId: Long? = null
@@ -75,7 +78,9 @@ class BatteryMonitorService : Service() {
 
     private val firedAlarmsThisCycle = mutableSetOf<Long>()
     private val alreadyAboveOnPlug = mutableMapOf<Long, Boolean>()
-    private var wasPluggedIn = false
+    private var activeRingingNotifId: Int = -1
+    private var activeRingingStopOnUnplug: Boolean = true
+    private var autoStopRunnable: Runnable? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -113,11 +118,52 @@ class BatteryMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP_ALARM -> {
+                val alarmId = intent.getLongExtra("alarm_id", -1L)
+                val level = intent.getIntExtra("alarm_level", -1)
+                val tempC10 = intent.getIntExtra("alarm_temp_c10", 0)
+                val notifId = intent.getIntExtra("notif_id", activeRingingNotifId)
+                stopActiveAlarm(alarmId, level, tempC10, "STOPPED", notifId)
+            }
+            ACTION_SNOOZE_ALARM -> {
+                val alarmId = intent.getLongExtra("alarm_id", -1L)
+                val level = intent.getIntExtra("alarm_level", -1)
+                val tempC10 = intent.getIntExtra("alarm_temp_c10", 0)
+                val snoozeMin = intent.getIntExtra("snooze_min", 5)
+                val notifId = intent.getIntExtra("notif_id", activeRingingNotifId)
+                if (alarmId > 0) scheduleSnooze(alarmId, snoozeMin)
+                stopActiveAlarm(alarmId, level, tempC10, "SNOOZED", notifId)
+            }
+        }
         return START_STICKY
     }
 
+    private fun stopActiveAlarm(alarmId: Long, level: Int, tempC10: Int, action: String, notifId: Int) {
+        autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        autoStopRunnable = null
+        AlarmRingingController.stop()
+        if (notifId != -1) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(notifId)
+        }
+        if (notifId == activeRingingNotifId) activeRingingNotifId = -1
+        if (alarmId > 0) {
+            serviceScope.launch {
+                VmDatabase.getInstance(this@BatteryMonitorService).batteryDao().insertAlarmEvent(
+                    AlarmEventEntity(
+                        alarmId = alarmId,
+                        ts = System.currentTimeMillis(),
+                        level = level,
+                        tempC10 = tempC10,
+                        action = action
+                    )
+                )
+            }
+        }
+    }
+
     private fun handlePowerConnected() {
-        wasPluggedIn = true
         serviceScope.launch {
             val state = BatteryMonitorState.live.value
             val alarms = repo.getEnabledAlarms()
@@ -131,11 +177,12 @@ class BatteryMonitorService : Service() {
     }
 
     private fun handlePowerDisconnected() {
-        wasPluggedIn = false
         alreadyAboveOnPlug.clear()
         serviceScope.launch {
             closeActiveSession(BatteryMonitorState.live.value)
-            AlarmRingingController.stop()
+            if (activeRingingStopOnUnplug && AlarmRingingController.isRinging) {
+                stopActiveAlarm(-1L, BatteryMonitorState.live.value.level, BatteryMonitorState.live.value.tempC10, "UNPLUGGED", activeRingingNotifId)
+            }
         }
     }
 
@@ -264,9 +311,18 @@ class BatteryMonitorService : Service() {
     }
 
     private suspend fun evaluateAlarms(state: LiveBatteryState) {
+        val now = System.currentTimeMillis()
         val alarms = repo.getEnabledAlarms()
         alarms.forEach { alarm ->
             val kind = AlarmKind.fromDb(alarm.kind)
+            val snoozeAt = snoozedUntil[alarm.id]
+            if (snoozeAt != null && now >= snoozeAt) {
+                snoozedUntil.remove(alarm.id)
+                firedAlarmsThisCycle.remove(alarm.id)
+            } else if (snoozeAt != null && now < snoozeAt) {
+                return@forEach
+            }
+
             if (alarm.id in firedAlarmsThisCycle) {
                 if (BatteryRules.shouldRearmAlarm(kind, alarm.threshold, state.isCharging, state.level, state.tempC10)) {
                     firedAlarmsThisCycle.remove(alarm.id)
@@ -292,7 +348,24 @@ class BatteryMonitorService : Service() {
 
     private fun fireAlarm(alarm: ChargeAlarmEntity, state: LiveBatteryState) {
         val notifId = 2000 + alarm.id.toInt()
-        val intent = Intent(this, AlarmRingingActivity::class.java).apply {
+        activeRingingNotifId = notifId
+        activeRingingStopOnUnplug = alarm.stopOnUnplug
+
+        // CRITICAL FIX: Start alarm sound DIRECTLY in the foreground service so sound
+        // ALWAYS plays even when unlocked or full-screen intent is suppressed by Android/OEM.
+        mainHandler.post {
+            AlarmRingingController.start(this, alarm.soundUri, alarm.vibrate)
+            autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+            BatteryRules.ringModeDurationMs(alarm.ringMode)?.let { dur ->
+                val r = Runnable {
+                    stopActiveAlarm(alarm.id, state.level, state.tempC10, "EXPIRED", notifId)
+                }
+                autoStopRunnable = r
+                mainHandler.postDelayed(r, dur)
+            }
+        }
+
+        val activityIntent = Intent(this, AlarmRingingActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra("alarm_id", alarm.id)
             putExtra("alarm_label", alarm.label)
@@ -303,25 +376,61 @@ class BatteryMonitorService : Service() {
             putExtra("ring_mode", alarm.ringMode)
             putExtra("snooze_min", alarm.snoozeMin)
             putExtra("notif_id", notifId)
+            putExtra("already_ringing", true)
         }
         val pi = PendingIntent.getActivity(
             this,
             notifId,
-            intent,
+            activityIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        val stopIntent = Intent(this, BatteryMonitorService::class.java).apply {
+            action = ACTION_STOP_ALARM
+            putExtra("alarm_id", alarm.id)
+            putExtra("alarm_level", state.level)
+            putExtra("alarm_temp_c10", state.tempC10)
+            putExtra("notif_id", notifId)
+        }
+        val stopPi = PendingIntent.getService(
+            this,
+            notifId + 10_000,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val snoozeIntent = Intent(this, BatteryMonitorService::class.java).apply {
+            action = ACTION_SNOOZE_ALARM
+            putExtra("alarm_id", alarm.id)
+            putExtra("alarm_level", state.level)
+            putExtra("alarm_temp_c10", state.tempC10)
+            putExtra("snooze_min", alarm.snoozeMin)
+            putExtra("notif_id", notifId)
+        }
+        val snoozePi = PendingIntent.getService(
+            this,
+            notifId + 20_000,
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notif = NotificationCompat.Builder(this, NotificationChannels.CHARGING_ALARM)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(alarm.label)
             .setContentText("${state.level}%")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setOngoing(true)
             .setFullScreenIntent(pi, true)
             .setContentIntent(pi)
+            .addAction(0, getString(R.string.alarm_snooze), snoozePi)
+            .addAction(0, getString(R.string.alarm_stop), stopPi)
             .setAutoCancel(false)
             .build()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(notifId, notif)
+
+        runCatching { startActivity(activityIntent) }
     }
 
     private fun buildMonitorNotification(level: Int, statusLabel: String): Notification {
@@ -359,6 +468,7 @@ class BatteryMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
         runCatching { unregisterReceiver(receiver) }
         BatteryMonitorState.isRunning = false
         serviceScope.cancel()
@@ -368,6 +478,8 @@ class BatteryMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        const val ACTION_STOP_ALARM = "com.vm.utilities.action.STOP_ALARM"
+        const val ACTION_SNOOZE_ALARM = "com.vm.utilities.action.SNOOZE_ALARM"
         private val snoozedUntil = mutableMapOf<Long, Long>()
 
         fun start(context: Context) {
