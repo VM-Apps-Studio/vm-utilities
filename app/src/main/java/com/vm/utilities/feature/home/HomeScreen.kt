@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -187,37 +189,37 @@ fun HomeScreen(
                 singleLine = true
             )
 
-            // Compact 3-pill "Today at a Glance" Strip (fixed 3 live metrics — equal weight)
+            // Data-driven "Today at a Glance" Strip:
+            // <= 3 metrics: calm equal-width row.
+            // > 3 metrics: automatically switches to smooth snap HorizontalPager + page dots.
             if (query.isEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    GlanceMetricPill(
-                        modifier = Modifier.weight(1f),
+                val glanceMetrics = listOf(
+                    GlanceMetric(
+                        id = "battery",
                         icon = Icons.Default.BatteryChargingFull,
                         value = "${live.level}%",
                         label = stringResource(R.string.glance_battery),
                         isAlert = live.level <= 15 && live.status != BatteryManager.BATTERY_STATUS_CHARGING,
                         onClick = onOpenBattery
-                    )
-                    GlanceMetricPill(
-                        modifier = Modifier.weight(1f),
+                    ),
+                    GlanceMetric(
+                        id = "water",
                         icon = Icons.Default.WaterDrop,
                         value = "$waterPct%",
                         label = stringResource(R.string.glance_water),
                         isAlert = false,
                         onClick = onOpenReminders
-                    )
-                    GlanceMetricPill(
-                        modifier = Modifier.weight(1f),
+                    ),
+                    GlanceMetric(
+                        id = "bills",
                         icon = Icons.Default.ReceiptLong,
                         value = "$due7Count",
                         label = stringResource(R.string.glance_bills),
                         isAlert = overdueCount > 0,
                         onClick = onOpenReminders
                     )
-                }
+                )
+                GlanceMetricsStrip(metrics = glanceMetrics)
             }
 
             // Universal Full-Width Tool List Architecture with Accent Bar Headers
@@ -472,6 +474,90 @@ private fun GlanceMetricPill(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+private data class GlanceMetric(
+    val id: String,
+    val icon: ImageVector,
+    val value: String,
+    val label: String,
+    val isAlert: Boolean = false,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun GlanceMetricsStrip(metrics: List<GlanceMetric>) {
+    if (metrics.isEmpty()) return
+    if (metrics.size <= 3) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            metrics.forEach { m ->
+                GlanceMetricPill(
+                    modifier = Modifier.weight(1f),
+                    icon = m.icon,
+                    value = m.value,
+                    label = m.label,
+                    isAlert = m.isAlert,
+                    onClick = m.onClick
+                )
+            }
+        }
+        return
+    }
+
+    val pages = metrics.chunked(3)
+    val pagerState = rememberPagerState(pageCount = { pages.size })
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            pageSpacing = 10.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) { pageIndex ->
+            val pageItems = pages[pageIndex]
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pageItems.forEach { m ->
+                    GlanceMetricPill(
+                        modifier = Modifier.weight(1f),
+                        icon = m.icon,
+                        value = m.value,
+                        label = m.label,
+                        isAlert = m.isAlert,
+                        onClick = m.onClick
+                    )
+                }
+                repeat(3 - pageItems.size) {
+                    Box(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(pages.size) { idx ->
+                val selected = pagerState.currentPage == idx
+                Box(
+                    modifier = Modifier
+                        .height(6.dp)
+                        .width(if (selected) 16.dp else 6.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                        )
+                )
+            }
         }
     }
 }
