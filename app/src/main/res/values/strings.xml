@@ -454,4 +454,6 @@
     <string name="scanner_box_normal">Normal</string>
     <string name="dashboard_emergency_short">Emergency</string>
     <string name="dashboard_reminders_sub">Water %1$d%% · Bills %2$d</string>
+    <string name="alarm_snooze_for">Snooze for %1$d min</string>
+    <string name="alarm_swipe_up_stop">Swipe up to stop</string>
 </resources>

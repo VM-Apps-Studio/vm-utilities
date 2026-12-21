@@ -454,4 +454,6 @@
     <string name="scanner_box_normal">सामान्य</string>
     <string name="dashboard_emergency_short">इमरजेंसी</string>
     <string name="dashboard_reminders_sub">पानी %1$d%% · बिल %2$d</string>
+    <string name="alarm_snooze_for">%1$d मिनट के लिए स्नूज़ करें</string>
+    <string name="alarm_swipe_up_stop">बंद करने के लिए ऊपर स्वाइप करें</string>
 </resources>
