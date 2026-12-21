@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -166,7 +167,7 @@ fun HomeScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Compact tool search bar
             SoftInputField(
@@ -232,7 +233,7 @@ fun HomeScreen(
                 }
             }
 
-            // Scalable Category-Driven Tool Grid
+            // Scalable Category-Driven Tool Grid with Accent Bar Headers
             if (filteredTools.isEmpty()) {
                 EmptyStateCard(message = stringResource(R.string.home_no_tools_found))
             } else if (query.isNotEmpty()) {
@@ -240,7 +241,6 @@ fun HomeScreen(
                     tools = filteredTools,
                     liveSubtitleProvider = { tool ->
                         when (tool.id) {
-                            "battery_hub" -> "${live.level}% · $statusLabel"
                             "reminders_hub" -> stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count)
                             else -> stringResource(tool.subtitleRes)
                         }
@@ -251,18 +251,12 @@ fun HomeScreen(
                 ToolCategory.entries.forEach { category ->
                     val catTools = filteredTools.filter { it.category == category }
                     if (catTools.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(category.titleRes),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CategoryAccentHeader(title = stringResource(category.titleRes))
                             ToolGridRows(
                                 tools = catTools,
                                 liveSubtitleProvider = { tool ->
                                     when (tool.id) {
-                                        "battery_hub" -> "${live.level}% · $statusLabel"
                                         "reminders_hub" -> stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count)
                                         else -> stringResource(tool.subtitleRes)
                                     }
@@ -307,6 +301,28 @@ fun HomeScreen(
 }
 
 @Composable
+private fun CategoryAccentHeader(title: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(start = 2.dp, top = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.5.dp)
+                .height(16.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.primary)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    }
+}
+
+@Composable
 private fun VmBrandMark(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
@@ -333,6 +349,30 @@ private fun ToolGridRows(
     liveSubtitleProvider: @Composable (ToolDefinition) -> String,
     onToolClick: (ToolDefinition) -> Unit
 ) {
+    // Full-width horizontal card when a category has a single tool — no empty half-row gap
+    if (tools.size == 1) {
+        val tool = tools.first()
+        val badgeBg = if (tool.isAccent) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+        val badgeTint = if (tool.isAccent) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+        FullWidthToolCard(
+            title = stringResource(tool.titleRes),
+            subtitle = liveSubtitleProvider(tool),
+            icon = tool.icon,
+            badgeBg = badgeBg,
+            badgeTint = badgeTint,
+            onClick = { onToolClick(tool) }
+        )
+        return
+    }
+
     val rows = tools.chunked(2)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rows.forEach { rowTools ->
@@ -362,6 +402,63 @@ private fun ToolGridRows(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FullWidthToolCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    badgeBg: Color,
+    badgeTint: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(badgeBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(22.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
