@@ -96,7 +96,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                 if (current.size >= 6) current.removeAt(0)
                 current.add(toolId)
             }
-            repo.setPinnedToolIdsCsv(current.joinToString(","))
+            prefsRepo.setPinnedToolIdsCsv(current.joinToString(","))
         }
     }
 }

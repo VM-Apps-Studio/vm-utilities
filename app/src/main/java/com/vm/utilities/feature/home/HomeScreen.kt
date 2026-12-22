@@ -200,7 +200,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.settings_title)) },
+                    label = { Text(stringResource(R.string.nav_settings)) },
                     selected = false,
                     icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
                     onClick = {
@@ -259,7 +259,7 @@ fun HomeScreen(
                         IconButton(onClick = onOpenSettings) {
                             Icon(
                                 Icons.Outlined.Settings,
-                                contentDescription = stringResource(R.string.settings_title)
+                                contentDescription = stringResource(R.string.nav_settings)
                             )
                         }
                     }

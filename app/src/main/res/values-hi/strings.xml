@@ -675,4 +675,6 @@
     <string name="cat_desc_money">ऑफ़लाइन दैनिक खर्च, आय और बजट</string>
     <string name="cat_desc_wellness">वॉइस-गाइडेड प्राणायाम और ध्यान</string>
     <string name="cat_desc_personal">आपातकालीन कार्ड और डिवाइस जानकारी</string>
+    <string name="home_tagline">आपका ऑफ़लाइन टूलकिट</string>
+    <string name="dashboard_search_hint">टूल्स खोजें...</string>
 </resources>

@@ -675,4 +675,6 @@
     <string name="cat_desc_money">Offline daily expenses, income &amp; budget</string>
     <string name="cat_desc_wellness">Guided breathing &amp; daily focus tools</string>
     <string name="cat_desc_personal">Emergency card &amp; device information</string>
+    <string name="home_tagline">Your offline toolkit</string>
+    <string name="dashboard_search_hint">Search tools...</string>
 </resources>
