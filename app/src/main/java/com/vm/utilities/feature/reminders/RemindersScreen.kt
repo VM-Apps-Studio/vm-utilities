@@ -21,6 +21,10 @@ import com.vm.utilities.R
 import com.vm.utilities.core.prefs.UserPrefs
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,7 +39,8 @@ fun RemindersScreen(
     onAddBill: () -> Unit,
     onEditBill: (Long) -> Unit,
     onOpenBillPaidHistory: () -> Unit,
-    onOpenBillCategories: () -> Unit
+    onOpenBillCategories: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(R.string.tab_medicine, R.string.tab_water, R.string.tab_bills)
@@ -47,7 +52,15 @@ fun RemindersScreen(
                         titleContentColor = MaterialTheme.colorScheme.onBackground,
                         navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),title = { Text(stringResource(R.string.reminders_title)) }) }) { padding ->
+                    ),navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                },
+                title = { Text(stringResource(R.string.reminders_title)) }) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             TabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { idx, res ->

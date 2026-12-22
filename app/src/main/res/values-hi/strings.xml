@@ -556,4 +556,9 @@
     <string name="wallet_updated">वॉलेट अपडेट हो गया</string>
     <string name="wallet_edit">एडिट</string>
     <string name="update_downloading_btn">डाउनलोड हो रहा है…</string>
+    <string name="bill_pick_date">देय तिथि</string>
+    <string name="bill_tap_to_pick">तारीख चुनने के लिए टैप करें</string>
+    <string name="bill_saved">बिल सेव हो गया</string>
+    <string name="bill_repeat_once">एक बार</string>
+    <string name="ok">ठीक है</string>
 </resources>

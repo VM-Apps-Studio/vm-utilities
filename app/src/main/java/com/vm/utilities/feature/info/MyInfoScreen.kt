@@ -21,12 +21,16 @@ import com.vm.utilities.R
 import com.vm.utilities.core.ui.GroupedCard
 import com.vm.utilities.core.ui.GroupedRow
 import com.vm.utilities.core.ui.SectionHeader
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyInfoScreen(
     onOpenEmergencyCard: () -> Unit,
-    onOpenDeviceInfo: () -> Unit
+    onOpenDeviceInfo: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -38,6 +42,14 @@ fun MyInfoScreen(
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                },
                 title = { Text(stringResource(R.string.my_info_title)) }
             )
         }

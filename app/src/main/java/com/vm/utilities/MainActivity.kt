@@ -256,14 +256,10 @@ private fun VmRootScaffold(
         }
     }
 
-    val hubRoutes = setOf(Routes.BATTERY, Routes.QR, Routes.REMINDERS, Routes.INFO)
-    val showHubBar = currentRoute in hubRoutes
-
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
-            startDestination = Routes.HOME,
-            modifier = Modifier.padding(bottom = if (showHubBar) 82.dp else 0.dp)
+            startDestination = Routes.HOME
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
@@ -286,7 +282,8 @@ private fun VmRootScaffold(
                     { navController.navigate(Routes.BATTERY_HISTORY) },
                     { navController.navigate(Routes.BATTERY_INFO) },
                     { navController.navigate(Routes.CHARGER_CHECK) },
-                    { navController.navigate(Routes.RELIABILITY) }
+                    { navController.navigate(Routes.RELIABILITY) },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Routes.BATTERY_ALARMS) {
@@ -314,7 +311,8 @@ private fun VmRootScaffold(
                     { navController.navigate(Routes.QR_SCAN) },
                     { navController.navigate(Routes.QR_GENERATE) },
                     { openWithOptionalLock(prefs.appLockEnabled && prefs.lockWallet, Routes.QR_WALLET) },
-                    { navController.navigate(Routes.QR_WHATSAPP) }
+                    { navController.navigate(Routes.QR_WHATSAPP) },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Routes.QR_SCAN) { QrScannerScreen(qrVm, { navController.popBackStack() }) { navController.navigate(Routes.QR_HISTORY) } }
@@ -342,7 +340,8 @@ private fun VmRootScaffold(
                     onAddBill = { navController.navigate(Routes.billEditor(0L)) },
                     onEditBill = { navController.navigate(Routes.billEditor(it)) },
                     onOpenBillPaidHistory = { navController.navigate(Routes.BILL_PAID_HISTORY) },
-                    onOpenBillCategories = { navController.navigate(Routes.BILL_CATEGORIES) }
+                    onOpenBillCategories = { navController.navigate(Routes.BILL_CATEGORIES) },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Routes.MED_EDITOR, arguments = listOf(navArgument("medId") { type = NavType.LongType })) {
@@ -362,7 +361,8 @@ private fun VmRootScaffold(
             composable(Routes.INFO) {
                 MyInfoScreen(
                     onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
-                    onOpenDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) }
+                    onOpenDeviceInfo = { navController.navigate(Routes.DEVICE_INFO) },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Routes.EMERGENCY_CARD) {
@@ -383,27 +383,6 @@ private fun VmRootScaffold(
             composable(Routes.RELIABILITY) { ReliabilityChecklistScreen { navController.popBackStack() } }
             composable(Routes.BACKUP) { BackupRestoreScreen(settingsVm) { navController.popBackStack() } }
             composable(Routes.ABOUT) { AboutScreen { navController.popBackStack() } }
-        }
-
-        if (showHubBar) {
-            HubSwitcherPillBar(
-                currentRoute = currentRoute,
-                onSelectRoute = { route ->
-                    if (route == Routes.HOME) {
-                        navController.popBackStack(Routes.HOME, inclusive = false)
-                    } else if (currentRoute != route) {
-                        navController.navigate(route) {
-                            popUpTo(Routes.HOME) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            )
         }
     }
 
@@ -469,64 +448,5 @@ private fun VmRootScaffold(
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun HubSwitcherPillBar(
-    currentRoute: String,
-    onSelectRoute: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val items = listOf(
-        Triple(Routes.HOME, R.string.nav_home, Icons.Default.Home to Icons.Outlined.Home),
-        Triple(Routes.BATTERY, R.string.nav_battery, Icons.Default.BatteryChargingFull to Icons.Outlined.BatteryChargingFull),
-        Triple(Routes.QR, R.string.nav_qr, Icons.Default.QrCodeScanner to Icons.Outlined.QrCodeScanner),
-        Triple(Routes.REMINDERS, R.string.nav_reminders, Icons.Default.Notifications to Icons.Outlined.Notifications),
-        Triple(Routes.INFO, R.string.nav_info, Icons.Default.Person to Icons.Outlined.Person)
-    )
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(999.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 6.dp
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { (route, labelRes, iconPair) ->
-                val selected = currentRoute == route
-                val bg by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    label = "hub_bg"
-                )
-                val fg by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "hub_fg"
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(bg)
-                        .clickable { onSelectRoute(route) }
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Icon(if (selected) iconPair.first else iconPair.second, contentDescription = stringResource(labelRes), tint = fg, modifier = Modifier.size(20.dp))
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = fg,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
     }
 }

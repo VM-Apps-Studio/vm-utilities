@@ -105,6 +105,8 @@ import com.vm.utilities.domain.AlarmKind
 import com.vm.utilities.domain.BatteryRules
 import java.util.Locale
 import kotlin.math.max
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -115,7 +117,8 @@ fun BatteryHubScreen(
     onOpenHistory: () -> Unit,
     onOpenInfo: () -> Unit,
     onOpenChargerCheck: () -> Unit,
-    onOpenReliability: () -> Unit = {}
+    onOpenReliability: () -> Unit = {},
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val live by viewModel.liveSnapshot.collectAsState()
@@ -255,6 +258,14 @@ fun BatteryHubScreen(
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                },
                 title = { Text(stringResource(R.string.battery_hub_title)) }
             )
         }

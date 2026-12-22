@@ -556,4 +556,9 @@
     <string name="wallet_updated">Updated in Wallet</string>
     <string name="wallet_edit">Edit</string>
     <string name="update_downloading_btn">Downloading…</string>
+    <string name="bill_pick_date">Due date</string>
+    <string name="bill_tap_to_pick">Tap to pick a date</string>
+    <string name="bill_saved">Bill saved</string>
+    <string name="bill_repeat_once">Once</string>
+    <string name="ok">OK</string>
 </resources>
