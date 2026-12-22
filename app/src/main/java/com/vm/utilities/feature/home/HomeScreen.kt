@@ -87,7 +87,8 @@ fun HomeScreen(
     onOpenReminders: () -> Unit,
     onOpenInfo: () -> Unit,
     onOpenEmergencyCard: () -> Unit,
-    onOpenExpenses: () -> Unit = {}
+    onOpenExpenses: () -> Unit = {},
+    onOpenPranayama: () -> Unit = {}
 ) {
     val live by batteryVm.liveSnapshot.collectAsState()
     val todayDoses by remindersVm.todayDoses.collectAsState()
@@ -122,6 +123,7 @@ fun HomeScreen(
             ToolAction.INFO -> onOpenInfo()
             ToolAction.EMERGENCY_CARD -> onOpenEmergencyCard()
             ToolAction.EXPENSES -> onOpenExpenses()
+            ToolAction.PRANAYAMA -> onOpenPranayama()
         }
     }
 

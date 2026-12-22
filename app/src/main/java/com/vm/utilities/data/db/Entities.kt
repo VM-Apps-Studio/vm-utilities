@@ -170,3 +170,27 @@ data class ExpenseEntity(
     val note: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "pranayama_patterns")
+data class PranayamaPatternEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val inhaleSec: Int,
+    val holdInSec: Int,
+    val exhaleSec: Int,
+    val holdOutSec: Int,
+    val rounds: Int,
+    val voiceMode: String = "CUE_ONLY",
+    val vibrateOnChange: Boolean = true,
+    val isDefault: Boolean = false
+)
+
+@Entity(tableName = "pranayama_sessions")
+data class PranayamaSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val patternName: String,
+    val durationSec: Int,
+    val roundsCompleted: Int,
+    val dateIso: String,
+    val completedAt: Long = System.currentTimeMillis()
+)

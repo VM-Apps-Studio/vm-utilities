@@ -250,3 +250,33 @@ interface ExpenseDao {
     @Delete
     suspend fun delete(item: ExpenseEntity)
 }
+
+@Dao
+interface PranayamaDao {
+    @Query("SELECT * FROM pranayama_patterns ORDER BY isDefault DESC, id ASC")
+    fun observeAll(): Flow<List<PranayamaPatternEntity>>
+
+    @Query("SELECT COUNT(*) FROM pranayama_patterns")
+    suspend fun count(): Int
+
+    @Query("SELECT * FROM pranayama_patterns WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): PranayamaPatternEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: PranayamaPatternEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(items: List<PranayamaPatternEntity>)
+
+    @Delete
+    suspend fun delete(item: PranayamaPatternEntity)
+
+    @Query("DELETE FROM pranayama_patterns WHERE isDefault = 1")
+    suspend fun deleteDefaults()
+
+    @Query("SELECT * FROM pranayama_sessions ORDER BY completedAt DESC")
+    fun observeSessions(): Flow<List<PranayamaSessionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSession(session: PranayamaSessionEntity): Long
+}

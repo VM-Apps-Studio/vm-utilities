@@ -27,9 +27,11 @@ import kotlinx.coroutines.launch
         BillEntity::class,
         BillOccurrenceEntity::class,
         EmergencyCardEntity::class,
-        ExpenseEntity::class
+        ExpenseEntity::class,
+        PranayamaPatternEntity::class,
+        PranayamaSessionEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = true
 )
 abstract class VmDatabase : RoomDatabase() {
@@ -38,6 +40,7 @@ abstract class VmDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun infoDao(): InfoDao
     abstract fun expenseDao(): ExpenseDao
+    abstract fun pranayamaDao(): PranayamaDao
 
     companion object {
         @Volatile
@@ -62,9 +65,76 @@ abstract class VmDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `pranayama_patterns` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `inhaleSec` INTEGER NOT NULL,
+                        `holdInSec` INTEGER NOT NULL,
+                        `exhaleSec` INTEGER NOT NULL,
+                        `holdOutSec` INTEGER NOT NULL,
+                        `rounds` INTEGER NOT NULL,
+                        `voiceMode` TEXT NOT NULL,
+                        `vibrateOnChange` INTEGER NOT NULL,
+                        `isDefault` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `pranayama_sessions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `patternName` TEXT NOT NULL,
+                        `durationSec` INTEGER NOT NULL,
+                        `roundsCompleted` INTEGER NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `completedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         val DEFAULT_BILL_CATEGORIES = listOf(
             "Electricity", "Water", "Mobile Recharge", "DTH/Internet",
             "EMI/Loan", "Insurance", "Rent", "Credit Card", "Subscription", "Other"
+        )
+
+        val DEFAULT_PRANAYAMA_PATTERNS = listOf(
+            PranayamaPatternEntity(
+                name = "Samavritti (Box Breathing)",
+                inhaleSec = 4, holdInSec = 4, exhaleSec = 4, holdOutSec = 4, rounds = 8,
+                voiceMode = "CUE_ONLY", vibrateOnChange = true, isDefault = true
+            ),
+            PranayamaPatternEntity(
+                name = "4-7-8 Relaxation",
+                inhaleSec = 4, holdInSec = 7, exhaleSec = 8, holdOutSec = 0, rounds = 6,
+                voiceMode = "CUE_ONLY", vibrateOnChange = true, isDefault = true
+            ),
+            PranayamaPatternEntity(
+                name = "Anulom-Vilom Guide",
+                inhaleSec = 4, holdInSec = 4, exhaleSec = 6, holdOutSec = 0, rounds = 10,
+                voiceMode = "CUE_ONLY", vibrateOnChange = true, isDefault = true
+            ),
+            PranayamaPatternEntity(
+                name = "Deep Breath",
+                inhaleSec = 5, holdInSec = 0, exhaleSec = 5, holdOutSec = 0, rounds = 12,
+                voiceMode = "CUE_ONLY", vibrateOnChange = true, isDefault = true
+            ),
+            PranayamaPatternEntity(
+                name = "Energizing Breath",
+                inhaleSec = 3, holdInSec = 1, exhaleSec = 3, holdOutSec = 1, rounds = 15,
+                voiceMode = "CUE_ONLY", vibrateOnChange = true, isDefault = true
+            )
         )
 
         fun getInstance(context: Context): VmDatabase {
@@ -74,15 +144,17 @@ abstract class VmDatabase : RoomDatabase() {
                     VmDatabase::class.java,
                     "vm_utilities.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
                             CoroutineScope(Dispatchers.IO).launch {
-                                val dao = getInstance(context).reminderDao()
+                                val instance = getInstance(context)
+                                val rDao = instance.reminderDao()
                                 DEFAULT_BILL_CATEGORIES.forEach { name ->
-                                    dao.upsertBillCategory(BillCategoryEntity(name = name, active = true))
+                                    rDao.upsertBillCategory(BillCategoryEntity(name = name, active = true))
                                 }
+                                instance.pranayamaDao().insertAll(DEFAULT_PRANAYAMA_PATTERNS)
                             }
                         }
                     })

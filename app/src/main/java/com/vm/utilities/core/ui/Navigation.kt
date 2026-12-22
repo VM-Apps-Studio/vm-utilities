@@ -32,6 +32,11 @@ object Routes {
     const val EXPENSE_EDITOR = "expenses/editor/{expenseId}"
     const val EXPENSE_REPORTS = "expenses/reports"
 
+    const val PRANAYAMA = "pranayama"
+    const val PRANAYAMA_EDITOR = "pranayama/editor/{patternId}"
+    const val PRANAYAMA_SESSION = "pranayama/session/{patternId}"
+    const val PRANAYAMA_HISTORY = "pranayama/history"
+
     const val INFO = "info"
     const val EMERGENCY_CARD = "info/emergency"
     const val EMERGENCY_CARD_EDIT = "info/emergency_edit"
@@ -49,4 +54,6 @@ object Routes {
     fun medHistory(id: Long) = "reminders/med_history/$id"
     fun billEditor(id: Long) = "reminders/bill/$id"
     fun expenseEditor(id: Long) = "expenses/editor/$id"
+    fun pranayamaEditor(id: Long) = "pranayama/editor/$id"
+    fun pranayamaSession(id: Long) = "pranayama/session/$id"
 }

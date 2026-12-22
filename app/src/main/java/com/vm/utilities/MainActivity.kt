@@ -90,6 +90,11 @@ import com.vm.utilities.feature.expenses.ExpenseConstants
 import com.vm.utilities.feature.expenses.ExpenseEditorScreen
 import com.vm.utilities.feature.expenses.ExpenseReportsScreen
 import com.vm.utilities.feature.expenses.ExpenseViewModel
+import com.vm.utilities.feature.pranayama.PranayamaEditorScreen
+import com.vm.utilities.feature.pranayama.PranayamaHistoryScreen
+import com.vm.utilities.feature.pranayama.PranayamaHubScreen
+import com.vm.utilities.feature.pranayama.PranayamaSessionScreen
+import com.vm.utilities.feature.pranayama.PranayamaViewModel
 import com.vm.utilities.feature.expenses.ExpensesHubScreen
 import com.vm.utilities.feature.info.MyInfoViewModel
 import com.vm.utilities.feature.qr.QrGeneratorScreen
@@ -130,6 +135,7 @@ class MainActivity : AppCompatActivity() {
             val remindersVm: RemindersViewModel = viewModel()
             val infoVm: MyInfoViewModel = viewModel()
             val expenseVm: ExpenseViewModel = viewModel()
+            val pranaVm: PranayamaViewModel = viewModel()
             val prefs by settingsVm.prefs.collectAsState()
             val baseContext = LocalContext.current
             val localizedContext = remember(baseContext, prefs.language) {
@@ -141,7 +147,7 @@ class MainActivity : AppCompatActivity() {
                     accentColor = prefs.accentColor,
                     amoledBlack = prefs.amoledBlack
                 ) {
-                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm)
+                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm, pranaVm)
                 }
             }
         }
@@ -155,7 +161,8 @@ private fun VmRootScaffold(
     qrVm: QrViewModel,
     remindersVm: RemindersViewModel,
     infoVm: MyInfoViewModel,
-    expenseVm: ExpenseViewModel
+    expenseVm: ExpenseViewModel,
+    pranaVm: PranayamaViewModel
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -280,7 +287,8 @@ private fun VmRootScaffold(
                     onOpenReminders = { navController.navigate(Routes.REMINDERS) },
                     onOpenInfo = { navController.navigate(Routes.INFO) },
                     onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
-                    onOpenExpenses = { navController.navigate(Routes.EXPENSES) }
+                    onOpenExpenses = { navController.navigate(Routes.EXPENSES) },
+                    onOpenPranayama = { navController.navigate(Routes.PRANAYAMA) }
                 )
             }
             composable(Routes.BATTERY) {
@@ -396,6 +404,37 @@ private fun VmRootScaffold(
                 ExpenseEditorScreen(
                     viewModel = expenseVm,
                     expenseId = it.arguments?.getLong("expenseId") ?: 0L,
+                    onDone = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.PRANAYAMA) {
+                PranayamaHubScreen(
+                    viewModel = pranaVm,
+                    onStartPattern = { navController.navigate(Routes.pranayamaSession(it)) },
+                    onEditPattern = { navController.navigate(Routes.pranayamaEditor(it)) },
+                    onAddPattern = { navController.navigate(Routes.pranayamaEditor(0L)) },
+                    onOpenHistory = { navController.navigate(Routes.PRANAYAMA_HISTORY) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.PRANAYAMA_HISTORY) {
+                PranayamaHistoryScreen(
+                    viewModel = pranaVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.PRANAYAMA_EDITOR, arguments = listOf(navArgument("patternId") { type = NavType.LongType })) {
+                PranayamaEditorScreen(
+                    viewModel = pranaVm,
+                    patternId = it.arguments?.getLong("patternId") ?: 0L,
+                    onDone = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.PRANAYAMA_SESSION, arguments = listOf(navArgument("patternId") { type = NavType.LongType })) {
+                PranayamaSessionScreen(
+                    viewModel = pranaVm,
+                    patternId = it.arguments?.getLong("patternId") ?: 0L,
                     onDone = { navController.popBackStack() }
                 )
             }
