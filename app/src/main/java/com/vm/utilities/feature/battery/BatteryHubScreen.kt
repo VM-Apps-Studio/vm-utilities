@@ -2,6 +2,11 @@ package com.vm.utilities.feature.battery
 
 import android.os.BatteryManager
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -161,18 +166,19 @@ fun BatteryHubScreen(
         stringResource(R.string.battery_check_alarms_setup)
     }
 
+    val isActivelyCharging = live.isCharging && !live.isFull
     val fillFraction by animateFloatAsState(
         targetValue = (live.level / 100f).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 550),
+        animationSpec = tween(durationMillis = 600),
         label = "battery_fill"
     )
     val heroFillColor = when {
         live.level <= 15 && !live.isCharging -> MaterialTheme.colorScheme.error
         live.isCharging -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.56f)
     }
     val heroTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val heroTextColor = if (fillFraction > 0.45f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val heroTextColor = if (fillFraction > 0.52f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
 
     Scaffold(
         topBar = {
@@ -196,17 +202,42 @@ fun BatteryHubScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Soft-Fill Hero Battery Card
+            // 1. Live Animated Soft-Fill Hero Battery Card (balanced 120dp height)
+            val infiniteTransition = if (isActivelyCharging) rememberInfiniteTransition(label = "charge_flow") else null
+            val shimmerShift = if (infiniteTransition != null) {
+                infiniteTransition.animateFloat(
+                    initialValue = -0.35f,
+                    targetValue = 1.35f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 2200, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
+                    ),
+                    label = "shimmer_shift"
+                ).value
+            } else 0f
+            val pulseAlpha = if (infiniteTransition != null) {
+                infiniteTransition.animateFloat(
+                    initialValue = 0.16f,
+                    targetValue = 0.42f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1200, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "icon_pulse"
+                ).value
+            } else 0.18f
+
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp)
+                    .height(120.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .clickable(onClick = onOpenInfo),
                 color = heroTrackColor,
                 shape = RoundedCornerShape(24.dp)
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    // Animated battery level fill bar
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
@@ -214,18 +245,40 @@ fun BatteryHubScreen(
                             .clip(RoundedCornerShape(24.dp))
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(heroFillColor, heroFillColor.copy(alpha = 0.82f))
+                                    colors = listOf(heroFillColor, heroFillColor.copy(alpha = 0.84f))
                                 )
                             )
-                    )
+                    ) {
+                        // Gentle flowing wave shimmer while actively charging (zero GPU cost when unplugged)
+                        if (isActivelyCharging) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val waveWidth = size.width * 0.45f
+                                val centerX = shimmerShift * size.width
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color.White.copy(alpha = 0.24f),
+                                            Color.Transparent
+                                        ),
+                                        startX = centerX - waveWidth,
+                                        endX = centerX + waveWidth
+                                    )
+                                )
+                            }
+                        }
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Row(
                                 verticalAlignment = Alignment.Bottom,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -239,6 +292,8 @@ fun BatteryHubScreen(
                                     text = statusText,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = heroTextColor.copy(alpha = 0.9f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(bottom = 5.dp)
                                 )
                             }
@@ -262,18 +317,31 @@ fun BatteryHubScreen(
                                 )
                             }
                         }
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
-                            modifier = Modifier.size(48.dp)
+                        Box(
+                            modifier = Modifier.size(54.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (live.isCharging) Icons.Default.BatteryChargingFull else Icons.Default.BatteryStd,
-                                    contentDescription = null,
-                                    tint = if (fillFraction > 0.82f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(28.dp)
+                            if (isActivelyCharging) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha))
                                 )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = if (isActivelyCharging) 0.34f else 0.24f),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (live.isCharging) Icons.Default.BatteryChargingFull else Icons.Default.BatteryStd,
+                                        contentDescription = null,
+                                        tint = if (fillFraction > 0.82f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
                             }
                         }
                     }
