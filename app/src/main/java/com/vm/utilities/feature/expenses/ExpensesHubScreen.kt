@@ -91,6 +91,7 @@ fun ExpensesHubScreen(
         selectedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
     }
     val todayIso = FormatUtils.todayIso()
+    val todayLabel = stringResource(R.string.exp_today)
 
     val monthItems = remember(allItems, monthPrefix) {
         allItems.filter { it.dateIso.startsWith(monthPrefix) }
@@ -397,7 +398,7 @@ fun ExpensesHubScreen(
                 grouped.forEach { (dateIso, dayItems) ->
                     val daySpent = dayItems.filter { it.type == ExpenseConstants.TYPE_EXPENSE }.sumOf { it.amountPaise }
                     val dayHeader = if (dateIso == todayIso) {
-                        "${stringResource(R.string.exp_today)} · ${FormatUtils.formatInrPaise(daySpent)}"
+                        "$todayLabel · ${FormatUtils.formatInrPaise(daySpent)}"
                     } else {
                         "${FormatUtils.formatDateFromIso(dateIso)} · ${FormatUtils.formatInrPaise(daySpent)}"
                     }
