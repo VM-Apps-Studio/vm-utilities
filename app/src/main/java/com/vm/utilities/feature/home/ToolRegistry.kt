@@ -2,6 +2,7 @@ package com.vm.utilities.feature.home
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.Notifications
@@ -15,6 +16,7 @@ enum class ToolCategory(@StringRes val titleRes: Int) {
     POWER_DEVICE(R.string.cat_power_device),
     QR_LINKS(R.string.cat_qr_links),
     REMINDERS(R.string.cat_reminders),
+    MONEY(R.string.cat_money),
     PERSONAL(R.string.cat_personal)
 }
 
@@ -23,6 +25,7 @@ enum class ToolAction {
     QR_HUB,
     QR_SCAN,
     REMINDERS,
+    EXPENSES,
     INFO,
     EMERGENCY_CARD
 }
@@ -77,6 +80,15 @@ object ToolRegistry {
             subtitleRes = R.string.tool_reminders_sub,
             icon = Icons.Outlined.Notifications,
             action = ToolAction.REMINDERS,
+            isAccent = true
+        ),
+        ToolDefinition(
+            id = "expenses_hub",
+            category = ToolCategory.MONEY,
+            titleRes = R.string.exp_title,
+            subtitleRes = R.string.tool_expenses_sub,
+            icon = Icons.Outlined.AccountBalanceWallet,
+            action = ToolAction.EXPENSES,
             isAccent = true
         ),
         ToolDefinition(

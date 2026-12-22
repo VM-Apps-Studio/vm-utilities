@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ data class UserPrefs(
     val saveScanHistory: Boolean = true,
     val saveWaRecents: Boolean = true,
     val waterGoalMl: Int = 2000,
+    val monthlyExpenseBudgetPaise: Long = 0L,
     val waterStartMinute: Int = 8 * 60,
     val waterEndMinute: Int = 22 * 60,
     val waterIntervalMin: Int = 90,
@@ -64,6 +66,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SAVE_SCAN_HISTORY = booleanPreferencesKey("save_scan_history")
         val SAVE_WA_RECENTS = booleanPreferencesKey("save_wa_recents")
         val WATER_GOAL = intPreferencesKey("water_goal_ml")
+        val MONTHLY_EXPENSE_BUDGET = longPreferencesKey("monthly_expense_budget_paise")
         val WATER_START = intPreferencesKey("water_start_min")
         val WATER_END = intPreferencesKey("water_end_min")
         val WATER_INTERVAL = intPreferencesKey("water_interval_min")
@@ -95,6 +98,7 @@ class UserPreferencesRepository(private val context: Context) {
             saveScanHistory = p[Keys.SAVE_SCAN_HISTORY] ?: true,
             saveWaRecents = p[Keys.SAVE_WA_RECENTS] ?: true,
             waterGoalMl = p[Keys.WATER_GOAL] ?: 2000,
+            monthlyExpenseBudgetPaise = p[Keys.MONTHLY_EXPENSE_BUDGET] ?: 0L,
             waterStartMinute = p[Keys.WATER_START] ?: (8 * 60),
             waterEndMinute = p[Keys.WATER_END] ?: (22 * 60),
             waterIntervalMin = p[Keys.WATER_INTERVAL] ?: 90,
@@ -132,6 +136,7 @@ class UserPreferencesRepository(private val context: Context) {
             it[Keys.DEFAULT_ALARM_SOUND_NAME] = name
         }
     }
+    suspend fun setMonthlyExpenseBudgetPaise(v: Long) { context.vmDataStore.edit { it[Keys.MONTHLY_EXPENSE_BUDGET] = v.coerceAtLeast(0L) } }
     suspend fun setSaveScanHistory(v: Boolean) { context.vmDataStore.edit { it[Keys.SAVE_SCAN_HISTORY] = v } }
     suspend fun setSaveWaRecents(v: Boolean) { context.vmDataStore.edit { it[Keys.SAVE_WA_RECENTS] = v } }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,9 +26,10 @@ import kotlinx.coroutines.launch
         BillCategoryEntity::class,
         BillEntity::class,
         BillOccurrenceEntity::class,
-        EmergencyCardEntity::class
+        EmergencyCardEntity::class,
+        ExpenseEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class VmDatabase : RoomDatabase() {
@@ -35,10 +37,30 @@ abstract class VmDatabase : RoomDatabase() {
     abstract fun qrDao(): QrDao
     abstract fun reminderDao(): ReminderDao
     abstract fun infoDao(): InfoDao
+    abstract fun expenseDao(): ExpenseDao
 
     companion object {
         @Volatile
         private var INSTANCE: VmDatabase? = null
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `expenses` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `type` TEXT NOT NULL,
+                        `amountPaise` INTEGER NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `paymentMode` TEXT NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         val DEFAULT_BILL_CATEGORIES = listOf(
             "Electricity", "Water", "Mobile Recharge", "DTH/Internet",
@@ -52,6 +74,7 @@ abstract class VmDatabase : RoomDatabase() {
                     VmDatabase::class.java,
                     "vm_utilities.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

@@ -158,3 +158,15 @@ data class EmergencyCardEntity(
     @PrimaryKey val id: Int = 1,
     @ColumnInfo(name = "payload_enc") val payloadEnc: String
 )
+
+@Entity(tableName = "expenses")
+data class ExpenseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val type: String = "EXPENSE",
+    val amountPaise: Long,
+    val category: String = "OTHER",
+    val paymentMode: String = "UPI",
+    val dateIso: String,
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)

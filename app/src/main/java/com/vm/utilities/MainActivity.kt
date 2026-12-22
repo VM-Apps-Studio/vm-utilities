@@ -86,6 +86,11 @@ import com.vm.utilities.feature.info.DeviceNetworkInfoScreen
 import com.vm.utilities.feature.info.EmergencyCardEditorScreen
 import com.vm.utilities.feature.info.EmergencyCardScreen
 import com.vm.utilities.feature.info.MyInfoScreen
+import com.vm.utilities.feature.expenses.ExpenseConstants
+import com.vm.utilities.feature.expenses.ExpenseEditorScreen
+import com.vm.utilities.feature.expenses.ExpenseReportsScreen
+import com.vm.utilities.feature.expenses.ExpenseViewModel
+import com.vm.utilities.feature.expenses.ExpensesHubScreen
 import com.vm.utilities.feature.info.MyInfoViewModel
 import com.vm.utilities.feature.qr.QrGeneratorScreen
 import com.vm.utilities.feature.qr.QrHubScreen
@@ -123,7 +128,9 @@ class MainActivity : AppCompatActivity() {
             val batteryVm: BatteryViewModel = viewModel()
             val qrVm: QrViewModel = viewModel()
             val remindersVm: RemindersViewModel = viewModel()
-            val infoVm: MyInfoViewModel = viewModel()
+            val infoVm: MyInfoViewModel,
+    expenseVm: ExpenseViewModel = viewModel()
+            val expenseVm: ExpenseViewModel = viewModel()
             val prefs by settingsVm.prefs.collectAsState()
             val baseContext = LocalContext.current
             val localizedContext = remember(baseContext, prefs.language) {
@@ -135,7 +142,7 @@ class MainActivity : AppCompatActivity() {
                     accentColor = prefs.accentColor,
                     amoledBlack = prefs.amoledBlack
                 ) {
-                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm)
+                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm)
                 }
             }
         }
@@ -272,7 +279,8 @@ private fun VmRootScaffold(
                     onOpenScanner = { navController.navigate(Routes.QR_SCAN) },
                     onOpenReminders = { navController.navigate(Routes.REMINDERS) },
                     onOpenInfo = { navController.navigate(Routes.INFO) },
-                    onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) }
+                    onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
+                    onOpenExpenses = { navController.navigate(Routes.EXPENSES) }
                 )
             }
             composable(Routes.BATTERY) {
@@ -341,6 +349,17 @@ private fun VmRootScaffold(
                     onEditBill = { navController.navigate(Routes.billEditor(it)) },
                     onOpenBillPaidHistory = { navController.navigate(Routes.BILL_PAID_HISTORY) },
                     onOpenBillCategories = { navController.navigate(Routes.BILL_CATEGORIES) },
+                    onLogBillAsExpense = { title, amountPaise, dateIso ->
+                        expenseVm.save(
+                            id = 0L,
+                            type = ExpenseConstants.TYPE_EXPENSE,
+                            amountPaise = amountPaise,
+                            category = "BILLS",
+                            paymentMode = "UPI",
+                            dateIso = dateIso,
+                            note = title
+                        )
+                    },
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -357,6 +376,29 @@ private fun VmRootScaffold(
             }
             composable(Routes.BILL_PAID_HISTORY) { BillPaidHistoryScreen(remindersVm) { navController.popBackStack() } }
             composable(Routes.BILL_CATEGORIES) { BillCategoriesScreen(remindersVm) { navController.popBackStack() } }
+
+            composable(Routes.EXPENSES) {
+                ExpensesHubScreen(
+                    viewModel = expenseVm,
+                    onAddExpense = { navController.navigate(Routes.expenseEditor(0L)) },
+                    onEditExpense = { navController.navigate(Routes.expenseEditor(it)) },
+                    onOpenReports = { navController.navigate(Routes.EXPENSE_REPORTS) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.EXPENSE_REPORTS) {
+                ExpenseReportsScreen(
+                    viewModel = expenseVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.EXPENSE_EDITOR, arguments = listOf(navArgument("expenseId") { type = NavType.LongType })) {
+                ExpenseEditorScreen(
+                    viewModel = expenseVm,
+                    expenseId = it.arguments?.getLong("expenseId") ?: 0L,
+                    onDone = { navController.popBackStack() }
+                )
+            }
 
             composable(Routes.INFO) {
                 MyInfoScreen(

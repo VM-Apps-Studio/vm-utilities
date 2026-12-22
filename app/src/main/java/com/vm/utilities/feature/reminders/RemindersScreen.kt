@@ -45,6 +45,7 @@ fun RemindersScreen(
     onEditBill: (Long) -> Unit,
     onOpenBillPaidHistory: () -> Unit,
     onOpenBillCategories: () -> Unit,
+    onLogBillAsExpense: ((String, Long, String) -> Unit)? = null,
     onBack: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -116,7 +117,7 @@ fun RemindersScreen(
             when (selectedTab) {
                 0 -> MedicineTab(viewModel, prefs.use24Hour, onAddMedicine, onEditMedicine, onOpenMedHistory)
                 1 -> WaterTab(viewModel, prefs.waterGoalMl, prefs.use24Hour, onOpenWaterSettings, onOpenWaterHistory)
-                else -> BillsTab(viewModel, onAddBill, onEditBill, onOpenBillPaidHistory, onOpenBillCategories)
+                else -> BillsTab(viewModel, onAddBill, onEditBill, onOpenBillPaidHistory, onOpenBillCategories, onLogBillAsExpense)
             }
         }
     }

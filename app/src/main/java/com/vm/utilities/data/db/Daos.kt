@@ -235,3 +235,18 @@ interface InfoDao {
     @Query("DELETE FROM emergency_card")
     suspend fun clearEmergencyCard()
 }
+
+@Dao
+interface ExpenseDao {
+    @Query("SELECT * FROM expenses ORDER BY dateIso DESC, createdAt DESC")
+    fun observeAll(): Flow<List<ExpenseEntity>>
+
+    @Query("SELECT * FROM expenses WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): ExpenseEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: ExpenseEntity): Long
+
+    @Delete
+    suspend fun delete(item: ExpenseEntity)
+}
