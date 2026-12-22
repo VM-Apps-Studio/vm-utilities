@@ -450,14 +450,16 @@ fun QrScannerScreen(
     }
 
     scannedRaw?.let { raw ->
+        val walletList by viewModel.walletItems.collectAsState()
         QrResultSheet(
             raw = raw,
+            existingItems = walletList,
             onDismiss = {
                 scannedRaw = null
                 detectedViewRect = null
                 pendingRaw = null
             },
-            onSaveWallet = { title, type, payload -> viewModel.saveToWallet(title, type, payload) }
+            onSaveWallet = { title, type, payload, note -> viewModel.saveToWallet(title, type, payload, note) }
         )
     }
 }

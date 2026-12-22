@@ -120,9 +120,13 @@ fun ScanHistoryScreen(viewModel: QrViewModel, use24h: Boolean, onBack: () -> Uni
     }
 
     selectedRaw?.let { raw ->
-        QrResultSheet(raw = raw, onDismiss = { selectedRaw = null }) { title, type, payload ->
-            viewModel.saveToWallet(title, type, payload)
-        }
+        val walletList by viewModel.walletItems.collectAsState()
+        QrResultSheet(
+            raw = raw,
+            existingItems = walletList,
+            onDismiss = { selectedRaw = null },
+            onSaveWallet = { title, type, payload, note -> viewModel.saveToWallet(title, type, payload, note) }
+        )
     }
 
     if (confirmClear) {

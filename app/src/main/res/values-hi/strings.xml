@@ -541,4 +541,18 @@
     <string name="battery_check_setup_ok_off">सेटअप ठीक · अलार्म बंद</string>
     <string name="battery_charging_only_title">चार्जिंग-ओनली ऑटो मोड</string>
     <string name="battery_charging_only_desc">चार्जर लगते ही अपने आप चालू और हटते ही बंद (बैटरी बचाता है)</string>
+    <string name="wallet_save_dialog_title">वॉलेट में सेव करें</string>
+    <string name="wallet_edit_dialog_title">सेव QR एडिट करें</string>
+    <string name="wallet_custom_name">अपना नाम / निकनेम</string>
+    <string name="wallet_note_optional">नोट (वैकल्पिक)</string>
+    <string name="wallet_tag_shop">दुकान</string>
+    <string name="wallet_tag_personal">व्यक्तिगत</string>
+    <string name="wallet_tag_office">ऑफिस</string>
+    <string name="wallet_tag_bill">बिल</string>
+    <string name="wallet_tag_rent">किराया</string>
+    <string name="wallet_filter_all">सभी</string>
+    <string name="wallet_filter_pinned">पिन किए</string>
+    <string name="wallet_duplicate_warning">पहले से सेव है: %1$s</string>
+    <string name="wallet_updated">वॉलेट अपडेट हो गया</string>
+    <string name="wallet_edit">एडिट</string>
 </resources>

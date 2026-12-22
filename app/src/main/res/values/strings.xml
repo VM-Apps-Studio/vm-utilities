@@ -541,4 +541,18 @@
     <string name="battery_check_setup_ok_off">Setup OK · Alarms off</string>
     <string name="battery_charging_only_title">Charging-only auto mode</string>
     <string name="battery_charging_only_desc">Auto-start on plug-in and stop on unplug (saves battery)</string>
+    <string name="wallet_save_dialog_title">Save to Wallet</string>
+    <string name="wallet_edit_dialog_title">Edit saved QR</string>
+    <string name="wallet_custom_name">Name / Nickname</string>
+    <string name="wallet_note_optional">Note (optional)</string>
+    <string name="wallet_tag_shop">Shop</string>
+    <string name="wallet_tag_personal">Personal</string>
+    <string name="wallet_tag_office">Office</string>
+    <string name="wallet_tag_bill">Bill</string>
+    <string name="wallet_tag_rent">Rent</string>
+    <string name="wallet_filter_all">All</string>
+    <string name="wallet_filter_pinned">Pinned</string>
+    <string name="wallet_duplicate_warning">Already saved as: %1$s</string>
+    <string name="wallet_updated">Updated in Wallet</string>
+    <string name="wallet_edit">Edit</string>
 </resources>

@@ -64,6 +64,19 @@ class QrViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updateWalletDetails(id: Long, title: String, note: String?) {
+        viewModelScope.launch {
+            val entity = repo.walletEntities.first().firstOrNull { it.id == id } ?: return@launch
+            repo.updateWalletEntity(
+                entity.copy(
+                    title = title.trim(),
+                    note = note?.trim()?.ifBlank { null },
+                    updatedTs = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
     fun togglePin(id: Long) {
         viewModelScope.launch {
             val entity = repo.walletEntities.first().firstOrNull { it.id == id } ?: return@launch

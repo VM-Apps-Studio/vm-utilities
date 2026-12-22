@@ -58,13 +58,22 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.domain.QrUtils
+import com.vm.utilities.data.repository.WalletItemModel
+import com.vm.utilities.core.ui.SoftInputField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import android.widget.Toast
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrResultSheet(
     raw: String,
+    existingItems: List<WalletItemModel> = emptyList(),
     onDismiss: () -> Unit,
-    onSaveWallet: (title: String, type: String, payload: String) -> Unit
+    onSaveWallet: (title: String, type: String, payload: String, note: String?) -> Unit
 ) {
     val context = LocalContext.current
     val type = remember(raw) { QrUtils.detectType(raw) }
@@ -78,6 +87,26 @@ fun QrResultSheet(
     var feedback by remember { mutableStateOf<String?>(null) }
     val noUpiMsg = stringResource(R.string.scanner_no_upi_app)
     val copiedMsg = stringResource(R.string.copied)
+    val savedWalletMsg = stringResource(R.string.qr_saved_wallet)
+    var showSaveDialog by remember { mutableStateOf(false) }
+    val defaultSaveTitle = remember(raw, type, parsedHost) {
+        when (type) {
+            "UPI" -> QrUtils.parseUpi(raw)?.pn?.ifBlank { QrUtils.parseUpi(raw)?.pa } ?: "UPI"
+            "WIFI" -> QrUtils.parseWifi(raw)?.ssid ?: "Wi-Fi"
+            else -> parsedHost ?: type
+        }
+    }
+    var customName by remember(raw) { mutableStateOf(defaultSaveTitle) }
+    var customNote by remember(raw) { mutableStateOf("") }
+    var selectedTag by remember(raw) { mutableStateOf<String?>(null) }
+    val duplicateMatch = remember(raw, type, existingItems) {
+        val scannedPa = if (type == "UPI") QrUtils.parseUpi(raw)?.pa?.lowercase()?.trim() else null
+        existingItems.firstOrNull { item ->
+            item.payload.trim() == raw.trim() ||
+                (!scannedPa.isNullOrBlank() && item.type == "UPI" &&
+                    QrUtils.parseUpi(item.payload)?.pa?.lowercase()?.trim() == scannedPa)
+        }
+    }
 
     val typeIcon: ImageVector = when (type) {
         "UPI" -> Icons.Default.AccountBalanceWallet
@@ -345,17 +374,94 @@ fun QrResultSheet(
                     label = stringResource(R.string.save),
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        val title = when (type) {
-                            "UPI" -> QrUtils.parseUpi(raw)?.pn?.ifBlank { QrUtils.parseUpi(raw)?.pa } ?: "UPI"
-                            "WIFI" -> QrUtils.parseWifi(raw)?.ssid ?: "Wi-Fi"
-                            else -> parsedHost ?: type
-                        }
-                        onSaveWallet(title, type, raw)
-                        onDismiss()
+                        customName = defaultSaveTitle
+                        customNote = ""
+                        selectedTag = null
+                        showSaveDialog = true
                     }
                 )
             }
         }
+    }
+
+    if (showSaveDialog) {
+        val tagOptions = listOf(
+            stringResource(R.string.wallet_tag_shop),
+            stringResource(R.string.wallet_tag_personal),
+            stringResource(R.string.wallet_tag_office),
+            stringResource(R.string.wallet_tag_bill),
+            stringResource(R.string.wallet_tag_rent)
+        )
+        AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text(stringResource(R.string.wallet_save_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (duplicateMatch != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.wallet_duplicate_warning, duplicateMatch.title),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                    SoftInputField(
+                        value = customName,
+                        onValueChange = { customName = it },
+                        label = { Text(stringResource(R.string.wallet_custom_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        tagOptions.forEach { tag ->
+                            FilterChip(
+                                selected = selectedTag == tag,
+                                onClick = { selectedTag = if (selectedTag == tag) null else tag },
+                                label = { Text(tag, maxLines = 1) }
+                            )
+                        }
+                    }
+                    SoftInputField(
+                        value = customNote,
+                        onValueChange = { customNote = it },
+                        label = { Text(stringResource(R.string.wallet_note_optional)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = customName.isNotBlank(),
+                    onClick = {
+                        val combinedNote = listOfNotNull(
+                            selectedTag?.takeIf { it.isNotBlank() },
+                            customNote.trim().takeIf { it.isNotBlank() }
+                        ).joinToString(" · ").ifBlank { null }
+                        onSaveWallet(customName.trim(), type, raw, combinedNote)
+                        Toast.makeText(context, savedWalletMsg, Toast.LENGTH_SHORT).show()
+                        showSaveDialog = false
+                        onDismiss()
+                    }
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveDialog = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
     }
 }
 
