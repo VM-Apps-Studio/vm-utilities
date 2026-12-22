@@ -63,6 +63,10 @@ import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.prefs.UserPrefs
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.InfoRow
+import androidx.compose.material.icons.outlined.Settings
+import com.vm.utilities.core.ui.GroupedRow
+import com.vm.utilities.core.ui.GroupedCard
+import com.vm.utilities.core.ui.SectionHeader
 import com.vm.utilities.core.ui.SoftInputField
 import com.vm.utilities.feature.battery.BatteryViewModel
 import com.vm.utilities.feature.reminders.RemindersViewModel
@@ -161,7 +165,7 @@ fun HomeScreen(
                 },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings))
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.nav_settings))
                     }
                 }
             )
@@ -225,36 +229,48 @@ fun HomeScreen(
                 GlanceMetricsStrip(metrics = glanceMetrics)
             }
 
-            // Universal Full-Width Tool List Architecture with Accent Bar Headers
+            // Universal Modern Minimal Tool List (shared SectionHeader / GroupedCard / GroupedRow)
             if (filteredTools.isEmpty()) {
                 EmptyStateCard(message = stringResource(R.string.home_no_tools_found))
             } else if (query.isNotEmpty()) {
-                ToolListGroup(
-                    tools = filteredTools,
-                    liveSubtitleProvider = { tool ->
-                        when (tool.id) {
+                GroupedCard {
+                    filteredTools.forEachIndexed { index, tool ->
+                        val sub = when (tool.id) {
                             "reminders_hub" -> stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count)
                             else -> stringResource(tool.subtitleRes)
                         }
-                    },
-                    onToolClick = { dispatchTool(it.action) }
-                )
+                        GroupedRow(
+                            icon = tool.icon,
+                            title = stringResource(tool.titleRes),
+                            subtitle = sub,
+                            isAccent = tool.isAccent,
+                            showDividerAfter = index < filteredTools.lastIndex,
+                            onClick = { dispatchTool(tool.action) }
+                        )
+                    }
+                }
             } else {
                 ToolCategory.entries.forEach { category ->
                     val catTools = filteredTools.filter { it.category == category }
                     if (catTools.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CategoryAccentHeader(title = stringResource(category.titleRes))
-                            ToolListGroup(
-                                tools = catTools,
-                                liveSubtitleProvider = { tool ->
-                                    when (tool.id) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SectionHeader(title = stringResource(category.titleRes))
+                            GroupedCard {
+                                catTools.forEachIndexed { index, tool ->
+                                    val sub = when (tool.id) {
                                         "reminders_hub" -> stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count)
                                         else -> stringResource(tool.subtitleRes)
                                     }
-                                },
-                                onToolClick = { dispatchTool(it.action) }
-                            )
+                                    GroupedRow(
+                                        icon = tool.icon,
+                                        title = stringResource(tool.titleRes),
+                                        subtitle = sub,
+                                        isAccent = tool.isAccent,
+                                        showDividerAfter = index < catTools.lastIndex,
+                                        onClick = { dispatchTool(tool.action) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -293,28 +309,6 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CategoryAccentHeader(title: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(start = 2.dp, top = 2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .width(3.5.dp)
-                .height(16.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary)
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
-}
-
-@Composable
 private fun VmBrandMark(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
@@ -339,97 +333,6 @@ private fun VmBrandMark(modifier: Modifier = Modifier) {
  * Universal one-line full-width grouped tool list.
  * Every tool — current or future — gets generous horizontal room with no text clipping.
  */
-@Composable
-private fun ToolListGroup(
-    tools: List<ToolDefinition>,
-    liveSubtitleProvider: @Composable (ToolDefinition) -> String,
-    onToolClick: (ToolDefinition) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            tools.forEachIndexed { index, tool ->
-                val badgeBg = if (tool.isAccent) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                }
-                val badgeTint = if (tool.isAccent) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
-                ToolListRow(
-                    title = stringResource(tool.titleRes),
-                    subtitle = liveSubtitleProvider(tool),
-                    icon = tool.icon,
-                    badgeBg = badgeBg,
-                    badgeTint = badgeTint,
-                    onClick = { onToolClick(tool) }
-                )
-                if (index < tools.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 70.dp, end = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolListRow(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    badgeBg: Color,
-    badgeTint: Color,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(badgeBg),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(22.dp))
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Icon(
-            Icons.Default.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
 @Composable
 private fun GlanceMetricPill(
     modifier: Modifier = Modifier,
