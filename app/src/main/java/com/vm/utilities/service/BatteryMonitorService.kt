@@ -60,6 +60,7 @@ data class LiveBatteryState(
 object BatteryMonitorState {
     @Volatile
     var isRunning: Boolean = false
+        private set
 
     private val _isRunningFlow = MutableStateFlow(false)
     val isRunningFlow: StateFlow<Boolean> = _isRunningFlow.asStateFlow()
@@ -67,7 +68,7 @@ object BatteryMonitorState {
     private val _live = MutableStateFlow(LiveBatteryState())
     val live: StateFlow<LiveBatteryState> = _live.asStateFlow()
 
-    fun setRunning(running: Boolean) {
+    fun updateRunning(running: Boolean) {
         isRunning = running
         _isRunningFlow.value = running
     }
@@ -111,7 +112,7 @@ class BatteryMonitorService : Service() {
         repo = BatteryRepository(VmDatabase.getInstance(this).batteryDao())
         prefsRepo = UserPreferencesRepository(this)
         BatteryHistoryBuffer.load(this)
-        BatteryMonitorState.setRunning(true)
+        BatteryMonitorState.updateRunning(true)
 
         val initialNotif = buildMonitorNotification(0, getString(R.string.battery_status_unknown))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -536,7 +537,7 @@ class BatteryMonitorService : Service() {
     override fun onDestroy() {
         autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
         runCatching { unregisterReceiver(receiver) }
-        BatteryMonitorState.setRunning(false)
+        BatteryMonitorState.updateRunning(false)
         serviceScope.cancel()
         super.onDestroy()
     }
