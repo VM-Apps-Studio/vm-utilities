@@ -91,6 +91,7 @@ jobs:
           RELEASES_REPO: VM-Apps-Studio/vm-app-releases
           TAG: ${{ steps.app_version.outputs.tag_name }}
           ASSET: ${{ steps.app_version.outputs.asset_name }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
           VER_NAME: ${{ steps.app_version.outputs.version_name }}
         run: |
           if gh release view "$TAG" -R "$RELEASES_REPO" >/dev/null 2>&1; then
@@ -135,7 +136,12 @@ jobs:
               "versionName": ver_name,
               "apkUrl": apk_url,
               "downloadUrl": apk_url,
-              "releaseNotes": f"VM Utilities v{ver_name}: bug fixes, charging alarm reliability, and improvements.",
+              "releaseNotes": (
+                  os.environ.get("COMMIT_MSG", "").splitlines()[0].strip()
+                  if os.environ.get("COMMIT_MSG", "").strip()
+                  and not os.environ.get("COMMIT_MSG", "").strip().lower().startswith("merge ")
+                  else f"VM Utilities v{ver_name}: general improvements, polish, and bug fixes."
+              ),
               "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
           }
 

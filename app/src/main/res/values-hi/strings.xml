@@ -555,4 +555,5 @@
     <string name="wallet_duplicate_warning">पहले से सेव है: %1$s</string>
     <string name="wallet_updated">वॉलेट अपडेट हो गया</string>
     <string name="wallet_edit">एडिट</string>
+    <string name="update_downloading_btn">डाउनलोड हो रहा है…</string>
 </resources>

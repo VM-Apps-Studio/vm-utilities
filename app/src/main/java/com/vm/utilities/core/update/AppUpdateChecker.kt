@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.vm.utilities.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -60,6 +62,8 @@ object AppUpdateChecker {
 
     @Volatile
     private var pendingInstallApk: File? = null
+
+    private val downloadMutex = Mutex()
 
     fun getInstalledVersionCode(context: Context): Long {
         val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -174,75 +178,132 @@ object AppUpdateChecker {
         info: AppUpdateInfo,
         onProgress: (Float) -> Unit = {}
     ): File? = withContext(Dispatchers.IO) {
-        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val safeName = "vm-utilities-v${info.versionName.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
-        val finalFile = File(updatesDir, "$safeName.apk")
-        val partFile = File(updatesDir, "$safeName.apk.part")
+        downloadMutex.withLock {
+            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val safeName = "vm-utilities-v${info.versionName.replace(Regex("[^A-Za-z0-9._-]"), "_")}"
+            val finalFile = File(updatesDir, "$safeName.apk")
+            val partFile = File(updatesDir, "$safeName.apk.part")
 
-        // Reuse already downloaded & valid APK (e.g., when returning from Install Unknown Apps settings)
-        if (finalFile.exists() && isValidUpdateApk(context, finalFile, info.versionCode)) {
-            withContext(Dispatchers.Main) { onProgress(1f) }
-            return@withContext finalFile
-        }
-
-        if (partFile.exists()) partFile.delete()
-
-        val ok = runCatching {
-            var currentUrl = info.apkUrl
-            var conn: HttpURLConnection? = null
-            repeat(5) {
-                val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15_000
-                    readTimeout = 30_000
-                    instanceFollowRedirects = true
-                }
-                val code = c.responseCode
-                if (code in 300..399) {
-                    val next = c.getHeaderField("Location")
-                    c.disconnect()
-                    if (next.isNullOrBlank()) return@runCatching false
-                    currentUrl = next
-                } else {
-                    conn = c
-                    return@repeat
+            // Clean stale files from older versions so cache never bloats
+            updatesDir.listFiles()?.forEach { f ->
+                if (f.name != finalFile.name && f.name != partFile.name && f.name.startsWith("vm-utilities-")) {
+                    runCatching { f.delete() }
                 }
             }
-            val activeConn = conn ?: return@runCatching false
-            if (activeConn.responseCode !in 200..299) {
-                activeConn.disconnect()
-                return@runCatching false
+
+            // Reuse already completed & valid APK
+            if (finalFile.exists() && isValidUpdateApk(context, finalFile, info.versionCode)) {
+                withContext(Dispatchers.Main) { onProgress(1f) }
+                return@withLock finalFile
             }
 
-            val total = activeConn.contentLengthLong
-            var downloaded = 0L
-            activeConn.inputStream.use { input ->
-                FileOutputStream(partFile).use { output ->
-                    val buffer = ByteArray(16 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        if (total > 0L) {
-                            val p = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                            withContext(Dispatchers.Main) { onProgress(p) }
+            // If a previous .part file already completed the APK, promote it directly
+            if (partFile.exists() && isValidUpdateApk(context, partFile, info.versionCode)) {
+                if (finalFile.exists()) finalFile.delete()
+                if (partFile.renameTo(finalFile)) {
+                    withContext(Dispatchers.Main) { onProgress(1f) }
+                    return@withLock finalFile
+                }
+            }
+
+            val existingBytes = if (partFile.exists()) partFile.length() else 0L
+
+            val ok = runCatching {
+                var currentUrl = info.apkUrl
+                var conn: HttpURLConnection? = null
+                repeat(5) {
+                    val c = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 15_000
+                        readTimeout = 30_000
+                        instanceFollowRedirects = false
+                        if (existingBytes > 0L) {
+                            setRequestProperty("Range", "bytes=$existingBytes-")
                         }
                     }
-                    output.flush()
+                    val code = c.responseCode
+                    if (code in listOf(301, 302, 303, 307, 308)) {
+                        val next = c.getHeaderField("Location")
+                        c.disconnect()
+                        if (next.isNullOrBlank()) return@runCatching false
+                        currentUrl = next
+                    } else {
+                        conn = c
+                        return@repeat
+                    }
                 }
-            }
-            activeConn.disconnect()
+                val activeConn = conn ?: return@runCatching false
+                val code = activeConn.responseCode
 
-            if (!isValidUpdateApk(context, partFile, info.versionCode)) {
-                partFile.delete()
-                return@runCatching false
-            }
+                // 416 = already fully downloaded; verify and finish
+                if (code == 416) {
+                    activeConn.disconnect()
+                    if (partFile.exists() && isValidUpdateApk(context, partFile, info.versionCode)) {
+                        if (finalFile.exists()) finalFile.delete()
+                        return@runCatching partFile.renameTo(finalFile)
+                    } else {
+                        if (partFile.exists()) partFile.delete()
+                        return@runCatching false
+                    }
+                }
 
-            if (finalFile.exists()) finalFile.delete()
-            partFile.renameTo(finalFile)
-        }.getOrDefault(false)
+                if (code !in 200..299) {
+                    activeConn.disconnect()
+                    return@runCatching false
+                }
 
-        if (ok && finalFile.exists()) finalFile else null
+                val isResumed = (code == 206 && existingBytes > 0L)
+                var downloaded = if (isResumed) existingBytes else 0L
+                val total = if (isResumed) {
+                    val contentRange = activeConn.getHeaderField("Content-Range")
+                    val rangeTotal = contentRange?.substringAfterLast('/')?.toLongOrNull()
+                    if (rangeTotal != null && rangeTotal > 0L) rangeTotal
+                    else {
+                        val rem = activeConn.contentLengthLong
+                        if (rem > 0L) existingBytes + rem else -1L
+                    }
+                } else {
+                    activeConn.contentLengthLong
+                }
+
+                if (isResumed && total > 0L) {
+                    val startPct = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    withContext(Dispatchers.Main) { onProgress(startPct) }
+                }
+
+                activeConn.inputStream.use { input ->
+                    FileOutputStream(partFile, isResumed).use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            if (total > 0L) {
+                                val p = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                                withContext(Dispatchers.Main) { onProgress(p) }
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+                activeConn.disconnect()
+
+                // Validate only when download appears complete (keep .part if stream ended early!)
+                if (total > 0L && downloaded < total) {
+                    return@runCatching false
+                }
+
+                if (!isValidUpdateApk(context, partFile, info.versionCode)) {
+                    partFile.delete()
+                    return@runCatching false
+                }
+
+                if (finalFile.exists()) finalFile.delete()
+                partFile.renameTo(finalFile)
+            }.getOrDefault(false)
+
+            if (ok && finalFile.exists()) finalFile else null
+        }
     }
 
     private fun isValidUpdateApk(context: Context, file: File, expectedMinCode: Long): Boolean {
@@ -352,7 +413,7 @@ fun UpdatePromptDialog(
                 enabled = !downloading,
                 onClick = onDownloadAndInstall
             ) {
-                Text(stringResource(R.string.update_download_install))
+                Text(stringResource(if (downloading) R.string.update_downloading_btn else R.string.update_download_install))
             }
         },
         dismissButton = {
