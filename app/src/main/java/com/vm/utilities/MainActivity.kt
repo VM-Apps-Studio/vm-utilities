@@ -33,6 +33,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
@@ -474,11 +479,11 @@ private fun HubSwitcherPillBar(
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
-        Triple(Routes.HOME, R.string.nav_home, Icons.Default.Home),
-        Triple(Routes.BATTERY, R.string.nav_battery, Icons.Default.BatteryChargingFull),
-        Triple(Routes.QR, R.string.nav_qr, Icons.Default.QrCodeScanner),
-        Triple(Routes.REMINDERS, R.string.nav_reminders, Icons.Default.Notifications),
-        Triple(Routes.INFO, R.string.nav_info, Icons.Default.Person)
+        Triple(Routes.HOME, R.string.nav_home, Icons.Default.Home to Icons.Outlined.Home),
+        Triple(Routes.BATTERY, R.string.nav_battery, Icons.Default.BatteryChargingFull to Icons.Outlined.BatteryChargingFull),
+        Triple(Routes.QR, R.string.nav_qr, Icons.Default.QrCodeScanner to Icons.Outlined.QrCodeScanner),
+        Triple(Routes.REMINDERS, R.string.nav_reminders, Icons.Default.Notifications to Icons.Outlined.Notifications),
+        Triple(Routes.INFO, R.string.nav_info, Icons.Default.Person to Icons.Outlined.Person)
     )
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -491,7 +496,7 @@ private fun HubSwitcherPillBar(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { (route, labelRes, icon) ->
+            items.forEach { (route, labelRes, iconPair) ->
                 val selected = currentRoute == route
                 val bg by animateColorAsState(
                     if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
@@ -511,7 +516,7 @@ private fun HubSwitcherPillBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Icon(icon, contentDescription = stringResource(labelRes), tint = fg, modifier = Modifier.size(20.dp))
+                    Icon(if (selected) iconPair.first else iconPair.second, contentDescription = stringResource(labelRes), tint = fg, modifier = Modifier.size(20.dp))
                     Text(
                         text = stringResource(labelRes),
                         style = MaterialTheme.typography.labelSmall,

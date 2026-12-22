@@ -555,24 +555,15 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(start = 2.dp, top = 4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .width(3.5.dp)
-                .height(16.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary)
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall.copy(
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
+        ),
+        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
+        modifier = modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp)
+    )
 }
 
 @Composable
@@ -601,14 +592,14 @@ fun GroupedRow(
     trailing: (@Composable () -> Unit)? = null
 ) {
     val badgeBg = if (isAccent) {
-        MaterialTheme.colorScheme.primaryContainer
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
+        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)
     }
     val resolvedIconTint = iconTint ?: if (isAccent) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.primary
     } else {
-        MaterialTheme.colorScheme.onSurface
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
     val rowMod = if (onClick != null) {
         Modifier.fillMaxWidth().clickable(onClick = onClick)

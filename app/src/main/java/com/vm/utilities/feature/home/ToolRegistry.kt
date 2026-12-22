@@ -2,12 +2,12 @@ package com.vm.utilities.feature.home
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.MedicalInformation
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.MedicalInformation
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.vm.utilities.R
 
@@ -49,7 +49,7 @@ object ToolRegistry {
             category = ToolCategory.POWER_DEVICE,
             titleRes = R.string.nav_battery,
             subtitleRes = R.string.tool_battery_sub,
-            icon = Icons.Default.BatteryChargingFull,
+            icon = Icons.Outlined.BatteryChargingFull,
             action = ToolAction.BATTERY,
             isAccent = true
         ),
@@ -58,7 +58,7 @@ object ToolRegistry {
             category = ToolCategory.QR_LINKS,
             titleRes = R.string.home_scan_qr,
             subtitleRes = R.string.tool_scan_sub,
-            icon = Icons.Default.QrCodeScanner,
+            icon = Icons.Outlined.QrCodeScanner,
             action = ToolAction.QR_SCAN,
             isAccent = true
         ),
@@ -67,7 +67,7 @@ object ToolRegistry {
             category = ToolCategory.QR_LINKS,
             titleRes = R.string.nav_qr,
             subtitleRes = R.string.dashboard_qr_sub,
-            icon = Icons.Default.QrCode2,
+            icon = Icons.Outlined.QrCode2,
             action = ToolAction.QR_HUB
         ),
         ToolDefinition(
@@ -75,7 +75,7 @@ object ToolRegistry {
             category = ToolCategory.REMINDERS,
             titleRes = R.string.nav_reminders,
             subtitleRes = R.string.tool_reminders_sub,
-            icon = Icons.Default.Notifications,
+            icon = Icons.Outlined.Notifications,
             action = ToolAction.REMINDERS,
             isAccent = true
         ),
@@ -84,7 +84,7 @@ object ToolRegistry {
             category = ToolCategory.PERSONAL,
             titleRes = R.string.dashboard_emergency_short,
             subtitleRes = R.string.tool_emergency_sub,
-            icon = Icons.Default.MedicalInformation,
+            icon = Icons.Outlined.MedicalInformation,
             action = ToolAction.EMERGENCY_CARD
         ),
         ToolDefinition(
@@ -92,7 +92,7 @@ object ToolRegistry {
             category = ToolCategory.PERSONAL,
             titleRes = R.string.nav_info,
             subtitleRes = R.string.dashboard_info_sub,
-            icon = Icons.Default.Person,
+            icon = Icons.Outlined.Person,
             action = ToolAction.INFO
         )
     )

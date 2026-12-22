@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.WaterDrop
@@ -196,7 +199,7 @@ fun HomeScreen(
                 val glanceMetrics = listOf(
                     GlanceMetric(
                         id = "battery",
-                        icon = Icons.Default.BatteryChargingFull,
+                        icon = Icons.Outlined.BatteryChargingFull,
                         value = "${live.level}%",
                         label = stringResource(R.string.glance_battery),
                         isAlert = live.level <= 15 && live.status != BatteryManager.BATTERY_STATUS_CHARGING,
@@ -204,7 +207,7 @@ fun HomeScreen(
                     ),
                     GlanceMetric(
                         id = "water",
-                        icon = Icons.Default.WaterDrop,
+                        icon = Icons.Outlined.WaterDrop,
                         value = "$waterPct%",
                         label = stringResource(R.string.glance_water),
                         isAlert = false,
@@ -212,7 +215,7 @@ fun HomeScreen(
                     ),
                     GlanceMetric(
                         id = "bills",
-                        icon = Icons.Default.ReceiptLong,
+                        icon = Icons.Outlined.ReceiptLong,
                         value = "$due7Count",
                         label = stringResource(R.string.glance_bills),
                         isAlert = overdueCount > 0,
@@ -350,12 +353,12 @@ private fun ToolListGroup(
         Column(modifier = Modifier.fillMaxWidth()) {
             tools.forEachIndexed { index, tool ->
                 val badgeBg = if (tool.isAccent) {
-                    MaterialTheme.colorScheme.primaryContainer
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerHighest
                 }
                 val badgeTint = if (tool.isAccent) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 }
@@ -439,7 +442,7 @@ private fun GlanceMetricPill(
     val bg = if (isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
     val valueColor = if (isAlert) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
     val iconTint = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    val iconBg = if (isAlert) MaterialTheme.colorScheme.error.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+    val iconBg = if (isAlert) MaterialTheme.colorScheme.error.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).copy(alpha = 0.65f)
 
     Surface(
         modifier = modifier
