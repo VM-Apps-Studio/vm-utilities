@@ -513,4 +513,18 @@
     <string name="glance_battery">Battery</string>
     <string name="glance_water">Water</string>
     <string name="glance_bills">Bills due</string>
+
+    <!-- v1.8.4 Honest Fast Charge Shortcuts & Heat Tips -->
+    <string name="battery_fast_charge_title">Fast Charge Shortcuts</string>
+    <string name="battery_fast_charge_desc">Open real phone settings to reduce background drain</string>
+    <string name="battery_sc_saver">Battery Saver</string>
+    <string name="battery_sc_saver_desc">Stops background sync while charging</string>
+    <string name="battery_sc_display">Display &amp; Brightness</string>
+    <string name="battery_sc_display_desc">Lower screen brightness or timeout</string>
+    <string name="battery_sc_bluetooth">Bluetooth</string>
+    <string name="battery_sc_bluetooth_desc">Turn off if not in use</string>
+    <string name="battery_sc_location">Location (GPS)</string>
+    <string name="battery_sc_location_desc">Turn off unused GPS scanning</string>
+    <string name="battery_tip_warm">Phone is warm — keeping the screen off helps it charge faster.</string>
+    <string name="battery_tip_hot">Phone is hot — remove the case and rest it to protect charging speed.</string>
 </resources>

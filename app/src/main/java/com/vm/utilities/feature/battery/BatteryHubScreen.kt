@@ -1,6 +1,14 @@
 package com.vm.utilities.feature.battery
 
 import android.os.BatteryManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.material.icons.filled.BatterySaver
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BrightnessLow
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -95,6 +103,7 @@ fun BatteryHubScreen(
     onOpenChargerCheck: () -> Unit,
     onOpenReliability: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val live by viewModel.liveSnapshot.collectAsState()
     val monitorOn by viewModel.monitorEnabled.collectAsState()
     val voiceAlertOn by viewModel.voiceAlertEnabled.collectAsState()
@@ -399,6 +408,34 @@ fun BatteryHubScreen(
                 )
             }
 
+            // Live Heat-Aware Charging Tip (only when plugged in & warm/hot)
+            if (isActivelyCharging && tempLevel > 0) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Thermostat,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = if (tempLevel >= 2) stringResource(R.string.battery_tip_hot) else stringResource(R.string.battery_tip_warm),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
             // 3. 24-Hour Live Area Chart (Real Data)
             BatteryTrendCard(points = history24h)
 
@@ -502,6 +539,38 @@ fun BatteryHubScreen(
                         TonalSwitch(checked = voiceAlertOn, onCheckedChange = viewModel::setVoiceAlertEnabled)
                     }
                 }
+            }
+
+            SectionHeader(title = stringResource(R.string.battery_fast_charge_title))
+            GroupedCard {
+                GroupedRow(
+                    icon = Icons.Default.BatterySaver,
+                    title = stringResource(R.string.battery_sc_saver),
+                    subtitle = stringResource(R.string.battery_sc_saver_desc),
+                    isAccent = true,
+                    showDividerAfter = true,
+                    onClick = { openSafeSettings(context, Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY) }
+                )
+                GroupedRow(
+                    icon = Icons.Default.BrightnessLow,
+                    title = stringResource(R.string.battery_sc_display),
+                    subtitle = stringResource(R.string.battery_sc_display_desc),
+                    showDividerAfter = true,
+                    onClick = { openSafeSettings(context, Settings.ACTION_DISPLAY_SETTINGS) }
+                )
+                GroupedRow(
+                    icon = Icons.Default.Bluetooth,
+                    title = stringResource(R.string.battery_sc_bluetooth),
+                    subtitle = stringResource(R.string.battery_sc_bluetooth_desc),
+                    showDividerAfter = true,
+                    onClick = { openSafeSettings(context, Settings.ACTION_BLUETOOTH_SETTINGS) }
+                )
+                GroupedRow(
+                    icon = Icons.Default.LocationOn,
+                    title = stringResource(R.string.battery_sc_location),
+                    subtitle = stringResource(R.string.battery_sc_location_desc),
+                    onClick = { openSafeSettings(context, Settings.ACTION_LOCATION_SOURCE_SETTINGS) }
+                )
             }
 
             SectionHeader(title = stringResource(R.string.cat_power_device))
@@ -767,5 +836,17 @@ private fun HubCard(icon: ImageVector, title: String, subtitle: String, onClick:
             }
             Icon(Icons.Default.ChevronRight, contentDescription = null)
         }
+    }
+}
+
+private fun openSafeSettings(context: Context, primaryAction: String, fallbackAction: String? = null) {
+    val actions = listOfNotNull(primaryAction, fallbackAction, Settings.ACTION_SETTINGS)
+    for (act in actions) {
+        val launched = runCatching {
+            val intent = Intent(act).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
+        if (launched) return
     }
 }

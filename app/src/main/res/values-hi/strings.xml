@@ -513,4 +513,18 @@
     <string name="glance_battery">बैटरी</string>
     <string name="glance_water">पानी</string>
     <string name="glance_bills">बाकी बिल</string>
+
+    <!-- v1.8.4 Honest Fast Charge Shortcuts & Heat Tips -->
+    <string name="battery_fast_charge_title">फ़ास्ट चार्ज शॉर्टकट</string>
+    <string name="battery_fast_charge_desc">बैकग्राउंड खपत घटाने के लिए फ़ोन की असली सेटिंग खोलें</string>
+    <string name="battery_sc_saver">बैटरी सेवर</string>
+    <string name="battery_sc_saver_desc">चार्जिंग के वक्त बैकग्राउंड सिंक रोकता है</string>
+    <string name="battery_sc_display">डिस्प्ले और ब्राइटनेस</string>
+    <string name="battery_sc_display_desc">स्क्रीन की चमक या टाइमआउट कम करें</string>
+    <string name="battery_sc_bluetooth">ब्लूटूथ</string>
+    <string name="battery_sc_bluetooth_desc">उपयोग न होने पर बंद करें</string>
+    <string name="battery_sc_location">लोकेशन (GPS)</string>
+    <string name="battery_sc_location_desc">गैर-ज़रूरी GPS स्कैनिंग बंद करें</string>
+    <string name="battery_tip_warm">फ़ोन हल्का गर्म है — स्क्रीन बंद रखने से चार्जिंग तेज़ होगी।</string>
+    <string name="battery_tip_hot">फ़ोन ज़्यादा गर्म है — सुरक्षित और तेज़ चार्जिंग के लिए कवर हटा दें और फ़ोन को आराम दें।</string>
 </resources>
