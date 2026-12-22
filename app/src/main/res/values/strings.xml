@@ -539,4 +539,6 @@
     <string name="battery_pick_system_tone">System tone</string>
     <string name="battery_pick_custom_song">Custom song</string>
     <string name="battery_check_setup_ok_off">Setup OK · Alarms off</string>
+    <string name="battery_charging_only_title">Charging-only auto mode</string>
+    <string name="battery_charging_only_desc">Auto-start on plug-in and stop on unplug (saves battery)</string>
 </resources>

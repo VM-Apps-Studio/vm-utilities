@@ -26,6 +26,7 @@ data class UserPrefs(
     val lockEmergencyCard: Boolean = false,
     val flagSecureBankQr: Boolean = true,
     val batteryMonitorEnabled: Boolean = false,
+    val chargingOnlyAutoMode: Boolean = false,
     val voiceAlertEnabled: Boolean = false,
     val defaultAlarmSoundUri: String? = null,
     val defaultAlarmSoundName: String = "",
@@ -56,6 +57,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LOCK_EMERGENCY = booleanPreferencesKey("lock_emergency")
         val FLAG_SECURE_BANK = booleanPreferencesKey("flag_secure_bank")
         val BATTERY_MONITOR = booleanPreferencesKey("battery_monitor")
+        val CHARGING_ONLY_AUTO = booleanPreferencesKey("charging_only_auto_mode")
         val VOICE_ALERT = booleanPreferencesKey("voice_alert")
         val DEFAULT_ALARM_SOUND_URI = stringPreferencesKey("default_alarm_sound_uri")
         val DEFAULT_ALARM_SOUND_NAME = stringPreferencesKey("default_alarm_sound_name")
@@ -86,6 +88,7 @@ class UserPreferencesRepository(private val context: Context) {
             lockEmergencyCard = p[Keys.LOCK_EMERGENCY] ?: false,
             flagSecureBankQr = p[Keys.FLAG_SECURE_BANK] ?: true,
             batteryMonitorEnabled = p[Keys.BATTERY_MONITOR] ?: false,
+            chargingOnlyAutoMode = p[Keys.CHARGING_ONLY_AUTO] ?: false,
             voiceAlertEnabled = p[Keys.VOICE_ALERT] ?: false,
             defaultAlarmSoundUri = p[Keys.DEFAULT_ALARM_SOUND_URI],
             defaultAlarmSoundName = p[Keys.DEFAULT_ALARM_SOUND_NAME] ?: "",
@@ -117,6 +120,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setLockEmergencyCard(v: Boolean) { context.vmDataStore.edit { it[Keys.LOCK_EMERGENCY] = v } }
     suspend fun setFlagSecureBankQr(v: Boolean) { context.vmDataStore.edit { it[Keys.FLAG_SECURE_BANK] = v } }
     suspend fun setBatteryMonitorEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.BATTERY_MONITOR] = v } }
+    suspend fun setChargingOnlyAutoMode(v: Boolean) { context.vmDataStore.edit { it[Keys.CHARGING_ONLY_AUTO] = v } }
     suspend fun setVoiceAlertEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.VOICE_ALERT] = v } }
     suspend fun setDefaultAlarmSound(uri: String?, name: String) {
         context.vmDataStore.edit {

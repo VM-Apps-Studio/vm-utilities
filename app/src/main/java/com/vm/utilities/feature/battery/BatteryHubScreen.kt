@@ -120,6 +120,7 @@ fun BatteryHubScreen(
     val context = LocalContext.current
     val live by viewModel.liveSnapshot.collectAsState()
     val monitorOn by viewModel.monitorEnabled.collectAsState()
+    val chargingOnlyMode by viewModel.chargingOnlyAutoMode.collectAsState()
     val voiceAlertOn by viewModel.voiceAlertEnabled.collectAsState()
     val appLang by viewModel.appLanguage.collectAsState()
     val savedToneUri by viewModel.defaultAlarmSoundUri.collectAsState()
@@ -221,7 +222,8 @@ fun BatteryHubScreen(
         else -> stringResource(R.string.battery_check_speed_normal)
     }
     val readiness = rememberSystemReadiness()
-    val setupOk = readiness.allAlarmChecksOk
+    val basePermsOk = readiness.notificationGranted && readiness.exactAlarmGranted && readiness.fullScreenGranted && readiness.batteryOptIgnored
+    val setupOk = if (chargingOnlyMode) basePermsOk else readiness.allAlarmChecksOk
     val alarmsReady = setupOk && anyAlarmEnabled
     val alarmBadgeText = when {
         !setupOk -> stringResource(R.string.battery_check_alarms_setup)
@@ -562,6 +564,28 @@ fun BatteryHubScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         TonalSwitch(checked = monitorOn, onCheckedChange = viewModel::setMonitorEnabled)
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.battery_charging_only_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.battery_charging_only_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TonalSwitch(checked = chargingOnlyMode, onCheckedChange = viewModel::setChargingOnlyAutoMode)
                     }
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),

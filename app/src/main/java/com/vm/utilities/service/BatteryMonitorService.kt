@@ -217,6 +217,11 @@ class BatteryMonitorService : Service() {
             if (activeRingingStopOnUnplug && AlarmRingingController.isRinging) {
                 stopActiveAlarm(-1L, BatteryMonitorState.live.value.level, BatteryMonitorState.live.value.tempC10, "UNPLUGGED", activeRingingNotifId)
             }
+            val prefs = runCatching { prefsRepo.current() }.getOrNull()
+            if (prefs?.chargingOnlyAutoMode == true && !AlarmRingingController.isRinging) {
+                ChargingTriggerJobService.schedule(this@BatteryMonitorService)
+                stopSelf()
+            }
         }
     }
 

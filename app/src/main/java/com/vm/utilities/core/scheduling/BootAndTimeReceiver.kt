@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import com.vm.utilities.core.prefs.UserPreferencesRepository
 import com.vm.utilities.service.BatteryMonitorService
+import com.vm.utilities.service.ChargingTriggerJobService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,11 +26,11 @@ class BootAndTimeReceiver : BroadcastReceiver() {
             try {
                 val prefs = UserPreferencesRepository(context).current()
                 if (prefs.batteryMonitorEnabled) {
-                    val serviceIntent = Intent(context, BatteryMonitorService::class.java)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        context.startForegroundService(serviceIntent)
+                    if (prefs.chargingOnlyAutoMode) {
+                        ChargingTriggerJobService.schedule(context)
                     } else {
-                        context.startService(serviceIntent)
+                        ChargingTriggerJobService.cancel(context)
+                        BatteryMonitorService.start(context)
                     }
                 }
             } finally {

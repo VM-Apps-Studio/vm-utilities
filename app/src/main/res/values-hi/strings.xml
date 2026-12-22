@@ -539,4 +539,6 @@
     <string name="battery_pick_system_tone">सिस्टम टोन</string>
     <string name="battery_pick_custom_song">कस्टम गाना</string>
     <string name="battery_check_setup_ok_off">सेटअप ठीक · अलार्म बंद</string>
+    <string name="battery_charging_only_title">चार्जिंग-ओनली ऑटो मोड</string>
+    <string name="battery_charging_only_desc">चार्जर लगते ही अपने आप चालू और हटते ही बंद (बैटरी बचाता है)</string>
 </resources>

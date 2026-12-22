@@ -89,6 +89,12 @@
                 android:value="Monitors battery level, charging state, and temperature for user-configured charging alarms and charging history." />
         </service>
 
+
+        <service
+            android:name=".service.ChargingTriggerJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver
             android:name=".core.scheduling.BootAndTimeReceiver"
             android:enabled="true"

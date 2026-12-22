@@ -105,6 +105,7 @@ import com.vm.utilities.feature.settings.ReliabilityChecklistScreen
 import com.vm.utilities.feature.settings.SettingsScreen
 import com.vm.utilities.feature.settings.SettingsViewModel
 import com.vm.utilities.service.BatteryMonitorService
+import com.vm.utilities.service.ChargingTriggerJobService
 import com.vm.utilities.service.BatteryMonitorState
 import kotlinx.coroutines.launch
 
@@ -179,7 +180,7 @@ private fun VmRootScaffold(
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     AppUpdateChecker.resumePendingInstallIfAllowed(context)
-                    if (prefs.batteryMonitorEnabled && !BatteryMonitorState.isRunning) {
+                    if (prefs.batteryMonitorEnabled && !prefs.chargingOnlyAutoMode && !BatteryMonitorState.isRunning) {
                         BatteryMonitorService.start(context)
                     }
                 }
@@ -224,9 +225,14 @@ private fun VmRootScaffold(
         }
     }
 
-    LaunchedEffect(prefs.batteryMonitorEnabled) {
-        if (prefs.batteryMonitorEnabled && !BatteryMonitorState.isRunning) {
-            BatteryMonitorService.start(context)
+    LaunchedEffect(prefs.batteryMonitorEnabled, prefs.chargingOnlyAutoMode) {
+        if (prefs.batteryMonitorEnabled) {
+            if (prefs.chargingOnlyAutoMode) {
+                ChargingTriggerJobService.schedule(context)
+            } else if (!BatteryMonitorState.isRunning) {
+                ChargingTriggerJobService.cancel(context)
+                BatteryMonitorService.start(context)
+            }
         }
     }
 

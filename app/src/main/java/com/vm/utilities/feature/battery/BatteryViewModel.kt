@@ -20,6 +20,7 @@ import com.vm.utilities.data.repository.BatteryRepository
 import com.vm.utilities.domain.AlarmKind
 import com.vm.utilities.domain.BatteryRules
 import com.vm.utilities.service.BatteryMonitorService
+import com.vm.utilities.service.ChargingTriggerJobService
 import com.vm.utilities.service.BatteryMonitorState
 import com.vm.utilities.service.LiveBatteryState
 import kotlinx.coroutines.delay
@@ -51,6 +52,9 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
     private val _monitorEnabled = MutableStateFlow(false)
     val monitorEnabled: StateFlow<Boolean> = _monitorEnabled.asStateFlow()
 
+    private val _chargingOnlyAutoMode = MutableStateFlow(false)
+    val chargingOnlyAutoMode: StateFlow<Boolean> = _chargingOnlyAutoMode.asStateFlow()
+
     private val _voiceAlertEnabled = MutableStateFlow(false)
     val voiceAlertEnabled: StateFlow<Boolean> = _voiceAlertEnabled.asStateFlow()
 
@@ -74,6 +78,7 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             prefsRepo.prefsFlow.collect {
                 _monitorEnabled.value = it.batteryMonitorEnabled
+                _chargingOnlyAutoMode.value = it.chargingOnlyAutoMode
                 _voiceAlertEnabled.value = it.voiceAlertEnabled
                 _appLanguage.value = it.language
                 _defaultAlarmSoundUri.value = it.defaultAlarmSoundUri
@@ -134,9 +139,44 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMonitorEnabled(enabled: Boolean) {
         viewModelScope.launch {
+            val ctx = getApplication<Application>()
             prefsRepo.setBatteryMonitorEnabled(enabled)
-            if (enabled) BatteryMonitorService.start(getApplication())
-            else BatteryMonitorService.stop(getApplication())
+            if (!enabled) {
+                ChargingTriggerJobService.cancel(ctx)
+                BatteryMonitorService.stop(ctx)
+            } else if (_chargingOnlyAutoMode.value) {
+                ChargingTriggerJobService.schedule(ctx)
+                if (_liveSnapshot.value.plugged != 0 || _liveSnapshot.value.isCharging) {
+                    BatteryMonitorService.start(ctx)
+                } else {
+                    BatteryMonitorService.stop(ctx)
+                }
+            } else {
+                ChargingTriggerJobService.cancel(ctx)
+                BatteryMonitorService.start(ctx)
+            }
+        }
+    }
+
+    fun setChargingOnlyAutoMode(enabled: Boolean) {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            prefsRepo.setChargingOnlyAutoMode(enabled)
+            if (!_monitorEnabled.value) {
+                ChargingTriggerJobService.cancel(ctx)
+                return@launch
+            }
+            if (enabled) {
+                ChargingTriggerJobService.schedule(ctx)
+                if (_liveSnapshot.value.plugged != 0 || _liveSnapshot.value.isCharging) {
+                    BatteryMonitorService.start(ctx)
+                } else {
+                    BatteryMonitorService.stop(ctx)
+                }
+            } else {
+                ChargingTriggerJobService.cancel(ctx)
+                BatteryMonitorService.start(ctx)
+            }
         }
     }
 
