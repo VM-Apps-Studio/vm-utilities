@@ -6,54 +6,56 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,16 +64,14 @@ import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.prefs.UserPrefs
 import com.vm.utilities.core.ui.EmptyStateCard
-import com.vm.utilities.core.ui.InfoRow
-import androidx.compose.material.icons.outlined.Settings
-import com.vm.utilities.core.ui.GroupedRow
 import com.vm.utilities.core.ui.GroupedCard
+import com.vm.utilities.core.ui.GroupedRow
 import com.vm.utilities.core.ui.SectionHeader
 import com.vm.utilities.core.ui.SoftInputField
+import com.vm.utilities.core.ui.TwoLineMenuIcon
 import com.vm.utilities.feature.battery.BatteryViewModel
 import com.vm.utilities.feature.reminders.RemindersViewModel
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,31 +88,24 @@ fun HomeScreen(
     onOpenInfo: () -> Unit,
     onOpenEmergencyCard: () -> Unit,
     onOpenExpenses: () -> Unit = {},
-    onOpenPranayama: () -> Unit = {}
+    onOpenPranayama: () -> Unit = {},
+    onOpenCategory: (ToolCategory) -> Unit = {},
+    onOpenBackup: () -> Unit = {},
+    onOpenAbout: () -> Unit = {}
 ) {
     val live by batteryVm.liveSnapshot.collectAsState()
-    val todayDoses by remindersVm.todayDoses.collectAsState()
-    val meds by remindersVm.medicines.collectAsState()
     val waterLogs by remindersVm.waterLogs.collectAsState()
     val occurrences by remindersVm.billOccurrences.collectAsState()
 
-    var searchQuery by remember { mutableStateOf("") }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val today = FormatUtils.todayIso()
-    val weekAhead = LocalDate.now().plusDays(7).format(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH))
-    val nextDose = todayDoses.firstOrNull { it.status == "PENDING" }
-    val nextMedName = nextDose?.let { d -> meds.firstOrNull { it.id == d.medicineId }?.name }
     val waterTodayMl = waterLogs.filter { it.date == today }.sumOf { it.ml }
     val waterPct = if (prefs.waterGoalMl > 0) (waterTodayMl * 100) / prefs.waterGoalMl else 0
     val unpaid = occurrences.filter { it.status != "PAID" }
     val overdueCount = unpaid.count { it.dueDate < today }
-    val due7Count = unpaid.count { it.dueDate in today..weekAhead }
-
-    val statusLabel = when (live.status) {
-        BatteryManager.BATTERY_STATUS_CHARGING -> stringResource(R.string.battery_status_charging)
-        BatteryManager.BATTERY_STATUS_FULL -> stringResource(R.string.battery_status_full)
-        else -> stringResource(R.string.battery_status_discharging)
-    }
 
     fun dispatchTool(action: ToolAction) {
         when (action) {
@@ -120,191 +113,286 @@ fun HomeScreen(
             ToolAction.QR_HUB -> onOpenQrHub()
             ToolAction.QR_SCAN -> onOpenScanner()
             ToolAction.REMINDERS -> onOpenReminders()
-            ToolAction.INFO -> onOpenInfo()
-            ToolAction.EMERGENCY_CARD -> onOpenEmergencyCard()
             ToolAction.EXPENSES -> onOpenExpenses()
             ToolAction.PRANAYAMA -> onOpenPranayama()
+            ToolAction.INFO -> onOpenInfo()
+            ToolAction.EMERGENCY_CARD -> onOpenEmergencyCard()
         }
     }
 
+    val pinnedTools = remember(prefs.pinnedToolIdsCsv) {
+        prefs.pinnedToolIdsCsv
+            .split(",")
+            .mapNotNull { ToolRegistry.byId(it.trim()) }
+            .distinctBy { it.id }
+            .take(6)
+    }
+
+    val context = LocalContext.current
+    val q = searchQuery.trim().lowercase(Locale.getDefault())
     val allTools = ToolRegistry.all
-    val resolvedTitles = allTools.associate { it.id to stringResource(it.titleRes) }
-    val resolvedSubtitles = allTools.associate { it.id to stringResource(it.subtitleRes) }
-
-    val query = searchQuery.trim()
-    val filteredTools = if (query.isEmpty()) {
-        allTools
-    } else {
-        allTools.filter { tool ->
-            (resolvedTitles[tool.id]?.contains(query, ignoreCase = true) == true) ||
-                (resolvedSubtitles[tool.id]?.contains(query, ignoreCase = true) == true)
+    val filteredTools = remember(q, allTools) {
+        if (q.isEmpty()) emptyList() else {
+            allTools.filter { tool ->
+                context.getString(tool.titleRes).lowercase(Locale.getDefault()).contains(q) ||
+                    context.getString(tool.subtitleRes).lowercase(Locale.getDefault()).contains(q) ||
+                    context.getString(tool.category.titleRes).lowercase(Locale.getDefault()).contains(q)
+            }
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        VmBrandMark(modifier = Modifier.size(36.dp))
-                        Column {
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(modifier = Modifier.width(292.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                    Text(
+                        text = stringResource(R.string.home_tagline),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.nav_home)) },
+                    selected = true,
+                    icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                    onClick = { scope.launch { drawerState.close() } },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+
+                Text(
+                    text = stringResource(R.string.home_categories),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 28.dp, top = 12.dp, bottom = 4.dp)
+                )
+
+                ToolCategory.entries.forEach { cat ->
+                    val count = ToolRegistry.toolsIn(cat).size
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(cat.titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        badge = {
                             Text(
-                                stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                            Text(
-                                stringResource(R.string.dashboard_subtitle),
+                                text = "$count",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.nav_settings))
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Compact tool search bar
-            SoftInputField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = { Text(stringResource(R.string.home_search_tools)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = if (searchQuery.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
-                        }
-                    }
-                } else null,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            // Data-driven "Today at a Glance" Strip:
-            // <= 3 metrics: calm equal-width row.
-            // > 3 metrics: automatically switches to smooth snap HorizontalPager + page dots.
-            if (query.isEmpty()) {
-                val glanceMetrics = listOf(
-                    GlanceMetric(
-                        id = "battery",
-                        icon = Icons.Outlined.BatteryChargingFull,
-                        value = "${live.level}%",
-                        label = stringResource(R.string.glance_battery),
-                        isAlert = live.level <= 15 && live.status != BatteryManager.BATTERY_STATUS_CHARGING,
-                        onClick = onOpenBattery
-                    ),
-                    GlanceMetric(
-                        id = "water",
-                        icon = Icons.Outlined.WaterDrop,
-                        value = "$waterPct%",
-                        label = stringResource(R.string.glance_water),
-                        isAlert = false,
-                        onClick = onOpenReminders
-                    ),
-                    GlanceMetric(
-                        id = "bills",
-                        icon = Icons.Outlined.ReceiptLong,
-                        value = "$due7Count",
-                        label = stringResource(R.string.glance_bills),
-                        isAlert = overdueCount > 0,
-                        onClick = onOpenReminders
+                        },
+                        selected = false,
+                        icon = { Icon(cat.icon, contentDescription = null) },
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onOpenCategory(cat)
+                        },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                     )
-                )
-                GlanceMetricsStrip(metrics = glanceMetrics)
-            }
-
-            // Universal Modern Minimal Tool List (shared SectionHeader / GroupedCard / GroupedRow)
-            if (filteredTools.isEmpty()) {
-                EmptyStateCard(message = stringResource(R.string.home_no_tools_found))
-            } else if (query.isNotEmpty()) {
-                GroupedCard {
-                    filteredTools.forEachIndexed { index, tool ->
-                        val sub = when (tool.id) {
-                            "reminders_hub" -> stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count)
-                            else -> stringResource(tool.subtitleRes)
-                        }
-                        GroupedRow(
-                            icon = tool.icon,
-                            title = stringResource(tool.titleRes),
-                            subtitle = sub,
-                            isAccent = tool.isAccent,
-                            showDividerAfter = index < filteredTools.lastIndex,
-                            onClick = { dispatchTool(tool.action) }
-                        )
-                    }
                 }
-            } else {
-                ToolCategory.entries.forEach { category ->
-                    val catTools = filteredTools.filter { it.category == category }
-                    if (catTools.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SectionHeader(title = stringResource(category.titleRes))
+
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.settings_title)) },
+                    selected = false,
+                    icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onOpenSettings()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.settings_backup)) },
+                    selected = false,
+                    icon = { Icon(Icons.Outlined.Backup, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onOpenBackup()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.settings_about)) },
+                    selected = false,
+                    icon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onOpenAbout()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+            }
+        }
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            TwoLineMenuIcon(color = MaterialTheme.colorScheme.onBackground)
+                        }
+                    },
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = stringResource(R.string.settings_title)
+                            )
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Global Search
+                item {
+                    SoftInputField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = { Text(stringResource(R.string.dashboard_search_hint)) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.cancel))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                if (q.isNotEmpty()) {
+                    if (filteredTools.isEmpty()) {
+                        item { EmptyStateCard(message = stringResource(R.string.home_no_search_match)) }
+                    } else {
+                        item {
                             GroupedCard {
-                                catTools.forEachIndexed { index, tool ->
-                                    val sub = when (tool.id) {
-                                        "reminders_hub" -> stringResource(R.string.dashboard_reminders_sub, waterPct, due7Count)
-                                        else -> stringResource(tool.subtitleRes)
-                                    }
+                                filteredTools.forEachIndexed { idx, tool ->
                                     GroupedRow(
                                         icon = tool.icon,
                                         title = stringResource(tool.titleRes),
-                                        subtitle = sub,
+                                        subtitle = stringResource(tool.subtitleRes),
                                         isAccent = tool.isAccent,
-                                        showDividerAfter = index < catTools.lastIndex,
+                                        showDividerAfter = idx < filteredTools.lastIndex,
                                         onClick = { dispatchTool(tool.action) }
                                     )
                                 }
                             }
                         }
                     }
-                }
-            }
-
-            // Today's Snapshot Card
-            if (query.isEmpty()) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(onClick = onOpenReminders),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.home_today), style = MaterialTheme.typography.titleMedium)
-                        InfoRow(
-                            stringResource(R.string.home_next_medicine),
-                            if (nextDose != null && nextMedName != null) "$nextMedName · ${FormatUtils.formatMinuteOfDay(nextDose.minuteOfDay, prefs.use24Hour)}"
-                            else stringResource(R.string.home_no_medicine_today)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            InfoRow(stringResource(R.string.home_water_progress), "$waterTodayMl / ${prefs.waterGoalMl} ml ($waterPct%)")
-                            LinearProgressIndicator(
-                                progress = { (waterPct / 100f).coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
+                } else {
+                    // Today's Glance (3 compact metric cards)
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CompactGlanceCard(
+                                icon = Icons.Outlined.BatteryChargingFull,
+                                value = "${live.level}%",
+                                label = stringResource(R.string.glance_battery),
+                                isAlert = live.level <= 15 && live.status != BatteryManager.BATTERY_STATUS_CHARGING,
+                                onClick = onOpenBattery,
+                                modifier = Modifier.weight(1f)
+                            )
+                            CompactGlanceCard(
+                                icon = Icons.Outlined.WaterDrop,
+                                value = "$waterPct%",
+                                label = stringResource(R.string.glance_water),
+                                isAlert = false,
+                                onClick = onOpenReminders,
+                                modifier = Modifier.weight(1f)
+                            )
+                            CompactGlanceCard(
+                                icon = Icons.Outlined.ReceiptLong,
+                                value = "${unpaid.size}",
+                                label = stringResource(R.string.glance_bills),
+                                isAlert = overdueCount > 0,
+                                onClick = onOpenReminders,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        InfoRow(stringResource(R.string.home_bills_due), "$due7Count · ${stringResource(R.string.home_bills_overdue, overdueCount)}")
+                    }
+
+                    // Quick Access (Pinned tools — 2-column compact grid)
+                    if (pinnedTools.isNotEmpty()) {
+                        item { SectionHeader(title = stringResource(R.string.home_quick_access)) }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pinnedTools.chunked(2).forEach { pair ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        pair.forEach { tool ->
+                                            CompactTileCard(
+                                                icon = tool.icon,
+                                                title = stringResource(tool.titleRes),
+                                                isAccent = true,
+                                                onClick = { dispatchTool(tool.action) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Categories (2-column compact grid — scales cleanly to 100+ tools!)
+                    item { SectionHeader(title = stringResource(R.string.home_categories)) }
+                    item {
+                        val toolsWord = stringResource(R.string.home_tools_count)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ToolCategory.entries.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { cat ->
+                                        val count = ToolRegistry.toolsIn(cat).size
+                                        CompactCategoryCard(
+                                            icon = cat.icon,
+                                            title = stringResource(cat.titleRes),
+                                            countText = "$count $toolsWord",
+                                            onClick = { onOpenCategory(cat) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -313,74 +401,43 @@ fun HomeScreen(
 }
 
 @Composable
-private fun VmBrandMark(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF083226), Color(0xFF156343))
-                )
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_stat_vm_utilities),
-            contentDescription = null,
-            tint = Color(0xFFC9F2DB),
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-/**
- * Universal one-line full-width grouped tool list.
- * Every tool — current or future — gets generous horizontal room with no text clipping.
- */
-@Composable
-private fun GlanceMetricPill(
-    modifier: Modifier = Modifier,
+private fun CompactGlanceCard(
     icon: ImageVector,
     value: String,
     label: String,
     isAlert: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val bg = if (isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
-    val valueColor = if (isAlert) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
-    val iconTint = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    val iconBg = if (isAlert) MaterialTheme.colorScheme.error.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).copy(alpha = 0.65f)
-
+    val accent = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        color = bg
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(iconBg),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
             }
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = valueColor,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
                 maxLines = 1
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isAlert) MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -388,86 +445,87 @@ private fun GlanceMetricPill(
     }
 }
 
-private data class GlanceMetric(
-    val id: String,
-    val icon: ImageVector,
-    val value: String,
-    val label: String,
-    val isAlert: Boolean = false,
-    val onClick: () -> Unit
-)
-
 @Composable
-private fun GlanceMetricsStrip(metrics: List<GlanceMetric>) {
-    if (metrics.isEmpty()) return
-    if (metrics.size <= 3) {
+private fun CompactTileCard(
+    icon: ImageVector,
+    title: String,
+    isAccent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = if (isAccent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            metrics.forEach { m ->
-                GlanceMetricPill(
-                    modifier = Modifier.weight(1f),
-                    icon = m.icon,
-                    value = m.value,
-                    label = m.label,
-                    isAlert = m.isAlert,
-                    onClick = m.onClick
-                )
-            }
-        }
-        return
-    }
-
-    val pages = metrics.chunked(3)
-    val pagerState = rememberPagerState(pageCount = { pages.size })
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            pageSpacing = 10.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) { pageIndex ->
-            val pageItems = pages[pageIndex]
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
             ) {
-                pageItems.forEach { m ->
-                    GlanceMetricPill(
-                        modifier = Modifier.weight(1f),
-                        icon = m.icon,
-                        value = m.value,
-                        label = m.label,
-                        isAlert = m.isAlert,
-                        onClick = m.onClick
-                    )
-                }
-                repeat(3 - pageItems.size) {
-                    Box(modifier = Modifier.weight(1f))
-                }
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
             }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+    }
+}
+
+@Composable
+private fun CompactCategoryCard(
+    icon: ImageVector,
+    title: String,
+    countText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            repeat(pages.size) { idx ->
-                val selected = pagerState.currentPage == idx
-                Box(
-                    modifier = Modifier
-                        .height(6.dp)
-                        .width(if (selected) 16.dp else 6.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                        )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
             }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = countText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
         }
     }
 }

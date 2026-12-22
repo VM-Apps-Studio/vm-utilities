@@ -81,7 +81,10 @@ import com.vm.utilities.feature.battery.BatteryViewModel
 import com.vm.utilities.feature.battery.ChargerCheckScreen
 import com.vm.utilities.feature.battery.ChargingHistoryScreen
 import com.vm.utilities.feature.battery.SessionDetailScreen
+import com.vm.utilities.feature.home.CategoryScreen
 import com.vm.utilities.feature.home.HomeScreen
+import com.vm.utilities.feature.home.ToolAction
+import com.vm.utilities.feature.home.ToolCategory
 import com.vm.utilities.feature.info.DeviceNetworkInfoScreen
 import com.vm.utilities.feature.info.EmergencyCardEditorScreen
 import com.vm.utilities.feature.info.EmergencyCardScreen
@@ -288,7 +291,33 @@ private fun VmRootScaffold(
                     onOpenInfo = { navController.navigate(Routes.INFO) },
                     onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
                     onOpenExpenses = { navController.navigate(Routes.EXPENSES) },
-                    onOpenPranayama = { navController.navigate(Routes.PRANAYAMA) }
+                    onOpenPranayama = { navController.navigate(Routes.PRANAYAMA) },
+                    onOpenCategory = { cat -> navController.navigate(Routes.category(cat.name)) },
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                    onOpenAbout = { navController.navigate(Routes.ABOUT) }
+                )
+            }
+            composable(Routes.CATEGORY, arguments = listOf(navArgument("categoryKey") { type = NavType.StringType })) { entry ->
+                val key = entry.arguments?.getString("categoryKey") ?: ToolCategory.POWER_DEVICE.name
+                val cat = runCatching { ToolCategory.valueOf(key) }.getOrDefault(ToolCategory.POWER_DEVICE)
+                val pinned = prefs.pinnedToolIdsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                CategoryScreen(
+                    category = cat,
+                    pinnedIds = pinned,
+                    onTogglePin = { id -> settingsVm.togglePinnedTool(id) },
+                    onSelectTool = { action ->
+                        when (action) {
+                            ToolAction.BATTERY -> navController.navigate(Routes.BATTERY)
+                            ToolAction.QR_HUB -> navController.navigate(Routes.QR)
+                            ToolAction.QR_SCAN -> navController.navigate(Routes.QR_SCAN)
+                            ToolAction.REMINDERS -> navController.navigate(Routes.REMINDERS)
+                            ToolAction.EXPENSES -> navController.navigate(Routes.EXPENSES)
+                            ToolAction.PRANAYAMA -> navController.navigate(Routes.PRANAYAMA)
+                            ToolAction.INFO -> navController.navigate(Routes.INFO)
+                            ToolAction.EMERGENCY_CARD -> openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD)
+                        }
+                    },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Routes.BATTERY) {

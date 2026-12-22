@@ -663,4 +663,16 @@
     <string name="prana_inhale_right">दाएँ से साँस लें</string>
     <string name="prana_exhale_left">बाएँ से साँस छोड़ें</string>
     <string name="prana_exhale_right">दाएँ से साँस छोड़ें</string>
+    <string name="home_quick_access">त्वरित पहुँच (पिन किए गए)</string>
+    <string name="home_categories">श्रेणियाँ</string>
+    <string name="home_tools_count">टूल्स</string>
+    <string name="home_pin_tool">होम पर पिन करें</string>
+    <string name="home_unpin_tool">होम से अनपिन करें</string>
+    <string name="home_no_search_match">कोई मेल खाने वाला टूल नहीं मिला।</string>
+    <string name="cat_desc_power">बैटरी अलार्म, इतिहास और चार्जिंग जाँच</string>
+    <string name="cat_desc_qr">स्कैन, QR निर्माण, वॉलेट और त्वरित लिंक</string>
+    <string name="cat_desc_reminders">दवाई, पानी और बिल रिमाइंडर</string>
+    <string name="cat_desc_money">ऑफ़लाइन दैनिक खर्च, आय और बजट</string>
+    <string name="cat_desc_wellness">वॉइस-गाइडेड प्राणायाम और ध्यान</string>
+    <string name="cat_desc_personal">आपातकालीन कार्ड और डिवाइस जानकारी</string>
 </resources>

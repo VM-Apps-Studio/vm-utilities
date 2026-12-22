@@ -654,3 +654,31 @@ fun GroupedRow(
         )
     }
 }
+
+@Composable
+fun TwoLineMenuIcon(
+    color: Color = MaterialTheme.colorScheme.onBackground,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.foundation.Canvas(modifier = modifier.size(22.dp)) {
+        val stroke = 2.2.dp.toPx()
+        val gap = 6.5.dp.toPx()
+        val cy = size.height / 2f
+        val startX = 2.dp.toPx()
+        val endX = size.width - 2.dp.toPx()
+        drawLine(
+            color = color,
+            start = androidx.compose.ui.geometry.Offset(startX, cy - gap / 2f),
+            end = androidx.compose.ui.geometry.Offset(endX, cy - gap / 2f),
+            strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+        drawLine(
+            color = color,
+            start = androidx.compose.ui.geometry.Offset(startX, cy + gap / 2f),
+            end = androidx.compose.ui.geometry.Offset(endX - 4.dp.toPx(), cy + gap / 2f),
+            strokeWidth = stroke,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+    }
+}

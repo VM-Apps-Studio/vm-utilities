@@ -3,23 +3,27 @@ package com.vm.utilities.feature.home
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.vm.utilities.R
 
-enum class ToolCategory(@StringRes val titleRes: Int) {
-    POWER_DEVICE(R.string.cat_power_device),
-    QR_LINKS(R.string.cat_qr_links),
-    REMINDERS(R.string.cat_reminders),
-    MONEY(R.string.cat_money),
-    WELLNESS(R.string.cat_wellness),
-    PERSONAL(R.string.cat_personal)
+enum class ToolCategory(
+    @StringRes val titleRes: Int,
+    @StringRes val descRes: Int,
+    val icon: ImageVector
+) {
+    POWER_DEVICE(R.string.cat_power_device, R.string.cat_desc_power, Icons.Outlined.BatteryChargingFull),
+    QR_LINKS(R.string.cat_qr_links, R.string.cat_desc_qr, Icons.Outlined.QrCode2),
+    REMINDERS(R.string.cat_reminders, R.string.cat_desc_reminders, Icons.Outlined.Notifications),
+    MONEY(R.string.cat_money, R.string.cat_desc_money, Icons.Outlined.AccountBalanceWallet),
+    WELLNESS(R.string.cat_wellness, R.string.cat_desc_wellness, Icons.Outlined.SelfImprovement),
+    PERSONAL(R.string.cat_personal, R.string.cat_desc_personal, Icons.Outlined.Person)
 }
 
 enum class ToolAction {
@@ -44,9 +48,9 @@ data class ToolDefinition(
 )
 
 /**
- * Single source of truth for all tools displayed on the scalable dashboard.
- * To add future utilities (e.g., Calculator, Unit Converter, Notes, Speed Test),
- * simply register a new ToolDefinition entry here.
+ * Single source of truth for all categories & tools.
+ * To add future utilities, register a ToolDefinition entry here —
+ * Home, Category screens, Global Search, and the 2-line Sidebar Drawer update automatically.
  */
 object ToolRegistry {
     val all: List<ToolDefinition> = listOf(
@@ -120,4 +124,8 @@ object ToolRegistry {
             action = ToolAction.INFO
         )
     )
+
+    fun toolsIn(category: ToolCategory): List<ToolDefinition> = all.filter { it.category == category }
+
+    fun byId(id: String): ToolDefinition? = all.firstOrNull { it.id == id }
 }

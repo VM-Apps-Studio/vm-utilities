@@ -2,6 +2,7 @@ package com.vm.utilities.core.ui
 
 object Routes {
     const val HOME = "home"
+    const val CATEGORY = "category/{categoryKey}"
     const val BATTERY = "battery"
     const val BATTERY_ALARMS = "battery/alarms"
     const val BATTERY_ALARM_EDITOR = "battery/alarm/{alarmId}"
@@ -47,6 +48,7 @@ object Routes {
     const val BACKUP = "backup"
     const val ABOUT = "about"
 
+    fun category(key: String) = "category/$key"
     fun alarmEditor(id: Long) = "battery/alarm/$id"
     fun sessionDetail(id: Long) = "battery/session/$id"
     fun walletFull(id: Long) = "qr/wallet/$id"

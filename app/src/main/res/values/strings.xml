@@ -663,4 +663,16 @@
     <string name="prana_inhale_right">Inhale right</string>
     <string name="prana_exhale_left">Exhale left</string>
     <string name="prana_exhale_right">Exhale right</string>
+    <string name="home_quick_access">Quick access</string>
+    <string name="home_categories">Categories</string>
+    <string name="home_tools_count">tools</string>
+    <string name="home_pin_tool">Pin to home</string>
+    <string name="home_unpin_tool">Unpin from home</string>
+    <string name="home_no_search_match">No matching tools found.</string>
+    <string name="cat_desc_power">Battery alarms, history &amp; charging check</string>
+    <string name="cat_desc_qr">Scan, create, wallet &amp; quick links</string>
+    <string name="cat_desc_reminders">Medicine, water &amp; bill reminders</string>
+    <string name="cat_desc_money">Offline daily expenses, income &amp; budget</string>
+    <string name="cat_desc_wellness">Guided breathing &amp; daily focus tools</string>
+    <string name="cat_desc_personal">Emergency card &amp; device information</string>
 </resources>

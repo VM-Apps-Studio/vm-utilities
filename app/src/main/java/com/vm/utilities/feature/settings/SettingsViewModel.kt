@@ -82,4 +82,21 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             _statusMessage.value = doneMsg
         }
     }
+
+    fun togglePinnedTool(toolId: String) {
+        viewModelScope.launch {
+            val current = prefs.value.pinnedToolIdsCsv
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toMutableList()
+            if (toolId in current) {
+                if (current.size > 1) current.remove(toolId)
+            } else {
+                if (current.size >= 6) current.removeAt(0)
+                current.add(toolId)
+            }
+            repo.setPinnedToolIdsCsv(current.joinToString(","))
+        }
+    }
 }
