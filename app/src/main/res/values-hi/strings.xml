@@ -561,4 +561,9 @@
     <string name="bill_saved">बिल सेव हो गया</string>
     <string name="bill_repeat_once">एक बार</string>
     <string name="ok">ठीक है</string>
+    <string name="med_today_doses">आज की खुराक</string>
+    <string name="water_quick_add">त्वरित जोड़ें (ml)</string>
+    <string name="water_custom_ml_hint">ml में मात्रा लिखें (जैसे 300)</string>
+    <string name="water_today_log">आज का लॉग</string>
+    <string name="bill_upcoming_section">आगामी और बकाया</string>
 </resources>

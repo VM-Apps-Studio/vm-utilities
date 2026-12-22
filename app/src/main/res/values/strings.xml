@@ -561,4 +561,9 @@
     <string name="bill_saved">Bill saved</string>
     <string name="bill_repeat_once">Once</string>
     <string name="ok">OK</string>
+    <string name="med_today_doses">Today's doses</string>
+    <string name="water_quick_add">Quick add (ml)</string>
+    <string name="water_custom_ml_hint">Enter amount in ml (e.g. 300)</string>
+    <string name="water_today_log">Today's log</string>
+    <string name="bill_upcoming_section">Upcoming &amp; overdue</string>
 </resources>

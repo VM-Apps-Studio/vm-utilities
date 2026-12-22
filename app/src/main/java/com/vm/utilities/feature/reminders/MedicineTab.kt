@@ -1,18 +1,22 @@
 package com.vm.utilities.feature.reminders
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,8 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
-import androidx.compose.material3.FilledTonalButton
-import com.vm.utilities.core.ui.SoftCard
+import com.vm.utilities.core.ui.GroupedCard
+import com.vm.utilities.core.ui.GroupedRow
+import com.vm.utilities.core.ui.SectionHeader
 
 @Composable
 fun MedicineTab(
@@ -37,19 +42,36 @@ fun MedicineTab(
     val doses by viewModel.todayDoses.collectAsState()
     val medMap = medicines.associateBy { it.id }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.med_disclaimer), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onAddMedicine, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.med_add)) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.med_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
 
         if (medicines.isEmpty()) {
-            EmptyStateCard(message = stringResource(R.string.med_empty), actionLabel = stringResource(R.string.med_add), onAction = onAddMedicine)
+            item {
+                EmptyStateCard(
+                    message = stringResource(R.string.med_empty),
+                    actionLabel = stringResource(R.string.med_add),
+                    onAction = onAddMedicine
+                )
+            }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(doses, key = { it.id }) { dose ->
-                    val med = medMap[dose.medicineId] ?: return@items
-                    SoftCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${med.name} · ${FormatUtils.formatMinuteOfDay(dose.minuteOfDay, use24h)}", style = MaterialTheme.typography.titleMedium)
+            val validDoses = doses.filter { medMap.containsKey(it.medicineId) }
+            if (validDoses.isNotEmpty()) {
+                item { SectionHeader(title = stringResource(R.string.med_today_doses)) }
+                item {
+                    GroupedCard {
+                        validDoses.forEachIndexed { idx, dose ->
+                            val med = medMap[dose.medicineId] ?: return@forEachIndexed
                             val statusLabel = stringResource(
                                 when (dose.status.uppercase()) {
                                     "TAKEN" -> R.string.med_status_taken
@@ -58,35 +80,70 @@ fun MedicineTab(
                                     else -> R.string.med_pending
                                 }
                             )
-                            Text("${med.doseNote} · $statusLabel", style = MaterialTheme.typography.bodyMedium)
-                            if (dose.status == "PENDING") {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { viewModel.setDoseStatus(dose, "TAKEN") }, modifier = Modifier.weight(1f)) {
-                                        Text(stringResource(R.string.med_taken))
-                                    }
-                                    FilledTonalButton(onClick = { viewModel.setDoseStatus(dose, "SKIPPED") }, modifier = Modifier.weight(1f)) {
-                                        Text(stringResource(R.string.med_skip))
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                GroupedRow(
+                                    icon = Icons.Outlined.Medication,
+                                    title = "${med.name} · ${FormatUtils.formatMinuteOfDay(dose.minuteOfDay, use24h)}",
+                                    subtitle = "${med.doseNote} · $statusLabel",
+                                    isAccent = dose.status == "PENDING",
+                                    showDividerAfter = dose.status != "PENDING" && idx < validDoses.lastIndex,
+                                    onClick = { onEditMedicine(med.id) }
+                                )
+                                if (dose.status == "PENDING") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 66.dp, end = 14.dp, bottom = 12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Button(
+                                            onClick = { viewModel.setDoseStatus(dose, "TAKEN") },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(stringResource(R.string.med_taken))
+                                        }
+                                        FilledTonalButton(
+                                            onClick = { viewModel.setDoseStatus(dose, "SKIPPED") },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(stringResource(R.string.med_skip))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-                item {
-                    Text(stringResource(R.string.med_all), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                }
-                items(medicines, key = { "m_${it.id}" }) { med ->
-                    SoftCard(modifier = Modifier.fillMaxWidth().clickable { onEditMedicine(med.id) }) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(med.name, style = MaterialTheme.typography.titleMedium)
-                                Text(med.doseNote, style = MaterialTheme.typography.bodyMedium)
-                                if (med.stockCount != null && med.lowStockAt != null && med.stockCount <= med.lowStockAt) {
-                                    Text(stringResource(R.string.med_low_stock_banner, med.stockCount), color = MaterialTheme.colorScheme.error)
+            }
+
+            item { SectionHeader(title = stringResource(R.string.med_all)) }
+            item {
+                GroupedCard {
+                    medicines.forEachIndexed { idx, med ->
+                        val isLowStock = med.stockCount != null && med.lowStockAt != null && med.stockCount <= med.lowStockAt
+                        val sub = if (isLowStock) {
+                            "${med.doseNote} · ${stringResource(R.string.med_low_stock_banner, med.stockCount!!)}"
+                        } else {
+                            med.doseNote
+                        }
+                        GroupedRow(
+                            icon = Icons.Outlined.Medication,
+                            title = med.name,
+                            subtitle = sub,
+                            isAccent = !isLowStock,
+                            iconTint = if (isLowStock) MaterialTheme.colorScheme.error else null,
+                            showDividerAfter = idx < medicines.lastIndex,
+                            onClick = { onEditMedicine(med.id) },
+                            trailing = {
+                                IconButton(onClick = { onOpenHistory(med.id) }) {
+                                    Icon(
+                                        Icons.Outlined.History,
+                                        contentDescription = stringResource(R.string.med_history),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
-                            TextButton(onClick = { onOpenHistory(med.id) }) { Text(stringResource(R.string.med_history)) }
-                        }
+                        )
                     }
                 }
             }
