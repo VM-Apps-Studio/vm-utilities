@@ -61,8 +61,16 @@ object BatteryMonitorState {
     @Volatile
     var isRunning: Boolean = false
 
+    private val _isRunningFlow = MutableStateFlow(false)
+    val isRunningFlow: StateFlow<Boolean> = _isRunningFlow.asStateFlow()
+
     private val _live = MutableStateFlow(LiveBatteryState())
     val live: StateFlow<LiveBatteryState> = _live.asStateFlow()
+
+    fun setRunning(running: Boolean) {
+        isRunning = running
+        _isRunningFlow.value = running
+    }
 
     fun update(state: LiveBatteryState) { _live.value = state }
 }
@@ -103,7 +111,7 @@ class BatteryMonitorService : Service() {
         repo = BatteryRepository(VmDatabase.getInstance(this).batteryDao())
         prefsRepo = UserPreferencesRepository(this)
         BatteryHistoryBuffer.load(this)
-        BatteryMonitorState.isRunning = true
+        BatteryMonitorState.setRunning(true)
 
         val initialNotif = buildMonitorNotification(0, getString(R.string.battery_status_unknown))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -142,6 +150,20 @@ class BatteryMonitorService : Service() {
                 val notifId = intent.getIntExtra("notif_id", activeRingingNotifId)
                 if (alarmId > 0) scheduleSnooze(alarmId, snoozeMin)
                 stopActiveAlarm(alarmId, level, tempC10, "SNOOZED", notifId)
+            }
+            ACTION_REEVALUATE -> {
+                val resetAlarmId = intent.getLongExtra(EXTRA_RESET_ALARM_ID, -1L)
+                if (resetAlarmId > 0L) {
+                    firedAlarmsThisCycle.remove(resetAlarmId)
+                    alreadyAboveOnPlug.remove(resetAlarmId)
+                    snoozedUntil.remove(resetAlarmId)
+                } else if (intent.getBooleanExtra(EXTRA_RESET_ALL, false)) {
+                    firedAlarmsThisCycle.clear()
+                    alreadyAboveOnPlug.clear()
+                    snoozedUntil.clear()
+                }
+                val sticky = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                if (sticky != null) handleBatteryChanged(sticky)
             }
         }
         return START_STICKY
@@ -186,6 +208,7 @@ class BatteryMonitorService : Service() {
 
     private fun handlePowerDisconnected() {
         alreadyAboveOnPlug.clear()
+        firedAlarmsThisCycle.clear()
         serviceScope.launch {
             closeActiveSession(BatteryMonitorState.live.value)
             if (activeRingingStopOnUnplug && AlarmRingingController.isRinging) {
@@ -338,8 +361,13 @@ class BatteryMonitorService : Service() {
                 return@forEach
             }
 
+            val effectivelyCharging = state.isCharging || state.plugged != 0
+            // Self-heal: if level is currently below threshold, it was not already above
+            if (kind == AlarmKind.CHARGE_LEVEL && state.level < alarm.threshold) {
+                alreadyAboveOnPlug[alarm.id] = false
+            }
             if (alarm.id in firedAlarmsThisCycle) {
-                if (BatteryRules.shouldRearmAlarm(kind, alarm.threshold, state.isCharging, state.level, state.tempC10)) {
+                if (BatteryRules.shouldRearmAlarm(kind, alarm.threshold, effectivelyCharging, state.level, state.tempC10)) {
                     firedAlarmsThisCycle.remove(alarm.id)
                 }
             }
@@ -347,7 +375,7 @@ class BatteryMonitorService : Service() {
                 kind = kind,
                 threshold = alarm.threshold,
                 fireIfAlreadyAbove = alarm.fireIfAlreadyAbove,
-                isCharging = state.isCharging,
+                isCharging = effectivelyCharging,
                 isFull = state.isFull,
                 level = state.level,
                 tempC10 = state.tempC10,
@@ -374,8 +402,9 @@ class BatteryMonitorService : Service() {
 
         // Start alarm sound DIRECTLY in the foreground service so sound ALWAYS plays
         // even when unlocked or full-screen intent is suppressed by Android/OEM.
+        val effectiveSoundUri = alarm.soundUri?.takeIf { it.isNotBlank() } ?: prefs?.defaultAlarmSoundUri
         mainHandler.post {
-            AlarmRingingController.start(this, alarm.soundUri, alarm.vibrate, voiceText, voiceLang)
+            AlarmRingingController.start(this, effectiveSoundUri, alarm.vibrate, voiceText, voiceLang)
             autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
             BatteryRules.ringModeDurationMs(alarm.ringMode)?.let { dur ->
                 val r = Runnable {
@@ -392,7 +421,7 @@ class BatteryMonitorService : Service() {
             putExtra("alarm_label", alarm.label)
             putExtra("alarm_level", state.level)
             putExtra("alarm_temp_c10", state.tempC10)
-            putExtra("sound_uri", alarm.soundUri)
+            putExtra("sound_uri", effectiveSoundUri)
             putExtra("vibrate", alarm.vibrate)
             putExtra("ring_mode", alarm.ringMode)
             putExtra("snooze_min", alarm.snoozeMin)
@@ -507,7 +536,7 @@ class BatteryMonitorService : Service() {
     override fun onDestroy() {
         autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
         runCatching { unregisterReceiver(receiver) }
-        BatteryMonitorState.isRunning = false
+        BatteryMonitorState.setRunning(false)
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -517,19 +546,41 @@ class BatteryMonitorService : Service() {
     companion object {
         const val ACTION_STOP_ALARM = "com.vm.utilities.action.STOP_ALARM"
         const val ACTION_SNOOZE_ALARM = "com.vm.utilities.action.SNOOZE_ALARM"
+        const val ACTION_REEVALUATE = "com.vm.utilities.action.REEVALUATE"
+        const val EXTRA_RESET_ALARM_ID = "reset_alarm_id"
+        const val EXTRA_RESET_ALL = "reset_all"
         private val snoozedUntil = mutableMapOf<Long, Long>()
 
         fun start(context: Context) {
-            val intent = Intent(context, BatteryMonitorService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            runCatching {
+                val intent = Intent(context, BatteryMonitorService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            }
+        }
+
+        fun reevaluate(context: Context, resetAlarmId: Long = -1L, resetAll: Boolean = false) {
+            runCatching {
+                val intent = Intent(context, BatteryMonitorService::class.java).apply {
+                    action = ACTION_REEVALUATE
+                    if (resetAlarmId > 0L) putExtra(EXTRA_RESET_ALARM_ID, resetAlarmId)
+                    if (resetAll) putExtra(EXTRA_RESET_ALL, true)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
             }
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, BatteryMonitorService::class.java))
+            runCatching {
+                context.stopService(Intent(context, BatteryMonitorService::class.java))
+            }
         }
 
         fun scheduleSnooze(alarmId: Long, minutes: Int) {

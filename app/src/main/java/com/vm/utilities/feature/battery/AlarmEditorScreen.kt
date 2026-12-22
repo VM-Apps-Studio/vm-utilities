@@ -62,12 +62,13 @@ fun AlarmEditorScreen(
     onBack: () -> Unit
 ) {
     val alarms by viewModel.alarms.collectAsState()
+    val defaultSoundUri by viewModel.defaultAlarmSoundUri.collectAsState()
     val existing = remember(alarms, alarmId) { alarms.firstOrNull { it.id == alarmId } }
 
     var kind by remember(existing) { mutableStateOf(existing?.let { AlarmKind.fromDb(it.kind) } ?: AlarmKind.CHARGE_LEVEL) }
     var label by remember(existing) { mutableStateOf(existing?.label ?: "") }
     var threshold by remember(existing) { mutableIntStateOf(existing?.threshold ?: 80) }
-    var soundUri by remember(existing) { mutableStateOf(existing?.soundUri) }
+    var soundUri by remember(existing, defaultSoundUri) { mutableStateOf(existing?.soundUri ?: defaultSoundUri) }
     var vibrate by remember(existing) { mutableStateOf(existing?.vibrate ?: true) }
     var ringMode by remember(existing) { mutableStateOf(existing?.ringMode ?: "UNTIL_STOP") }
     var snoozeMin by remember(existing) { mutableIntStateOf(existing?.snoozeMin ?: 5) }

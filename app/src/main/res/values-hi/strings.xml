@@ -527,4 +527,15 @@
     <string name="battery_sc_location_desc">गैर-ज़रूरी GPS स्कैनिंग बंद करें</string>
     <string name="battery_tip_warm">फ़ोन हल्का गर्म है — स्क्रीन बंद रखने से चार्जिंग तेज़ होगी।</string>
     <string name="battery_tip_hot">फ़ोन ज़्यादा गर्म है — सुरक्षित और तेज़ चार्जिंग के लिए कवर हटा दें और फ़ोन को आराम दें।</string>
+
+    <!-- v1.8.5 Voice Alert TTS fix & inline Tone Picker -->
+    <string name="battery_test_voice">आवाज़ सुनें</string>
+    <string name="battery_choose_tone">टोन चुनें</string>
+    <string name="battery_tone_saved">अलार्म टोन अपडेट हो गई</string>
+    <string name="battery_voice_failed">इस फ़ोन पर वॉइस इंजन उपलब्ध नहीं है</string>
+    <string name="battery_voice_sample">बैटरी %1$d प्रतिशत हो गई है, कृपया चार्जर हटा दें।</string>
+    <string name="battery_saved_tone_label">सेव टोन: %1$s</string>
+    <string name="battery_default_tone_name">डिफ़ॉल्ट अलार्म टोन</string>
+    <string name="battery_pick_system_tone">सिस्टम टोन</string>
+    <string name="battery_pick_custom_song">कस्टम गाना</string>
 </resources>

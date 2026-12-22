@@ -527,4 +527,15 @@
     <string name="battery_sc_location_desc">Turn off unused GPS scanning</string>
     <string name="battery_tip_warm">Phone is warm — keeping the screen off helps it charge faster.</string>
     <string name="battery_tip_hot">Phone is hot — remove the case and rest it to protect charging speed.</string>
+
+    <!-- v1.8.5 Voice Alert TTS fix & inline Tone Picker -->
+    <string name="battery_test_voice">Test voice</string>
+    <string name="battery_choose_tone">Choose tone</string>
+    <string name="battery_tone_saved">Alarm tone updated</string>
+    <string name="battery_voice_failed">Voice engine unavailable on this phone</string>
+    <string name="battery_voice_sample">Battery reached %1$d percent. Please unplug the charger.</string>
+    <string name="battery_saved_tone_label">Saved tone: %1$s</string>
+    <string name="battery_default_tone_name">Default alarm tone</string>
+    <string name="battery_pick_system_tone">System tone</string>
+    <string name="battery_pick_custom_song">Custom song</string>
 </resources>

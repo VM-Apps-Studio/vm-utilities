@@ -4,6 +4,19 @@ import android.os.BatteryManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.app.Activity
+import android.media.RingtoneManager
+import android.provider.OpenableColumns
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.FilledTonalButton
+import com.vm.utilities.service.AlarmRingingController
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BrightnessLow
@@ -107,6 +120,44 @@ fun BatteryHubScreen(
     val live by viewModel.liveSnapshot.collectAsState()
     val monitorOn by viewModel.monitorEnabled.collectAsState()
     val voiceAlertOn by viewModel.voiceAlertEnabled.collectAsState()
+    val appLang by viewModel.appLanguage.collectAsState()
+    val savedToneUri by viewModel.defaultAlarmSoundUri.collectAsState()
+    val savedToneName by viewModel.defaultAlarmSoundName.collectAsState()
+    val defaultToneLabel = stringResource(R.string.battery_default_tone_name)
+    val toneSavedMsg = stringResource(R.string.battery_tone_saved)
+    val voiceFailMsg = stringResource(R.string.battery_voice_failed)
+    val toneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+            val title = uri?.let {
+                runCatching { RingtoneManager.getRingtone(context, it)?.getTitle(context) }.getOrNull()
+            }.orEmpty().ifBlank { defaultToneLabel }
+            viewModel.applyToneToAllAlarms(uri?.toString(), title)
+            Toast.makeText(context, toneSavedMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val customAudioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            val songName = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            }.getOrNull().orEmpty().ifBlank { defaultToneLabel }
+            viewModel.applyToneToAllAlarms(uri.toString(), songName)
+            Toast.makeText(context, toneSavedMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
     val alarms by viewModel.alarms.collectAsState()
     val history24h by viewModel.history24h.collectAsState()
 
@@ -537,6 +588,71 @@ fun BatteryHubScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         TonalSwitch(checked = voiceAlertOn, onCheckedChange = viewModel::setVoiceAlertEnabled)
+                    }
+                    val sampleMsg = stringResource(R.string.battery_voice_sample, live.level.coerceAtLeast(80))
+                    val activeToneTitle = savedToneName.ifBlank { defaultToneLabel }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.battery_saved_tone_label, activeToneTitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                                        savedToneUri?.takeIf { it.isNotBlank() }?.let {
+                                            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(it))
+                                        }
+                                    }
+                                    runCatching { toneLauncher.launch(intent) }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.battery_pick_system_tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    runCatching { customAudioLauncher.launch(arrayOf("audio/*")) }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.battery_pick_custom_song), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                AlarmRingingController.testVoice(context, sampleMsg, appLang) { ok ->
+                                    if (!ok) {
+                                        (context as? Activity)?.runOnUiThread {
+                                            Toast.makeText(context, voiceFailMsg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.battery_test_voice), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }

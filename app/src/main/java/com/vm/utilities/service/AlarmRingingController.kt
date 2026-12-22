@@ -76,7 +76,7 @@ object AlarmRingingController {
                 mp.setAudioAttributes(attrs)
                 mp.setDataSource(appCtx, uri)
                 mp.isLooping = true
-                mp.setVolume(if (!voiceAlertText.isNullOrBlank()) 0.45f else 1.0f, if (!voiceAlertText.isNullOrBlank()) 0.45f else 1.0f)
+                mp.setVolume(if (!voiceAlertText.isNullOrBlank()) 0.22f else 1.0f, if (!voiceAlertText.isNullOrBlank()) 0.22f else 1.0f)
                 mp.prepare()
                 mp.start()
                 mediaPlayer = mp
@@ -151,5 +151,42 @@ object AlarmRingingController {
             wakeLock?.let { wl -> if (wl.isHeld) wl.release() }
         }
         wakeLock = null
+    }
+
+    private var previewTts: TextToSpeech? = null
+
+    fun testVoice(context: Context, message: String, langTag: String, onStatus: (Boolean) -> Unit = {}) {
+        runCatching {
+            previewTts?.stop()
+            previewTts?.shutdown()
+        }
+        val appCtx = context.applicationContext
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+        val targetLocale = if (langTag == "hi") Locale("hi", "IN") else Locale.ENGLISH
+        runCatching {
+            var engine: TextToSpeech? = null
+            engine = TextToSpeech(appCtx) { status ->
+                if (status != TextToSpeech.SUCCESS) {
+                    onStatus(false)
+                    return@TextToSpeech
+                }
+                val ok = runCatching {
+                    val e = engine ?: return@runCatching false
+                    e.setAudioAttributes(attrs)
+                    val res = e.setLanguage(targetLocale)
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        e.setLanguage(Locale.getDefault())
+                    }
+                    e.setSpeechRate(0.95f)
+                    e.speak(message, TextToSpeech.QUEUE_FLUSH, null, "vm_voice_preview")
+                    true
+                }.getOrDefault(false)
+                onStatus(ok)
+            }
+            previewTts = engine
+        }.onFailure { onStatus(false) }
     }
 }

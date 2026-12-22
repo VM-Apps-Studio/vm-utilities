@@ -104,6 +104,8 @@ import com.vm.utilities.feature.settings.BackupRestoreScreen
 import com.vm.utilities.feature.settings.ReliabilityChecklistScreen
 import com.vm.utilities.feature.settings.SettingsScreen
 import com.vm.utilities.feature.settings.SettingsViewModel
+import com.vm.utilities.service.BatteryMonitorService
+import com.vm.utilities.service.BatteryMonitorState
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -175,7 +177,12 @@ private fun VmRootScaffold(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> AppUpdateChecker.resumePendingInstallIfAllowed(context)
+                Lifecycle.Event.ON_RESUME -> {
+                    AppUpdateChecker.resumePendingInstallIfAllowed(context)
+                    if (prefs.batteryMonitorEnabled && !BatteryMonitorState.isRunning) {
+                        BatteryMonitorService.start(context)
+                    }
+                }
                 Lifecycle.Event.ON_STOP -> if (prefs.appLockEnabled) wasStopped = true
                 Lifecycle.Event.ON_START -> {
                     if (wasStopped && prefs.appLockEnabled) {
@@ -214,6 +221,12 @@ private fun VmRootScaffold(
     LaunchedEffect(needsAppLock) {
         if (needsAppLock) {
             triggerAppUnlock()
+        }
+    }
+
+    LaunchedEffect(prefs.batteryMonitorEnabled) {
+        if (prefs.batteryMonitorEnabled && !BatteryMonitorState.isRunning) {
+            BatteryMonitorService.start(context)
         }
     }
 

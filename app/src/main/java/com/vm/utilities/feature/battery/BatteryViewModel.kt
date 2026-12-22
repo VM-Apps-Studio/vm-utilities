@@ -54,6 +54,15 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
     private val _voiceAlertEnabled = MutableStateFlow(false)
     val voiceAlertEnabled: StateFlow<Boolean> = _voiceAlertEnabled.asStateFlow()
 
+    private val _appLanguage = MutableStateFlow("hi")
+    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
+
+    private val _defaultAlarmSoundUri = MutableStateFlow<String?>(null)
+    val defaultAlarmSoundUri: StateFlow<String?> = _defaultAlarmSoundUri.asStateFlow()
+
+    private val _defaultAlarmSoundName = MutableStateFlow("")
+    val defaultAlarmSoundName: StateFlow<String> = _defaultAlarmSoundName.asStateFlow()
+
     private val _liveSnapshot = MutableStateFlow(readSnapshot())
     val liveSnapshot: StateFlow<LiveBatteryState> = _liveSnapshot.asStateFlow()
 
@@ -66,6 +75,9 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
             prefsRepo.prefsFlow.collect {
                 _monitorEnabled.value = it.batteryMonitorEnabled
                 _voiceAlertEnabled.value = it.voiceAlertEnabled
+                _appLanguage.value = it.language
+                _defaultAlarmSoundUri.value = it.defaultAlarmSoundUri
+                _defaultAlarmSoundName.value = it.defaultAlarmSoundName
             }
         }
         viewModelScope.launch {
@@ -152,22 +164,47 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
                     kind = kind.dbValue,
                     label = defaultLabel,
                     threshold = clamped,
-                    enabled = enabled
+                    enabled = enabled,
+                    soundUri = _defaultAlarmSoundUri.value
                 )
-            repo.upsertAlarm(target)
+            val savedId = repo.upsertAlarm(target)
             if (enabled) {
                 prefsRepo.setBatteryMonitorEnabled(true)
-                BatteryMonitorService.start(getApplication())
+                BatteryMonitorService.reevaluate(getApplication(), resetAlarmId = savedId)
             }
         }
     }
 
     fun saveAlarm(alarm: ChargeAlarmEntity) {
         viewModelScope.launch {
-            repo.upsertAlarm(alarm)
+            val savedId = repo.upsertAlarm(alarm)
             if (alarm.enabled) {
                 prefsRepo.setBatteryMonitorEnabled(true)
-                BatteryMonitorService.start(getApplication())
+                BatteryMonitorService.reevaluate(getApplication(), resetAlarmId = savedId)
+            }
+        }
+    }
+
+    
+    fun applyToneToAllAlarms(soundUri: String?, displayName: String = "") {
+        viewModelScope.launch {
+            prefsRepo.setDefaultAlarmSound(soundUri, displayName)
+            val existing = alarms.value
+            if (existing.isEmpty()) {
+                val defaultLabel = getApplication<Application>().getString(R.string.battery_safe_full_label)
+                repo.upsertAlarm(
+                    ChargeAlarmEntity(
+                        kind = AlarmKind.CHARGE_LEVEL.dbValue,
+                        label = defaultLabel,
+                        threshold = 80,
+                        enabled = true,
+                        soundUri = soundUri
+                    )
+                )
+            } else {
+                existing.forEach { alarm ->
+                    repo.upsertAlarm(alarm.copy(soundUri = soundUri))
+                }
             }
         }
     }
