@@ -44,6 +44,7 @@ import com.vm.utilities.core.ui.SectionHeader
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +53,8 @@ fun ExpenseReportsScreen(
     onBack: () -> Unit = {}
 ) {
     val allItems by viewModel.expenses.collectAsState()
-    var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
+    var selectedMonthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    val selectedMonth = remember(selectedMonthKey) { YearMonth.parse(selectedMonthKey) }
     val monthPrefix = remember(selectedMonth) { selectedMonth.toString() }
     val monthLabel = remember(selectedMonth) {
         selectedMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
@@ -110,7 +112,7 @@ fun ExpenseReportsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    IconButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) {
+                    IconButton(onClick = { selectedMonthKey = selectedMonth.minusMonths(1).toString() }) {
                         Icon(
                             Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                             contentDescription = stringResource(R.string.exp_prev_month)
@@ -120,7 +122,7 @@ fun ExpenseReportsScreen(
                         text = monthLabel,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
-                    IconButton(onClick = { selectedMonth = selectedMonth.plusMonths(1) }) {
+                    IconButton(onClick = { selectedMonthKey = selectedMonth.plusMonths(1).toString() }) {
                         Icon(
                             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                             contentDescription = stringResource(R.string.exp_next_month)

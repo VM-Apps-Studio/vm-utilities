@@ -36,12 +36,13 @@ import com.vm.utilities.core.ui.TonalChip
 import com.vm.utilities.core.ui.SoftCard
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WaterHistoryScreen(viewModel: RemindersViewModel, onBack: () -> Unit) {
     val logs by viewModel.waterLogs.collectAsState()
-    var daysRange by remember { mutableIntStateOf(7) }
+    var daysRange by rememberSaveable { mutableIntStateOf(7) }
     val iso = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH) }
     val today = remember { LocalDate.now() }
 

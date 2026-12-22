@@ -54,6 +54,7 @@ import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.core.ui.SoftInputField
 import com.vm.utilities.data.repository.WalletItemModel
 import com.vm.utilities.domain.QrUtils
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,8 +65,8 @@ fun QrWalletScreen(
 ) {
     val context = LocalContext.current
     val items by viewModel.walletItems.collectAsState()
-    var query by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("ALL") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
     var showAdd by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf("") }
     var newPayload by remember { mutableStateOf("") }

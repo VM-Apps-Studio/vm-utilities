@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vm.utilities.R
 import com.vm.utilities.core.prefs.UserPrefs
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +49,7 @@ fun RemindersScreen(
     onLogBillAsExpense: ((String, Long, String) -> Unit)? = null,
     onBack: () -> Unit = {}
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val medicines by viewModel.medicines.collectAsState()
     val occurrences by viewModel.billOccurrences.collectAsState()
     val hasUnpaidBills = occurrences.any { it.status != "PAID" }

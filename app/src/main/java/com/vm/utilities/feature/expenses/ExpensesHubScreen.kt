@@ -66,6 +66,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,9 +81,10 @@ fun ExpensesHubScreen(
     val allItems by viewModel.expenses.collectAsState()
     val monthlyBudgetPaise by viewModel.monthlyBudgetPaise.collectAsState()
 
-    var selectedMonth by remember { mutableStateOf(YearMonth.now()) }
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
+    var selectedMonthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    val selectedMonth = remember(selectedMonthKey) { YearMonth.parse(selectedMonthKey) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var showBudgetDialog by remember { mutableStateOf(false) }
     var budgetInput by remember { mutableStateOf("") }
 
@@ -224,7 +226,7 @@ fun ExpensesHubScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    IconButton(onClick = { selectedMonth = selectedMonth.minusMonths(1) }) {
+                    IconButton(onClick = { selectedMonthKey = selectedMonth.minusMonths(1).toString() }) {
                         Icon(
                             Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                             contentDescription = stringResource(R.string.exp_prev_month)
@@ -234,7 +236,7 @@ fun ExpensesHubScreen(
                         text = monthLabel,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                     )
-                    IconButton(onClick = { selectedMonth = selectedMonth.plusMonths(1) }) {
+                    IconButton(onClick = { selectedMonthKey = selectedMonth.plusMonths(1).toString() }) {
                         Icon(
                             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                             contentDescription = stringResource(R.string.exp_next_month)

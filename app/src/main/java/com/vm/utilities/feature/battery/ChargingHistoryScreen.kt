@@ -43,6 +43,7 @@ import com.vm.utilities.core.ui.SoftCard
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -53,7 +54,7 @@ fun ChargingHistoryScreen(
     onOpenSession: (Long) -> Unit
 ) {
     val allSessions by viewModel.sessions.collectAsState()
-    var filter by remember { mutableStateOf("ALL") }
+    var filter by rememberSaveable { mutableStateOf("ALL") }
     val context = LocalContext.current
 
     val filtered = remember(allSessions, filter) {
