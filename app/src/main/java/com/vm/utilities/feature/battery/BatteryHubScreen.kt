@@ -78,6 +78,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import com.vm.utilities.core.status.rememberSystemReadiness
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -219,11 +220,13 @@ fun BatteryHubScreen(
             stringResource(R.string.battery_check_speed_slow)
         else -> stringResource(R.string.battery_check_speed_normal)
     }
-    val alarmsReady = monitorOn && anyAlarmEnabled
-    val alarmBadgeText = if (alarmsReady) {
-        stringResource(R.string.battery_check_alarms_ready)
-    } else {
-        stringResource(R.string.battery_check_alarms_setup)
+    val readiness = rememberSystemReadiness()
+    val setupOk = readiness.allAlarmChecksOk
+    val alarmsReady = setupOk && anyAlarmEnabled
+    val alarmBadgeText = when {
+        !setupOk -> stringResource(R.string.battery_check_alarms_setup)
+        !anyAlarmEnabled -> stringResource(R.string.battery_check_setup_ok_off)
+        else -> stringResource(R.string.battery_check_alarms_ready)
     }
 
     val isActivelyCharging = live.isCharging && !live.isFull
@@ -452,10 +455,10 @@ fun BatteryHubScreen(
                     onClick = onOpenChargerCheck
                 )
                 CheckupPill(
-                    icon = if (alarmsReady) Icons.Default.CheckCircle else Icons.Default.Warning,
+                    icon = if (setupOk) Icons.Default.CheckCircle else Icons.Default.Warning,
                     label = alarmBadgeText,
-                    isWarning = !alarmsReady,
-                    onClick = onOpenReliability
+                    isWarning = !setupOk,
+                    onClick = if (setupOk && !anyAlarmEnabled) onOpenAlarms else onOpenReliability
                 )
             }
 

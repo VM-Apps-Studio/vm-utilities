@@ -538,4 +538,5 @@
     <string name="battery_default_tone_name">Default alarm tone</string>
     <string name="battery_pick_system_tone">System tone</string>
     <string name="battery_pick_custom_song">Custom song</string>
+    <string name="battery_check_setup_ok_off">Setup OK · Alarms off</string>
 </resources>

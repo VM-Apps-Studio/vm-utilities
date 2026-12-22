@@ -29,49 +29,28 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vm.utilities.R
 import com.vm.utilities.core.notifications.NotificationHelper
 import com.vm.utilities.core.permissions.PermissionHelper
+import com.vm.utilities.core.status.rememberSystemReadiness
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.service.BatteryMonitorService
-import com.vm.utilities.service.BatteryMonitorState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReliabilityChecklistScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var refreshTick by remember { mutableIntStateOf(0) }
-
-    // Re-evaluate every permission status immediately when returning from Android Settings
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                refreshTick++
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val notifOk = remember(refreshTick) { PermissionHelper.hasNotificationPermission(context) }
-    val exactOk = remember(refreshTick) { PermissionHelper.hasExactAlarmPermission(context) }
-    val fullScreenOk = remember(refreshTick) { PermissionHelper.hasFullScreenIntentPermission(context) }
-    val batteryOptOk = remember(refreshTick) { PermissionHelper.isIgnoringBatteryOptimizations(context) }
-    val serviceOk = remember(refreshTick) { BatteryMonitorState.isRunning }
+    val readiness = rememberSystemReadiness()
+    val notifOk = readiness.notificationGranted
+    val exactOk = readiness.exactAlarmGranted
+    val fullScreenOk = readiness.fullScreenGranted
+    val batteryOptOk = readiness.batteryOptIgnored
+    val serviceOk = readiness.batteryServiceRunning
 
     val notifSentMsg = stringResource(R.string.rel_notif_sent)
     val notifPermNeededMsg = stringResource(R.string.rel_notif_perm_needed)
@@ -121,7 +100,6 @@ fun ReliabilityChecklistScreen(onBack: () -> Unit) {
                 actionLabel = stringResource(R.string.enable)
             ) {
                 runCatching { BatteryMonitorService.start(context) }
-                refreshTick++
             }
 
             SoftCard(modifier = Modifier.fillMaxWidth()) {

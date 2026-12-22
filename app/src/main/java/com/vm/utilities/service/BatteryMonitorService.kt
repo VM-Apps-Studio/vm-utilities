@@ -20,6 +20,7 @@ import com.vm.utilities.R
 import com.vm.utilities.core.notifications.NotificationChannels
 import com.vm.utilities.core.notifications.NotificationHelper
 import com.vm.utilities.core.prefs.UserPreferencesRepository
+import com.vm.utilities.core.status.SystemStatusMonitor
 import com.vm.utilities.data.BatteryHistoryBuffer
 import com.vm.utilities.data.db.AlarmEventEntity
 import com.vm.utilities.data.db.ChargeAlarmEntity
@@ -71,6 +72,7 @@ object BatteryMonitorState {
     fun updateRunning(running: Boolean) {
         isRunning = running
         _isRunningFlow.value = running
+        SystemStatusMonitor.setBatteryServiceRunning(running)
     }
 
     fun update(state: LiveBatteryState) { _live.value = state }
