@@ -128,8 +128,7 @@ class MainActivity : AppCompatActivity() {
             val batteryVm: BatteryViewModel = viewModel()
             val qrVm: QrViewModel = viewModel()
             val remindersVm: RemindersViewModel = viewModel()
-            val infoVm: MyInfoViewModel,
-    expenseVm: ExpenseViewModel = viewModel()
+            val infoVm: MyInfoViewModel = viewModel()
             val expenseVm: ExpenseViewModel = viewModel()
             val prefs by settingsVm.prefs.collectAsState()
             val baseContext = LocalContext.current
@@ -155,7 +154,8 @@ private fun VmRootScaffold(
     batteryVm: BatteryViewModel,
     qrVm: QrViewModel,
     remindersVm: RemindersViewModel,
-    infoVm: MyInfoViewModel
+    infoVm: MyInfoViewModel,
+    expenseVm: ExpenseViewModel
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()

@@ -64,9 +64,8 @@ class ExpenseViewModel(application: Application) : AndroidViewModel(application)
 
     fun buildCsv(items: List<ExpenseEntity>): String {
         fun esc(s: String): String {
-            val clean = s.replace(""", """")
-            return if (clean.contains(",") || clean.contains(""") || clean.contains("
-")) ""$clean"" else clean
+            val clean = s.replace("\"", "\"\"")
+            return if (clean.contains(",") || clean.contains("\"") || clean.contains("\n")) "\"$clean\"" else clean
         }
         val sb = StringBuilder()
         sb.appendLine("Date,Type,Category,PaymentMode,AmountINR,Note")
