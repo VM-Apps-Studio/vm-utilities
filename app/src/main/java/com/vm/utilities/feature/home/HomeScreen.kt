@@ -390,17 +390,17 @@ fun HomeScreen(
                         }
                     }
 
-                    // Quick Access (Pinned tools — compact 4-column icon dock)
+                    // Quick Access (Pinned tools — crisp 2-column compact grid, zero truncation)
                     if (pinnedTools.isNotEmpty()) {
                         item { SectionHeader(title = stringResource(R.string.home_quick_access)) }
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                pinnedTools.chunked(4).forEach { rowItems ->
+                                pinnedTools.chunked(2).forEach { pair ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        rowItems.forEach { tool ->
+                                        pair.forEach { tool ->
                                             QuickAccessDockTile(
                                                 icon = tool.icon,
                                                 title = stringResource(tool.titleRes),
@@ -408,9 +408,7 @@ fun HomeScreen(
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
-                                        repeat((4 - rowItems.size).coerceAtLeast(0)) {
-                                            Spacer(modifier = Modifier.weight(1f))
-                                        }
+                                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -513,26 +511,24 @@ private fun QuickAccessDockTile(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 11.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(accent.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                maxLines = 2
             )
         }
     }

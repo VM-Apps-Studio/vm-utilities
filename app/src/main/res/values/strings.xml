@@ -683,7 +683,7 @@
     <string name="habit_sort_time">Sort by time</string>
     <string name="habit_move_up">Move up</string>
     <string name="habit_move_down">Move down</string>
-    <string name="habit_today_progress">Today's routine</string>
+    <string name="habit_today_progress">Today\'s routine</string>
     <string name="habit_empty">No habits yet. Start from an idea or create your own custom routine.</string>
     <string name="habit_archived">Archived</string>
     <string name="habit_archive">Archive</string>
