@@ -209,41 +209,58 @@ private data class HabitStat(
     val rate30: Int
 )
 
+private fun effectiveStartDate(habit: HabitEntity, logs: Map<String, HabitLogEntity>): LocalDate {
+    val createdDate = java.time.Instant.ofEpochMilli(habit.createdAt)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalDate()
+    val earliestLog = logs.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.minOrNull()
+    return if (earliestLog != null && earliestLog.isBefore(createdDate)) earliestLog else createdDate
+}
+
 private fun computeStreak(habit: HabitEntity, logs: Map<String, HabitLogEntity>, today: LocalDate): Int {
+    val startDate = effectiveStartDate(habit, logs)
     var streak = 0
     var cursor = today
-    // Allow today to still be pending without breaking yesterday's active streak
+    // Allow today to still be pending or skipped without breaking yesterday's active streak
     if (HabitConstants.isScheduledOn(habit.daysCsv, today.dayOfWeek.value) &&
         logs[today.toString()]?.status != HabitConstants.STATUS_DONE
     ) {
         cursor = today.minusDays(1)
     }
     var checked = 0
-    while (checked < 365) {
+    while (checked < 365 && !cursor.isBefore(startDate)) {
         checked++
         if (!HabitConstants.isScheduledOn(habit.daysCsv, cursor.dayOfWeek.value)) {
             cursor = cursor.minusDays(1)
             continue
         }
-        val st = logs[cursor.toString()]?.status
-        if (st == HabitConstants.STATUS_DONE) {
-            streak++
-            cursor = cursor.minusDays(1)
-        } else {
-            break
+        when (logs[cursor.toString()]?.status) {
+            HabitConstants.STATUS_DONE -> {
+                streak++
+                cursor = cursor.minusDays(1)
+            }
+            HabitConstants.STATUS_SKIPPED -> {
+                // Skip is neutral — does not increment or break streak
+                cursor = cursor.minusDays(1)
+            }
+            else -> break
         }
     }
     return streak
 }
 
 private fun computeRate(habit: HabitEntity, logs: Map<String, HabitLogEntity>, today: LocalDate, days: Int): Int {
+    val startDate = effectiveStartDate(habit, logs)
     var scheduledCount = 0
     var doneCount = 0
     for (i in 0 until days) {
         val d = today.minusDays(i.toLong())
+        if (d.isBefore(startDate)) continue
         if (HabitConstants.isScheduledOn(habit.daysCsv, d.dayOfWeek.value)) {
+            val st = logs[d.toString()]?.status
+            if (st == HabitConstants.STATUS_SKIPPED) continue
             scheduledCount++
-            if (logs[d.toString()]?.status == HabitConstants.STATUS_DONE) {
+            if (st == HabitConstants.STATUS_DONE) {
                 doneCount++
             }
         }

@@ -2,7 +2,9 @@ package com.vm.utilities.feature.habits
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +53,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,8 +76,9 @@ import com.vm.utilities.R
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.data.db.HabitEntity
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HabitHubScreen(
     viewModel: HabitViewModel,
@@ -90,8 +97,21 @@ fun HabitHubScreen(
     var pendingDelete by remember { mutableStateOf<HabitEntity?>(null) }
 
     val context = LocalContext.current
-    val useHindi = context.resources.configuration.locales[0].language == "hi"
-    val todayDow = HabitConstants.todayIsoDayOfWeek()
+    val useHindi = Locale.getDefault().language == "hi"
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshToday()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val todayIso by viewModel.todayIso.collectAsState()
+    val todayDow = remember(todayIso) {
+        runCatching { java.time.LocalDate.parse(todayIso).dayOfWeek.value }.getOrDefault(HabitConstants.todayIsoDayOfWeek())
+    }
 
     val logMap = remember(todayLogs) { todayLogs.associateBy { it.habitId } }
     val scheduledToday = remember(activeHabits, todayDow) {
@@ -238,7 +258,8 @@ fun HabitHubScreen(
                             reorderMode = reorderMode,
                             canMoveUp = idx > 0,
                             canMoveDown = idx < list.lastIndex,
-                            onToggleStatus = { viewModel.cycleStatus(habit.id, logStatus) },
+                            onToggleDone = { viewModel.toggleDone(habit.id, logStatus) },
+                            onToggleSkipped = { viewModel.toggleSkipped(habit.id, logStatus) },
                             onMoveUp = { viewModel.moveHabit(habit, -1) },
                             onMoveDown = { viewModel.moveHabit(habit, 1) },
                             onClick = { onEditHabit(habit.id) }
@@ -383,6 +404,7 @@ fun HabitHubScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HabitRowCard(
     habit: HabitEntity,
@@ -391,7 +413,8 @@ private fun HabitRowCard(
     reorderMode: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
-    onToggleStatus: () -> Unit,
+    onToggleDone: () -> Unit,
+    onToggleSkipped: () -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onClick: () -> Unit
@@ -414,21 +437,32 @@ private fun HabitRowCard(
             if (!reorderMode) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(
-                            when {
-                                isDone -> MaterialTheme.colorScheme.primary
-                                isSkipped -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                        )
-                        .clickable(enabled = isScheduledToday, onClick = onToggleStatus),
+                        .combinedClickable(
+                            enabled = isScheduledToday,
+                            onClick = onToggleDone,
+                            onLongClick = onToggleSkipped
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    when {
-                        isDone -> Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-                        isSkipped -> Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    isDone -> MaterialTheme.colorScheme.primary
+                                    isSkipped -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        when {
+                            isDone -> Icon(Icons.Default.Check, contentDescription = stringResource(R.string.habit_polarity_do), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                            isSkipped -> Icon(Icons.Default.Close, contentDescription = stringResource(R.string.habit_skipped_label), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        }
                     }
                 }
             }

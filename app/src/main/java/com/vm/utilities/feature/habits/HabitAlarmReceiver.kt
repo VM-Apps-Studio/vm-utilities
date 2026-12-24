@@ -23,17 +23,17 @@ class HabitAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val habitId = intent.getLongExtra(HabitAlarmScheduler.EXTRA_HABIT_ID, -1L)
         if (habitId <= 0L) return
-        val title = intent.getStringExtra(HabitAlarmScheduler.EXTRA_TITLE).orEmpty()
-        val note = intent.getStringExtra(HabitAlarmScheduler.EXTRA_NOTE).orEmpty()
-
-        showNotification(context, habitId, title, note)
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                // Verify live DB state before firing notification so archived/deleted habits stay silent
                 val habit = VmDatabase.getInstance(context).habitDao().getById(habitId)
                 if (habit != null && habit.alarmEnabled && !habit.archived) {
+                    showNotification(context, habit.id, habit.title, habit.note)
                     HabitAlarmScheduler.schedule(context, habit)
+                } else {
+                    HabitAlarmScheduler.cancel(context, habitId)
                 }
             } finally {
                 pendingResult.finish()

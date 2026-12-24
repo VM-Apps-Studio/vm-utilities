@@ -718,4 +718,6 @@
     <string name="habit_stat_best_streak">सर्वश्रेष्ठ स्ट्रीक</string>
     <string name="habit_alarm_body">आपकी निर्धारित दिनचर्या का समय हो गया है</string>
     <string name="glance_water_glasses">पानी (गिलास)</string>
+    <string name="habit_alarm_need_time">कृपया पहले शुरुआत का समय चुनें</string>
+    <string name="habit_skipped_label">छोड़ा गया</string>
 </resources>

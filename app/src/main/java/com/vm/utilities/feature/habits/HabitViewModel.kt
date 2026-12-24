@@ -33,6 +33,13 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         todayIso.flatMapLatest { date -> dao.observeLogsForDate(date) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    fun refreshToday() {
+        val fresh = FormatUtils.todayIso()
+        if (todayIso.value != fresh) {
+            todayIso.value = fresh
+        }
+    }
+
     suspend fun getById(id: Long): HabitEntity? = dao.getById(id)
 
     fun saveHabit(
@@ -47,12 +54,15 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         alarmEnabled: Boolean,
         note: String,
         existingOrder: Int? = null,
+        existingCreatedAt: Long? = null,
         onDone: () -> Unit = {}
     ) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
+        val effectiveAlarm = alarmEnabled && startTime.isNotBlank()
         viewModelScope.launch {
             val order = existingOrder ?: (dao.maxSortOrderInSlot(slot) + 1)
+            val createdAt = existingCreatedAt ?: System.currentTimeMillis()
             val entity = HabitEntity(
                 id = id,
                 title = cleanTitle,
@@ -62,14 +72,19 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
                 targetLabel = targetLabel.trim(),
                 startTime = startTime.trim(),
                 endTime = endTime.trim(),
-                alarmEnabled = alarmEnabled,
+                alarmEnabled = effectiveAlarm,
                 note = note.trim(),
                 sortOrder = order,
-                archived = false
+                archived = false,
+                createdAt = createdAt
             )
             val savedId = dao.upsert(entity)
             val finalEntity = if (entity.id == 0L) entity.copy(id = savedId) else entity
-            if (finalEntity.alarmEnabled) HabitAlarmScheduler.schedule(getApplication(), finalEntity) else HabitAlarmScheduler.cancel(getApplication(), finalEntity.id)
+            if (finalEntity.alarmEnabled) {
+                HabitAlarmScheduler.schedule(getApplication(), finalEntity)
+            } else {
+                HabitAlarmScheduler.cancel(getApplication(), finalEntity.id)
+            }
             onDone()
         }
     }
@@ -94,13 +109,26 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cycleStatus(habitId: Long, currentStatus: String?) {
+    /** Tap toggles DONE <-> PENDING (clearing SKIPPED to DONE too). */
+    fun toggleDone(habitId: Long, currentStatus: String?) {
         val date = todayIso.value
         viewModelScope.launch {
-            when (currentStatus) {
-                null -> dao.upsertLog(HabitLogEntity(habitId = habitId, dateIso = date, status = HabitConstants.STATUS_DONE))
-                HabitConstants.STATUS_DONE -> dao.upsertLog(HabitLogEntity(habitId = habitId, dateIso = date, status = HabitConstants.STATUS_SKIPPED))
-                else -> dao.deleteLog(habitId, date)
+            if (currentStatus == HabitConstants.STATUS_DONE) {
+                dao.deleteLog(habitId, date)
+            } else {
+                dao.upsertLog(HabitLogEntity(habitId = habitId, dateIso = date, status = HabitConstants.STATUS_DONE))
+            }
+        }
+    }
+
+    /** Long-press toggles SKIPPED <-> PENDING (neutral for streaks). */
+    fun toggleSkipped(habitId: Long, currentStatus: String?) {
+        val date = todayIso.value
+        viewModelScope.launch {
+            if (currentStatus == HabitConstants.STATUS_SKIPPED) {
+                dao.deleteLog(habitId, date)
+            } else {
+                dao.upsertLog(HabitLogEntity(habitId = habitId, dateIso = date, status = HabitConstants.STATUS_SKIPPED))
             }
         }
     }
@@ -127,7 +155,11 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val sorted = activeHabits.value
                 .filter { it.slot == slot }
-                .sortedWith(compareBy<HabitEntity> { if (it.startTime.isBlank()) "99:99" else it.startTime }.thenBy { it.sortOrder }.thenBy { it.id })
+                .sortedWith(
+                    compareBy<HabitEntity> { if (it.startTime.isBlank()) "99:99" else it.startTime }
+                        .thenBy { it.sortOrder }
+                        .thenBy { it.id }
+                )
             sorted.forEachIndexed { i, h ->
                 dao.updateSortOrder(h.id, i)
             }
@@ -137,7 +169,11 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
     fun setArchived(habitId: Long, archived: Boolean, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             dao.setArchived(habitId, archived)
-            if (archived) HabitAlarmScheduler.cancel(getApplication(), habitId) else dao.getById(habitId)?.let { HabitAlarmScheduler.schedule(getApplication(), it) }
+            if (archived) {
+                HabitAlarmScheduler.cancel(getApplication(), habitId)
+            } else {
+                dao.getById(habitId)?.let { HabitAlarmScheduler.schedule(getApplication(), it) }
+            }
             onDone()
         }
     }

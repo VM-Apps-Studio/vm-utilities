@@ -33,6 +33,7 @@ class BootAndTimeReceiver : BroadcastReceiver() {
                         BatteryMonitorService.start(context)
                     }
                 }
+                com.vm.utilities.feature.habits.HabitAlarmScheduler.rescheduleAll(context)
             } finally {
                 pendingResult.finish()
             }

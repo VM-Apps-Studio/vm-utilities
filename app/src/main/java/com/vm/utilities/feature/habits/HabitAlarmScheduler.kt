@@ -47,9 +47,16 @@ object HabitAlarmScheduler {
             } else {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
             }
-        } catch (_: SecurityException) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+        } catch (_: Exception) {
+            runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi) }
         }
+    }
+
+    suspend fun rescheduleAll(context: Context) {
+        val list = runCatching {
+            com.vm.utilities.data.db.VmDatabase.getInstance(context).habitDao().getActiveWithAlarm()
+        }.getOrDefault(emptyList())
+        list.forEach { schedule(context, it) }
     }
 
     fun cancel(context: Context, habitId: Long) {

@@ -1,6 +1,5 @@
 package com.vm.utilities.feature.habits
 
-import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -32,17 +31,27 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,6 +59,7 @@ import com.vm.utilities.R
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.core.ui.TonalSwitch
 import com.vm.utilities.data.db.HabitEntity
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -58,34 +68,51 @@ fun HabitEditorScreen(
     viewModel: HabitViewModel,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val useHindi = context.resources.configuration.locales[0].language == "hi"
+    val useHindi = Locale.getDefault().language == "hi"
 
     var loaded by remember { mutableStateOf<HabitEntity?>(null) }
-    var title by remember { mutableStateOf("") }
-    var polarity by remember { mutableStateOf(HabitConstants.POLARITY_DO) }
-    var slot by remember { mutableStateOf(HabitConstants.SLOT_MORNING) }
-    var selectedDays by remember { mutableStateOf((1..7).toSet()) }
-    var targetLabel by remember { mutableStateOf("") }
-    var startTime by remember { mutableStateOf("") }
-    var endTime by remember { mutableStateOf("") }
-    var alarmEnabled by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
-    var showDeleteDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val needTimeMsg = stringResource(R.string.habit_alarm_need_time)
+    var initialized by rememberSaveable(habitId) { mutableStateOf(false) }
+    var title by rememberSaveable(habitId) { mutableStateOf("") }
+    var polarity by rememberSaveable(habitId) { mutableStateOf(HabitConstants.POLARITY_DO) }
+    var slot by rememberSaveable(habitId) { mutableStateOf(HabitConstants.SLOT_MORNING) }
+    var daysCsv by rememberSaveable(habitId) { mutableStateOf(HabitConstants.ALL_DAYS_CSV) }
+    val selectedDays = HabitConstants.parseDays(daysCsv)
+    var targetLabel by rememberSaveable(habitId) { mutableStateOf("") }
+    var startTime by rememberSaveable(habitId) { mutableStateOf("") }
+    var endTime by rememberSaveable(habitId) { mutableStateOf("") }
+    var alarmEnabled by rememberSaveable(habitId) { mutableStateOf(false) }
+    var note by rememberSaveable(habitId) { mutableStateOf("") }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+    val notifPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            alarmEnabled = true
+        }
+    }
+
+    // 1 = picking start time, 2 = picking end time, 0 = closed
+    var timePickerTarget by remember { mutableStateOf(0) }
 
     LaunchedEffect(habitId) {
         if (habitId > 0L) {
             viewModel.getById(habitId)?.let { h ->
                 loaded = h
-                title = h.title
-                polarity = h.polarity
-                slot = h.slot
-                selectedDays = HabitConstants.parseDays(h.daysCsv)
-                targetLabel = h.targetLabel
-                startTime = h.startTime
-                endTime = h.endTime
-                alarmEnabled = h.alarmEnabled
-                note = h.note
+                if (!initialized) {
+                    title = h.title
+                    polarity = h.polarity
+                    slot = h.slot
+                    daysCsv = h.daysCsv
+                    targetLabel = h.targetLabel
+                    startTime = h.startTime
+                    endTime = h.endTime
+                    alarmEnabled = h.alarmEnabled
+                    note = h.note
+                    initialized = true
+                }
             }
         }
     }
@@ -100,15 +127,6 @@ fun HabitEditorScreen(
         listOf("ध्यान", "योगा", "टहलना", "जिम", "अध्ययन", "भोजन न लेना")
     } else {
         listOf("Meditation", "Yoga", "Walk", "Gym", "Reading", "No Dinner")
-    }
-
-    fun pickTime(initial: String, onPicked: (String) -> Unit) {
-        val parts = initial.split(":")
-        val h = parts.getOrNull(0)?.toIntOrNull() ?: 6
-        val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        TimePickerDialog(context, { _, hour, min ->
-            onPicked(String.format("%02d:%02d", hour, min))
-        }, h, m, true).show()
     }
 
     Scaffold(
@@ -192,11 +210,12 @@ fun HabitEditorScreen(
                     FilterChip(
                         selected = iso in selectedDays,
                         onClick = {
-                            selectedDays = if (iso in selectedDays) {
+                            val next = if (iso in selectedDays) {
                                 (selectedDays - iso).ifEmpty { setOf(iso) }
                             } else {
                                 selectedDays + iso
                             }
+                            daysCsv = HabitConstants.formatDaysCsv(next)
                         },
                         label = { Text(label) }
                     )
@@ -221,19 +240,19 @@ fun HabitEditorScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { pickTime(startTime) { startTime = it } },
+                    onClick = { timePickerTarget = 1 },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(if (startTime.isBlank()) stringResource(R.string.habit_start_time) else startTime)
                 }
                 OutlinedButton(
-                    onClick = { pickTime(endTime.ifBlank { startTime }) { endTime = it } },
+                    onClick = { timePickerTarget = 2 },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(if (endTime.isBlank()) stringResource(R.string.habit_end_time) else endTime)
                 }
                 if (startTime.isNotBlank() || endTime.isNotBlank()) {
-                    TextButton(onClick = { startTime = ""; endTime = "" }) {
+                    TextButton(onClick = { startTime = ""; endTime = ""; alarmEnabled = false }) {
                         Text(stringResource(R.string.habit_clear))
                     }
                 }
@@ -253,7 +272,24 @@ fun HabitEditorScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    TonalSwitch(checked = alarmEnabled, onCheckedChange = { alarmEnabled = it })
+                    TonalSwitch(
+                        checked = alarmEnabled,
+                        onCheckedChange = { wantOn ->
+                            if (!wantOn) {
+                                alarmEnabled = false
+                            } else if (startTime.isBlank()) {
+                                Toast.makeText(context, needTimeMsg, Toast.LENGTH_SHORT).show()
+                                timePickerTarget = 1
+                            } else if (
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                alarmEnabled = true
+                            }
+                        }
+                    )
                 }
             }
 
@@ -280,6 +316,7 @@ fun HabitEditorScreen(
                         alarmEnabled = alarmEnabled,
                         note = note,
                         existingOrder = if (loaded != null && loaded!!.slot == slot) loaded!!.sortOrder else null,
+                        existingCreatedAt = loaded?.createdAt,
                         onDone = onBack
                     )
                 },
@@ -311,6 +348,45 @@ fun HabitEditorScreen(
                 }
             }
         }
+    }
+
+    if (timePickerTarget != 0) {
+        val initial = if (timePickerTarget == 1) startTime else endTime.ifBlank { startTime }
+        val parts = initial.split(":")
+        val initH = (parts.getOrNull(0)?.toIntOrNull() ?: 6).coerceIn(0, 23)
+        val initM = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)
+        val pickerState = rememberTimePickerState(
+            initialHour = initH,
+            initialMinute = initM,
+            is24Hour = true
+        )
+        AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onDismissRequest = { timePickerTarget = 0 },
+            title = {
+                Text(
+                    stringResource(
+                        if (timePickerTarget == 1) R.string.habit_start_time else R.string.habit_end_time
+                    )
+                )
+            },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val formatted = String.format(Locale.US, "%02d:%02d", pickerState.hour, pickerState.minute)
+                    if (timePickerTarget == 1) startTime = formatted else endTime = formatted
+                    timePickerTarget = 0
+                }) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { timePickerTarget = 0 }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     if (showDeleteDialog && loaded != null) {

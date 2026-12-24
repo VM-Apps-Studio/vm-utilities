@@ -284,6 +284,9 @@ interface PranayamaDao {
 
 @Dao
 interface HabitDao {
+    @Query("SELECT * FROM habits WHERE archived = 0 AND alarmEnabled = 1")
+    suspend fun getActiveWithAlarm(): List<HabitEntity>
+
     @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY sortOrder ASC, id ASC")
     fun observeActive(): Flow<List<HabitEntity>>
 
