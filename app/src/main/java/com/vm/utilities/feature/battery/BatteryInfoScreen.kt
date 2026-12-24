@@ -4,23 +4,30 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.BatteryManager
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,7 +39,6 @@ import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.core.ui.SoftCard
-import androidx.compose.material3.TopAppBarDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +50,7 @@ fun BatteryInfoScreen(
     val live by viewModel.liveSnapshot.collectAsState()
     val context = LocalContext.current
     val na = stringResource(R.string.not_available)
+    val copiedMsg = stringResource(R.string.copied)
 
     val statusText = when (live.status) {
         BatteryManager.BATTERY_STATUS_CHARGING -> stringResource(R.string.battery_status_charging)
@@ -82,20 +89,33 @@ fun BatteryInfoScreen(
         stringResource(R.string.info_charge_time) to (live.chargeTimeRemainingMs?.let { FormatUtils.formatDurationMs(it) } ?: na)
     )
 
+    val copyAll = {
+        val text = rows.joinToString("
+") { "${it.first}: ${it.second}" }
+        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cb.setPrimaryClip(ClipData.newPlainText("Battery Info", text))
+        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 title = { Text(stringResource(R.string.battery_info)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = copyAll) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.info_copy_all))
                     }
                 }
             )
@@ -113,15 +133,12 @@ fun BatteryInfoScreen(
             SoftCard(modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.info_health_note), modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             }
-            Button(
-                onClick = {
-                    val text = rows.joinToString("\n") { "${it.first}: ${it.second}" }
-                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cb.setPrimaryClip(ClipData.newPlainText("Battery Info", text))
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.info_copy_all))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                OutlinedButton(onClick = copyAll) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.info_copy_all))
+                }
             }
         }
     }

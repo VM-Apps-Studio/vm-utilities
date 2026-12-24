@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -16,13 +17,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,12 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
-import com.vm.utilities.core.ui.SoftInputField
-import androidx.compose.material3.FilledTonalButton
-import com.vm.utilities.core.ui.TonalSwitch
 import com.vm.utilities.core.ui.SoftCard
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.TopAppBarDefaults
+import com.vm.utilities.core.ui.TonalSwitch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,13 +72,13 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 title = { Text(stringResource(R.string.settings_backup)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -135,7 +135,10 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             }
 
             FilledTonalButton(
-                onClick = { showEraseDialog = true },
+                onClick = {
+                    eraseConfirmText = ""
+                    showEraseDialog = true
+                },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) {
@@ -145,10 +148,11 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     pendingRestore?.let { preview ->
-        val summary = preview.counts.entries.joinToString("\n") { "${it.key}: ${it.value}" }
+        val summary = preview.counts.entries.joinToString("
+") { "${it.key}: ${it.value}" }
         AlertDialog(
-        shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             onDismissRequest = viewModel::dismissRestorePreview,
             title = { Text(stringResource(R.string.restore_confirm_title)) },
             text = { Text(stringResource(R.string.restore_confirm_counts, summary)) },
@@ -166,35 +170,49 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     if (showEraseDialog) {
+        val canDelete = eraseConfirmText.trim().equals("ERASE", ignoreCase = true)
         AlertDialog(
-        shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            onDismissRequest = { showEraseDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onDismissRequest = {
+                showEraseDialog = false
+                eraseConfirmText = ""
+            },
             title = { Text(stringResource(R.string.erase_all)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.erase_confirm_hint))
-                    SoftInputField(
+                    OutlinedTextField(
                         value = eraseConfirmText,
                         onValueChange = { eraseConfirmText = it },
-                        singleLine = true
+                        placeholder = { Text("ERASE") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = eraseConfirmText.trim().equals("ERASE", ignoreCase = true),
+                    enabled = canDelete,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    ),
                     onClick = {
                         showEraseDialog = false
                         eraseConfirmText = ""
                         viewModel.eraseAll(eraseDone)
                     }
                 ) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEraseDialog = false }) {
+                TextButton(onClick = {
+                    showEraseDialog = false
+                    eraseConfirmText = ""
+                }) {
                     Text(stringResource(R.string.cancel))
                 }
             }

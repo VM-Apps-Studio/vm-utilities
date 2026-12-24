@@ -32,15 +32,8 @@
     <string name="export_csv">Export CSV</string>
 
     <string name="home_scan_qr">Scan QR</string>
-    <string name="home_today">Today</string>
-    <string name="home_next_medicine">Next medicine</string>
-    <string name="home_no_medicine_today">No pending medicine today</string>
-    <string name="home_water_progress">Water progress</string>
-    <string name="home_bills_due">Bills due (7 days)</string>
-    <string name="home_bills_overdue">Overdue: %1$d</string>
-    <string name="home_emergency_card">Emergency Card</string>
-    <string name="home_emergency_card_hint">One-tap view for urgent help</string>
-    <string name="home_no_card">Set up your Emergency Card</string>
+<string name="home_emergency_card">Emergency Card</string>
+<string name="home_no_card">Set up your Emergency Card</string>
 
     <string name="ch_charging_alarm_name">Charging alarms</string>
     <string name="ch_charging_alarm_desc">High-priority alerts for charge level, low battery and overheat alarms</string>
@@ -347,10 +340,8 @@
     <string name="bill_category">Category</string>
     <string name="bill_categories">Manage categories</string>
     <string name="bill_amount">Amount (₹, optional)</string>
-    <string name="bill_first_due">First due date (yyyy-MM-dd)</string>
-    <string name="bill_repeat">Repeat</string>
-    <string name="bill_repeat_none">No repeat</string>
-    <string name="bill_repeat_monthly">Monthly</string>
+<string name="bill_repeat">Repeat</string>
+<string name="bill_repeat_monthly">Monthly</string>
     <string name="bill_repeat_quarterly">Quarterly</string>
     <string name="bill_repeat_yearly">Yearly</string>
     <string name="bill_mark_paid">Mark paid</string>
@@ -440,9 +431,7 @@
     <string name="update_check_failed">Could not check for updates. Please check your internet connection.</string>
     <string name="update_download_failed">Update download failed or the file was invalid.</string>
     <string name="update_install_permission_toast">Please allow "Install unknown apps" for VM Utilities, then return to finish installing.</string>
-    <string name="dashboard_subtitle">Your offline toolkit</string>
-    <string name="dashboard_tools_header">Tools</string>
-    <string name="dashboard_qr_sub">Scan, create &amp; wallet</string>
+<string name="dashboard_qr_sub">Scan, create &amp; wallet</string>
     <string name="dashboard_info_sub">Card &amp; device</string>
     <string name="settings_accent_color">Accent color</string>
     <string name="settings_amoled_black">AMOLED pure black</string>
@@ -453,8 +442,7 @@
     <string name="scanner_box_small">Small</string>
     <string name="scanner_box_normal">Normal</string>
     <string name="dashboard_emergency_short">Emergency</string>
-    <string name="dashboard_reminders_sub">Water %1$d%% · Bills %2$d</string>
-    <string name="alarm_snooze_for">Snooze for %1$d min</string>
+<string name="alarm_snooze_for">Snooze for %1$d min</string>
     <string name="alarm_swipe_up_stop">Swipe up to stop</string>
     <string name="rel_notif_sent">Test notification sent!</string>
     <string name="rel_notif_perm_needed">Please allow Notification permission first.</string>
@@ -506,18 +494,14 @@
     <string name="tool_scan_sub">Fast offline scanner</string>
     <string name="tool_reminders_sub">Medicine, water &amp; bills</string>
     <string name="tool_emergency_sub">Blood group &amp; contacts</string>
-    <string name="home_search_tools">Search tools…</string>
-    <string name="home_no_tools_found">No matching tools found.</string>
-
-    <!-- v1.8.1 Today at a Glance 3-pill strip -->
+<!-- v1.8.1 Today at a Glance 3-pill strip -->
     <string name="glance_battery">Battery</string>
     <string name="glance_water">Water</string>
     <string name="glance_bills">Bills due</string>
 
     <!-- v1.8.4 Honest Fast Charge Shortcuts & Heat Tips -->
     <string name="battery_fast_charge_title">Fast Charge Shortcuts</string>
-    <string name="battery_fast_charge_desc">Open real phone settings to reduce background drain</string>
-    <string name="battery_sc_saver">Battery Saver</string>
+<string name="battery_sc_saver">Battery Saver</string>
     <string name="battery_sc_saver_desc">Stops background sync while charging</string>
     <string name="battery_sc_display">Display &amp; Brightness</string>
     <string name="battery_sc_display_desc">Lower screen brightness or timeout</string>
@@ -530,8 +514,7 @@
 
     <!-- v1.8.5 Voice Alert TTS fix & inline Tone Picker -->
     <string name="battery_test_voice">Test voice</string>
-    <string name="battery_choose_tone">Choose tone</string>
-    <string name="battery_tone_saved">Alarm tone updated</string>
+<string name="battery_tone_saved">Alarm tone updated</string>
     <string name="battery_voice_failed">Voice engine unavailable on this phone</string>
     <string name="battery_voice_sample">Battery reached %1$d percent. Please unplug the charger.</string>
     <string name="battery_saved_tone_label">Saved tone: %1$s</string>
@@ -677,4 +660,6 @@
     <string name="cat_desc_personal">Emergency card &amp; device information</string>
     <string name="home_tagline">Your offline toolkit</string>
     <string name="dashboard_search_hint">Search tools...</string>
+    <string name="home_tool_singular">tool</string>
+    <string name="drawer_backup_short">Backup &amp; Restore</string>
 </resources>

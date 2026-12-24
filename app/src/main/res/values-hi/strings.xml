@@ -32,15 +32,8 @@
     <string name="export_csv">CSV निर्यात</string>
 
     <string name="home_scan_qr">QR स्कैन करें</string>
-    <string name="home_today">आज</string>
-    <string name="home_next_medicine">अगली दवा</string>
-    <string name="home_no_medicine_today">आज कोई लंबित दवा नहीं</string>
-    <string name="home_water_progress">पानी की प्रगति</string>
-    <string name="home_bills_due">देय बिल (7 दिन)</string>
-    <string name="home_bills_overdue">बकाया: %1$d</string>
-    <string name="home_emergency_card">आपातकालीन कार्ड</string>
-    <string name="home_emergency_card_hint">ज़रूरत में तुरंत देखने के लिए</string>
-    <string name="home_no_card">अपना आपातकालीन कार्ड बनाएं</string>
+<string name="home_emergency_card">आपातकालीन कार्ड</string>
+<string name="home_no_card">अपना आपातकालीन कार्ड बनाएं</string>
 
     <string name="ch_charging_alarm_name">चार्जिंग अलार्म</string>
     <string name="ch_charging_alarm_desc">चार्ज स्तर, कम बैटरी और ज़्यादा गर्मी के उच्च प्राथमिकता अलार्म</string>
@@ -347,10 +340,8 @@
     <string name="bill_category">श्रेणी</string>
     <string name="bill_categories">श्रेणियाँ बदलें</string>
     <string name="bill_amount">राशि (₹, वैकल्पिक)</string>
-    <string name="bill_first_due">पहली देय तारीख (yyyy-MM-dd)</string>
-    <string name="bill_repeat">दोहराव</string>
-    <string name="bill_repeat_none">एक बार</string>
-    <string name="bill_repeat_monthly">मासिक</string>
+<string name="bill_repeat">दोहराव</string>
+<string name="bill_repeat_monthly">मासिक</string>
     <string name="bill_repeat_quarterly">तिमाही</string>
     <string name="bill_repeat_yearly">वार्षिक</string>
     <string name="bill_mark_paid">भुगतान हो गया</string>
@@ -440,9 +431,7 @@
     <string name="update_check_failed">अपडेट जांचने में समस्या आई। कृपया इंटरनेट कनेक्शन जांचें।</string>
     <string name="update_download_failed">अपडेट डाउनलोड विफल रहा या फ़ाइल अमान्य थी।</string>
     <string name="update_install_permission_toast">कृपया VM Utilities के लिए "अज्ञात ऐप्स इंस्टॉल करें" अनुमति दें, फिर वापस आकर इंस्टॉल पूरा करें।</string>
-    <string name="dashboard_subtitle">आपका ऑफ़लाइन टूलकिट</string>
-    <string name="dashboard_tools_header">टूल्स</string>
-    <string name="dashboard_qr_sub">स्कैन, बनाएं और वॉलेट</string>
+<string name="dashboard_qr_sub">स्कैन, बनाएं और वॉलेट</string>
     <string name="dashboard_info_sub">कार्ड और डिवाइस</string>
     <string name="settings_accent_color">एक्सेंट रंग</string>
     <string name="settings_amoled_black">AMOLED गहरा काला</string>
@@ -453,8 +442,7 @@
     <string name="scanner_box_small">छोटा</string>
     <string name="scanner_box_normal">सामान्य</string>
     <string name="dashboard_emergency_short">इमरजेंसी</string>
-    <string name="dashboard_reminders_sub">पानी %1$d%% · बिल %2$d</string>
-    <string name="alarm_snooze_for">%1$d मिनट के लिए स्नूज़ करें</string>
+<string name="alarm_snooze_for">%1$d मिनट के लिए स्नूज़ करें</string>
     <string name="alarm_swipe_up_stop">बंद करने के लिए ऊपर स्वाइप करें</string>
     <string name="rel_notif_sent">टेस्ट नोटिफिकेशन भेज दिया गया!</string>
     <string name="rel_notif_perm_needed">कृपया पहले नोटिफिकेशन अनुमति चालू करें।</string>
@@ -506,18 +494,14 @@
     <string name="tool_scan_sub">तेज़ ऑफ़लाइन स्कैनर</string>
     <string name="tool_reminders_sub">दवा, पानी और बिल</string>
     <string name="tool_emergency_sub">ब्लड ग्रुप और संपर्क</string>
-    <string name="home_search_tools">टूल खोजें…</string>
-    <string name="home_no_tools_found">कोई मिलता-जुलता टूल नहीं मिला।</string>
-
-    <!-- v1.8.1 Today at a Glance 3-pill strip -->
+<!-- v1.8.1 Today at a Glance 3-pill strip -->
     <string name="glance_battery">बैटरी</string>
     <string name="glance_water">पानी</string>
     <string name="glance_bills">बाकी बिल</string>
 
     <!-- v1.8.4 Honest Fast Charge Shortcuts & Heat Tips -->
     <string name="battery_fast_charge_title">फ़ास्ट चार्ज शॉर्टकट</string>
-    <string name="battery_fast_charge_desc">बैकग्राउंड खपत घटाने के लिए फ़ोन की असली सेटिंग खोलें</string>
-    <string name="battery_sc_saver">बैटरी सेवर</string>
+<string name="battery_sc_saver">बैटरी सेवर</string>
     <string name="battery_sc_saver_desc">चार्जिंग के वक्त बैकग्राउंड सिंक रोकता है</string>
     <string name="battery_sc_display">डिस्प्ले और ब्राइटनेस</string>
     <string name="battery_sc_display_desc">स्क्रीन की चमक या टाइमआउट कम करें</string>
@@ -530,8 +514,7 @@
 
     <!-- v1.8.5 Voice Alert TTS fix & inline Tone Picker -->
     <string name="battery_test_voice">आवाज़ सुनें</string>
-    <string name="battery_choose_tone">टोन चुनें</string>
-    <string name="battery_tone_saved">अलार्म टोन अपडेट हो गई</string>
+<string name="battery_tone_saved">अलार्म टोन अपडेट हो गई</string>
     <string name="battery_voice_failed">इस फ़ोन पर वॉइस इंजन उपलब्ध नहीं है</string>
     <string name="battery_voice_sample">बैटरी %1$d प्रतिशत हो गई है, कृपया चार्जर हटा दें।</string>
     <string name="battery_saved_tone_label">सेव टोन: %1$s</string>
@@ -677,4 +660,6 @@
     <string name="cat_desc_personal">आपातकालीन कार्ड और डिवाइस जानकारी</string>
     <string name="home_tagline">आपका ऑफ़लाइन टूलकिट</string>
     <string name="dashboard_search_hint">टूल्स खोजें...</string>
+    <string name="home_tool_singular">टूल</string>
+    <string name="drawer_backup_short">बैकअप व रीस्टोर</string>
 </resources>
