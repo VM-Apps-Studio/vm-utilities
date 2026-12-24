@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,6 +93,7 @@ fun HomeScreen(
     onOpenEmergencyCard: () -> Unit,
     onOpenExpenses: () -> Unit = {},
     onOpenPranayama: () -> Unit = {},
+    onOpenHabits: () -> Unit = {},
     onOpenCategory: (ToolCategory) -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenAbout: () -> Unit = {}
@@ -106,7 +108,8 @@ fun HomeScreen(
 
     val today = FormatUtils.todayIso()
     val waterTodayMl = waterLogs.filter { it.date == today }.sumOf { it.ml }
-    val waterPct = if (prefs.waterGoalMl > 0) (waterTodayMl * 100) / prefs.waterGoalMl else 0
+    val waterGlassesDone = waterTodayMl / 250
+    val waterGlassesGoal = if (prefs.waterGoalMl > 0) (prefs.waterGoalMl / 250).coerceAtLeast(1) else 8
     val unpaid = occurrences.filter { it.status != "PAID" }
     val overdueCount = unpaid.count { it.dueDate < today }
 
@@ -118,6 +121,7 @@ fun HomeScreen(
             ToolAction.REMINDERS -> onOpenReminders()
             ToolAction.EXPENSES -> onOpenExpenses()
             ToolAction.PRANAYAMA -> onOpenPranayama()
+            ToolAction.HABITS -> onOpenHabits()
             ToolAction.INFO -> onOpenInfo()
             ToolAction.EMERGENCY_CARD -> onOpenEmergencyCard()
         }
@@ -369,8 +373,8 @@ fun HomeScreen(
                             )
                             CompactGlanceCard(
                                 icon = Icons.Outlined.WaterDrop,
-                                value = "$waterPct%",
-                                label = stringResource(R.string.glance_water),
+                                value = "$waterGlassesDone/$waterGlassesGoal",
+                                label = stringResource(R.string.glance_water_glasses),
                                 isAlert = false,
                                 onClick = onOpenReminders,
                                 modifier = Modifier.weight(1f)
@@ -429,7 +433,7 @@ fun HomeScreen(
                                         val label = if (count == 1) "1 $toolSingular" else "$count $toolsPlural"
                                         CompactCategoryCard(
                                             icon = cat.icon,
-                                            title = stringResource(cat.shortTitleRes),
+                                            title = stringResource(cat.titleRes),
                                             countText = label,
                                             onClick = { onOpenCategory(cat) },
                                             modifier = Modifier.weight(1f)
@@ -457,29 +461,34 @@ private fun CompactGlanceCard(
 ) {
     val accent = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Surface(
-        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(accent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
+                }
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1
+                )
             }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isAlert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
-                maxLines = 1
-            )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -543,7 +552,10 @@ private fun CompactCategoryCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -561,12 +573,11 @@ private fun CompactCategoryCard(
                     modifier = Modifier.size(18.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 2
                 )
                 Text(
                     text = countText,

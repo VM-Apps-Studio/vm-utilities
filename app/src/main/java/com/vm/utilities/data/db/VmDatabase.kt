@@ -29,9 +29,11 @@ import kotlinx.coroutines.launch
         EmergencyCardEntity::class,
         ExpenseEntity::class,
         PranayamaPatternEntity::class,
-        PranayamaSessionEntity::class
+        PranayamaSessionEntity::class,
+        HabitEntity::class,
+        HabitLogEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class VmDatabase : RoomDatabase() {
@@ -41,6 +43,7 @@ abstract class VmDatabase : RoomDatabase() {
     abstract fun infoDao(): InfoDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun pranayamaDao(): PranayamaDao
+    abstract fun habitDao(): HabitDao
 
     companion object {
         @Volatile
@@ -104,6 +107,42 @@ abstract class VmDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `habits` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `polarity` TEXT NOT NULL,
+                        `slot` TEXT NOT NULL,
+                        `daysCsv` TEXT NOT NULL,
+                        `targetLabel` TEXT NOT NULL,
+                        `startTime` TEXT NOT NULL,
+                        `endTime` TEXT NOT NULL,
+                        `alarmEnabled` INTEGER NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `archived` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `habit_logs` (
+                        `habitId` INTEGER NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`habitId`, `dateIso`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         val DEFAULT_BILL_CATEGORIES = listOf(
             "Electricity", "Water", "Mobile Recharge", "DTH/Internet",
             "EMI/Loan", "Insurance", "Rent", "Credit Card", "Subscription", "Other"
@@ -144,7 +183,7 @@ abstract class VmDatabase : RoomDatabase() {
                     VmDatabase::class.java,
                     "vm_utilities.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

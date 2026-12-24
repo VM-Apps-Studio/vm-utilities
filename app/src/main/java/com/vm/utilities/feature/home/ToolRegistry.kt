@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
@@ -34,6 +35,7 @@ enum class ToolAction {
     REMINDERS,
     EXPENSES,
     PRANAYAMA,
+    HABITS,
     INFO,
     EMERGENCY_CARD
 }
@@ -106,6 +108,15 @@ object ToolRegistry {
             subtitleRes = R.string.tool_pranayama_sub,
             icon = Icons.Outlined.SelfImprovement,
             action = ToolAction.PRANAYAMA,
+            isAccent = true
+        ),
+        ToolDefinition(
+            id = "habits_hub",
+            category = ToolCategory.WELLNESS,
+            titleRes = R.string.habit_title,
+            subtitleRes = R.string.tool_habits_sub,
+            icon = Icons.Outlined.Checklist,
+            action = ToolAction.HABITS,
             isAccent = true
         ),
         ToolDefinition(

@@ -280,3 +280,46 @@ interface PranayamaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: PranayamaSessionEntity): Long
 }
+
+
+@Dao
+interface HabitDao {
+    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY sortOrder ASC, id ASC")
+    fun observeActive(): Flow<List<HabitEntity>>
+
+    @Query("SELECT * FROM habits WHERE archived = 1 ORDER BY id DESC")
+    fun observeArchived(): Flow<List<HabitEntity>>
+
+    @Query("SELECT * FROM habits WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): HabitEntity?
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM habits WHERE slot = :slot")
+    suspend fun maxSortOrderInSlot(slot: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(habit: HabitEntity): Long
+
+    @Query("UPDATE habits SET sortOrder = :order WHERE id = :id")
+    suspend fun updateSortOrder(id: Long, order: Int)
+
+    @Query("UPDATE habits SET archived = :archived WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean)
+
+    @Delete
+    suspend fun deleteHabit(habit: HabitEntity)
+
+    @Query("DELETE FROM habit_logs WHERE habitId = :habitId")
+    suspend fun deleteLogsForHabit(habitId: Long)
+
+    @Query("SELECT * FROM habit_logs WHERE dateIso = :dateIso")
+    fun observeLogsForDate(dateIso: String): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_logs ORDER BY dateIso DESC")
+    fun observeAllLogs(): Flow<List<HabitLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLog(log: HabitLogEntity)
+
+    @Query("DELETE FROM habit_logs WHERE habitId = :habitId AND dateIso = :dateIso")
+    suspend fun deleteLog(habitId: Long, dateIso: String)
+}

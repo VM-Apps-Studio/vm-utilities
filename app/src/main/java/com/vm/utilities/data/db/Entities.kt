@@ -194,3 +194,30 @@ data class PranayamaSessionEntity(
     val dateIso: String,
     val completedAt: Long = System.currentTimeMillis()
 )
+
+
+@Entity(tableName = "habits")
+data class HabitEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val polarity: String = "DO",
+    val slot: String = "MORNING",
+    val daysCsv: String = "1,2,3,4,5,6,7",
+    val targetLabel: String = "",
+    val startTime: String = "",
+    val endTime: String = "",
+    val alarmEnabled: Boolean = false,
+    val note: String = "",
+    val sortOrder: Int = 0,
+    val archived: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "habit_logs", primaryKeys = ["habitId", "dateIso"])
+data class HabitLogEntity(
+    val habitId: Long,
+    val dateIso: String,
+    val status: String = "DONE",
+    val note: String = "",
+    val updatedAt: Long = System.currentTimeMillis()
+)

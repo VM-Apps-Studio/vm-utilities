@@ -98,6 +98,10 @@ import com.vm.utilities.feature.pranayama.PranayamaHistoryScreen
 import com.vm.utilities.feature.pranayama.PranayamaHubScreen
 import com.vm.utilities.feature.pranayama.PranayamaSessionScreen
 import com.vm.utilities.feature.pranayama.PranayamaViewModel
+import com.vm.utilities.feature.habits.HabitEditorScreen
+import com.vm.utilities.feature.habits.HabitHistoryScreen
+import com.vm.utilities.feature.habits.HabitHubScreen
+import com.vm.utilities.feature.habits.HabitViewModel
 import com.vm.utilities.feature.expenses.ExpensesHubScreen
 import com.vm.utilities.feature.info.MyInfoViewModel
 import com.vm.utilities.feature.qr.QrGeneratorScreen
@@ -139,6 +143,7 @@ class MainActivity : AppCompatActivity() {
             val infoVm: MyInfoViewModel = viewModel()
             val expenseVm: ExpenseViewModel = viewModel()
             val pranaVm: PranayamaViewModel = viewModel()
+            val habitVm: HabitViewModel = viewModel()
             val prefs by settingsVm.prefs.collectAsState()
             val baseContext = LocalContext.current
             val localizedContext = remember(baseContext, prefs.language) {
@@ -150,7 +155,7 @@ class MainActivity : AppCompatActivity() {
                     accentColor = prefs.accentColor,
                     amoledBlack = prefs.amoledBlack
                 ) {
-                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm, pranaVm)
+                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm, pranaVm, habitVm)
                 }
             }
         }
@@ -165,7 +170,8 @@ private fun VmRootScaffold(
     remindersVm: RemindersViewModel,
     infoVm: MyInfoViewModel,
     expenseVm: ExpenseViewModel,
-    pranaVm: PranayamaViewModel
+    pranaVm: PranayamaViewModel,
+    habitVm: HabitViewModel
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -292,6 +298,7 @@ private fun VmRootScaffold(
                     onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
                     onOpenExpenses = { navController.navigate(Routes.EXPENSES) },
                     onOpenPranayama = { navController.navigate(Routes.PRANAYAMA) },
+                    onOpenHabits = { navController.navigate(Routes.HABITS) },
                     onOpenCategory = { cat -> navController.navigate(Routes.category(cat.name)) },
                     onOpenBackup = { navController.navigate(Routes.BACKUP) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) }
@@ -313,6 +320,7 @@ private fun VmRootScaffold(
                             ToolAction.REMINDERS -> navController.navigate(Routes.REMINDERS)
                             ToolAction.EXPENSES -> navController.navigate(Routes.EXPENSES)
                             ToolAction.PRANAYAMA -> navController.navigate(Routes.PRANAYAMA)
+                            ToolAction.HABITS -> navController.navigate(Routes.HABITS)
                             ToolAction.INFO -> navController.navigate(Routes.INFO)
                             ToolAction.EMERGENCY_CARD -> openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD)
                         }
@@ -468,6 +476,29 @@ private fun VmRootScaffold(
                 )
             }
 
+            composable(Routes.HABITS) {
+                HabitHubScreen(
+                    viewModel = habitVm,
+                    onAddHabit = { navController.navigate(Routes.habitEditor(0L)) },
+                    onEditHabit = { navController.navigate(Routes.habitEditor(it)) },
+                    onOpenHistory = { navController.navigate(Routes.HABIT_HISTORY) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.HABIT_HISTORY) {
+                HabitHistoryScreen(
+                    viewModel = habitVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Routes.HABIT_EDITOR, arguments = listOf(navArgument("habitId") { type = NavType.LongType })) {
+                val id = it.arguments?.getLong("habitId") ?: 0L
+                HabitEditorScreen(
+                    habitId = id,
+                    viewModel = habitVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
             composable(Routes.INFO) {
                 MyInfoScreen(
                     onOpenEmergencyCard = { openWithOptionalLock(prefs.appLockEnabled && prefs.lockEmergencyCard, Routes.EMERGENCY_CARD) },
