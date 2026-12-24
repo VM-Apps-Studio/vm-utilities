@@ -1,5 +1,6 @@
 package com.vm.utilities.feature.habits
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,10 +33,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,7 +50,9 @@ import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.data.db.HabitEntity
 import com.vm.utilities.data.db.HabitLogEntity
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -55,9 +64,12 @@ fun HabitHistoryScreen(
 ) {
     val activeHabits by viewModel.activeHabits.collectAsState()
     val allLogs by viewModel.allLogs.collectAsState()
+    val context = LocalContext.current
+    var showMonthView by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
     val last7 = remember(today) { (6 downTo 0).map { today.minusDays(it.toLong()) } }
+    val last28 = remember(today) { (27 downTo 0).map { today.minusDays(it.toLong()) } }
     val logsByHabit = remember(allLogs) { allLogs.groupBy { it.habitId } }
 
     val stats = remember(activeHabits, logsByHabit, today) {
@@ -74,6 +86,24 @@ fun HabitHistoryScreen(
     val avgRate7 = if (stats.isEmpty()) 0 else stats.map { it.rate7 }.average().toInt()
     val avgRate30 = if (stats.isEmpty()) 0 else stats.map { it.rate30 }.average().toInt()
 
+    fun exportCsv() {
+        val sb = StringBuilder()
+        sb.appendLine("Habit,Type,Slot,Date,Status")
+        val habitMap = activeHabits.associateBy { it.id }
+        allLogs.sortedByDescending { it.dateIso }.forEach { log ->
+            val h = habitMap[log.habitId] ?: return@forEach
+            val escTitle = "\"" + h.title.replace("\"", "\"\"") + "\""
+            val escSlot = "\"" + h.slot.replace("\"", "\"\"") + "\""
+            sb.appendLine("$escTitle,${h.polarity},$escSlot,${log.dateIso},${log.status}")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_SUBJECT, "VM Utilities - Habit History")
+            putExtra(Intent.EXTRA_TEXT, sb.toString())
+        }
+        runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -81,12 +111,20 @@ fun HabitHistoryScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 title = { Text(stringResource(R.string.habit_history_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    if (allLogs.isNotEmpty()) {
+                        IconButton(onClick = { exportCsv() }) {
+                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.habit_export_csv))
+                        }
                     }
                 }
             )
@@ -99,21 +137,26 @@ fun HabitHistoryScreen(
         ) {
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatMiniCard(
-                        value = "$avgRate7%",
-                        label = stringResource(R.string.habit_stat_7d),
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatMiniCard(
-                        value = "$avgRate30%",
-                        label = stringResource(R.string.habit_stat_30d),
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatMiniCard(
-                        value = "$bestStreak",
-                        label = stringResource(R.string.habit_stat_best_streak),
-                        modifier = Modifier.weight(1f)
-                    )
+                    StatMiniCard(value = "$avgRate7%", label = stringResource(R.string.habit_stat_7d), modifier = Modifier.weight(1f))
+                    StatMiniCard(value = "$avgRate30%", label = stringResource(R.string.habit_stat_30d), modifier = Modifier.weight(1f))
+                    StatMiniCard(value = "$bestStreak", label = stringResource(R.string.habit_stat_best_streak), modifier = Modifier.weight(1f))
+                }
+            }
+
+            if (stats.isNotEmpty()) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !showMonthView,
+                            onClick = { showMonthView = false },
+                            label = { Text(stringResource(R.string.habit_view_7d)) }
+                        )
+                        FilterChip(
+                            selected = showMonthView,
+                            onClick = { showMonthView = true },
+                            label = { Text(stringResource(R.string.habit_view_28d)) }
+                        )
+                    }
                 }
             }
 
@@ -155,41 +198,46 @@ fun HabitHistoryScreen(
                                     )
                                 }
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                last7.forEach { d ->
-                                    val iso = d.toString()
-                                    val scheduled = HabitConstants.isScheduledOn(item.habit.daysCsv, d.dayOfWeek.value)
-                                    val st = item.logMap[iso]?.status
-                                    val dayLetter = d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(22.dp)
-                                                .clip(CircleShape)
-                                                .then(
-                                                    when {
-                                                        st == HabitConstants.STATUS_DONE ->
-                                                            Modifier.background(MaterialTheme.colorScheme.primary)
-                                                        st == HabitConstants.STATUS_SKIPPED ->
-                                                            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                                        !scheduled ->
-                                                            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f))
-                                                        else ->
-                                                            Modifier.border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                                    }
-                                                )
-                                        )
-                                        Text(
-                                            text = dayLetter,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                            if (!showMonthView) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    last7.forEach { d ->
+                                        val scheduled = HabitConstants.isScheduledOn(item.habit.daysCsv, d.dayOfWeek.value)
+                                        val st = item.logMap[d.toString()]?.status
+                                        val dayLetter = d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            DayStatusCell(status = st, scheduled = scheduled, sizeDp = 22)
+                                            Text(
+                                                text = dayLetter,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    last28.chunked(7).forEach { week ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            week.forEach { d ->
+                                                val scheduled = HabitConstants.isScheduledOn(item.habit.daysCsv, d.dayOfWeek.value)
+                                                val st = item.logMap[d.toString()]?.status
+                                                Box(
+                                                    modifier = Modifier.weight(1f),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    DayStatusCell(status = st, scheduled = scheduled, sizeDp = 18)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -201,6 +249,25 @@ fun HabitHistoryScreen(
     }
 }
 
+@Composable
+private fun DayStatusCell(status: String?, scheduled: Boolean, sizeDp: Int) {
+    val mod = Modifier.size(sizeDp.dp).clip(if (sizeDp >= 22) CircleShape else RoundedCornerShape(5.dp))
+    Box(
+        modifier = mod.then(
+            when {
+                status == HabitConstants.STATUS_DONE ->
+                    Modifier.background(MaterialTheme.colorScheme.primary)
+                status == HabitConstants.STATUS_SKIPPED ->
+                    Modifier.background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f))
+                !scheduled ->
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.30f))
+                else ->
+                    Modifier.border(1.2.dp, MaterialTheme.colorScheme.outlineVariant, if (sizeDp >= 22) CircleShape else RoundedCornerShape(5.dp))
+            }
+        )
+    )
+}
+
 private data class HabitStat(
     val habit: HabitEntity,
     val logMap: Map<String, HabitLogEntity>,
@@ -210,9 +277,7 @@ private data class HabitStat(
 )
 
 private fun effectiveStartDate(habit: HabitEntity, logs: Map<String, HabitLogEntity>): LocalDate {
-    val createdDate = java.time.Instant.ofEpochMilli(habit.createdAt)
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate()
+    val createdDate = Instant.ofEpochMilli(habit.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
     val earliestLog = logs.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.minOrNull()
     return if (earliestLog != null && earliestLog.isBefore(createdDate)) earliestLog else createdDate
 }
@@ -221,7 +286,6 @@ private fun computeStreak(habit: HabitEntity, logs: Map<String, HabitLogEntity>,
     val startDate = effectiveStartDate(habit, logs)
     var streak = 0
     var cursor = today
-    // Allow today to still be pending or skipped without breaking yesterday's active streak
     if (HabitConstants.isScheduledOn(habit.daysCsv, today.dayOfWeek.value) &&
         logs[today.toString()]?.status != HabitConstants.STATUS_DONE
     ) {
@@ -240,7 +304,6 @@ private fun computeStreak(habit: HabitEntity, logs: Map<String, HabitLogEntity>,
                 cursor = cursor.minusDays(1)
             }
             HabitConstants.STATUS_SKIPPED -> {
-                // Skip is neutral — does not increment or break streak
                 cursor = cursor.minusDays(1)
             }
             else -> break
@@ -260,9 +323,7 @@ private fun computeRate(habit: HabitEntity, logs: Map<String, HabitLogEntity>, t
             val st = logs[d.toString()]?.status
             if (st == HabitConstants.STATUS_SKIPPED) continue
             scheduledCount++
-            if (st == HabitConstants.STATUS_DONE) {
-                doneCount++
-            }
+            if (st == HabitConstants.STATUS_DONE) doneCount++
         }
     }
     return if (scheduledCount == 0) 0 else (doneCount * 100) / scheduledCount

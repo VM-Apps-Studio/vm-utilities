@@ -1,6 +1,12 @@
 package com.vm.utilities.feature.habits
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -40,6 +46,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import android.Manifest
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
@@ -77,6 +87,8 @@ fun HabitEditorScreen(
     var title by rememberSaveable(habitId) { mutableStateOf("") }
     var polarity by rememberSaveable(habitId) { mutableStateOf(HabitConstants.POLARITY_DO) }
     var slot by rememberSaveable(habitId) { mutableStateOf(HabitConstants.SLOT_MORNING) }
+    var useCustomSlot by rememberSaveable(habitId) { mutableStateOf(false) }
+    var customSlotText by rememberSaveable(habitId) { mutableStateOf("") }
     var daysCsv by rememberSaveable(habitId) { mutableStateOf(HabitConstants.ALL_DAYS_CSV) }
     val selectedDays = HabitConstants.parseDays(daysCsv)
     var targetLabel by rememberSaveable(habitId) { mutableStateOf("") }
@@ -85,6 +97,8 @@ fun HabitEditorScreen(
     var alarmEnabled by rememberSaveable(habitId) { mutableStateOf(false) }
     var note by rememberSaveable(habitId) { mutableStateOf("") }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    var optionalExpanded by rememberSaveable(habitId) { mutableStateOf(false) }
 
     val notifPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -104,13 +118,22 @@ fun HabitEditorScreen(
                 if (!initialized) {
                     title = h.title
                     polarity = h.polarity
-                    slot = h.slot
+                    if (h.slot in HabitConstants.SLOT_ORDER) {
+                        slot = h.slot
+                        useCustomSlot = false
+                        customSlotText = ""
+                    } else {
+                        slot = HabitConstants.SLOT_ANYTIME
+                        useCustomSlot = true
+                        customSlotText = h.slot
+                    }
                     daysCsv = h.daysCsv
                     targetLabel = h.targetLabel
                     startTime = h.startTime
                     endTime = h.endTime
                     alarmEnabled = h.alarmEnabled
                     note = h.note
+                    optionalExpanded = h.targetLabel.isNotBlank() || h.startTime.isNotBlank() || h.endTime.isNotBlank() || h.alarmEnabled || h.note.isNotBlank()
                     initialized = true
                 }
             }
@@ -120,13 +143,44 @@ fun HabitEditorScreen(
     val dayLabels = if (useHindi) {
         listOf(1 to "सो", 2 to "मं", 3 to "बु", 4 to "गु", 5 to "शु", 6 to "श", 7 to "र")
     } else {
-        listOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
+        listOf(1 to "Mo", 2 to "Tu", 3 to "We", 4 to "Th", 5 to "Fr", 6 to "Sa", 7 to "Su")
     }
 
     val suggestions = if (useHindi) {
         listOf("ध्यान", "योगा", "टहलना", "जिम", "अध्ययन", "भोजन न लेना")
     } else {
         listOf("Meditation", "Yoga", "Walk", "Gym", "Reading", "No Dinner")
+    }
+
+    val isDirty = if (loaded == null) {
+        title.isNotBlank() || targetLabel.isNotBlank() || startTime.isNotBlank() || endTime.isNotBlank() || note.isNotBlank() || alarmEnabled || (useCustomSlot && customSlotText.isNotBlank())
+    } else {
+        val h = loaded!!
+        val effSlot = if (useCustomSlot && customSlotText.isNotBlank()) customSlotText.trim() else slot
+        title != h.title || polarity != h.polarity || effSlot != h.slot || daysCsv != h.daysCsv || targetLabel != h.targetLabel || startTime != h.startTime || endTime != h.endTime || alarmEnabled != h.alarmEnabled || note != h.note
+    }
+    val handleBack: () -> Unit = {
+        if (isDirty) showDiscardDialog = true else onBack()
+    }
+    BackHandler(enabled = isDirty) { showDiscardDialog = true }
+
+    val effectiveSlot = if (useCustomSlot && customSlotText.isNotBlank()) customSlotText.trim() else slot
+    val doSave: () -> Unit = {
+        viewModel.saveHabit(
+            id = habitId,
+            title = title,
+            polarity = polarity,
+            slot = effectiveSlot,
+            daysCsv = HabitConstants.formatDaysCsv(selectedDays),
+            targetLabel = targetLabel,
+            startTime = startTime,
+            endTime = endTime,
+            alarmEnabled = alarmEnabled,
+            note = note,
+            existingOrder = if (loaded != null && loaded!!.slot == effectiveSlot) loaded!!.sortOrder else null,
+            existingCreatedAt = loaded?.createdAt,
+            onDone = onBack
+        )
     }
 
     Scaffold(
@@ -142,8 +196,16 @@ fun HabitEditorScreen(
                     Text(stringResource(if (habitId > 0L) R.string.habit_edit else R.string.habit_add))
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = handleBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = doSave,
+                        enabled = title.isNotBlank()
+                    ) {
+                        Text(stringResource(R.string.save))
                     }
                 }
             )
@@ -197,37 +259,127 @@ fun HabitEditorScreen(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HabitConstants.SLOT_ORDER.forEach { s ->
                     FilterChip(
-                        selected = slot == s,
-                        onClick = { slot = s },
+                        selected = !useCustomSlot && slot == s,
+                        onClick = {
+                            useCustomSlot = false
+                            slot = s
+                        },
                         label = { Text(slotDisplayName(s)) }
                     )
                 }
+                FilterChip(
+                    selected = useCustomSlot,
+                    onClick = { useCustomSlot = true },
+                    label = { Text(stringResource(R.string.habit_slot_custom)) }
+                )
+            }
+            if (useCustomSlot) {
+                OutlinedTextField(
+                    value = customSlotText,
+                    onValueChange = { customSlotText = it },
+                    label = { Text(stringResource(R.string.habit_slot_custom_label)) },
+                    placeholder = { Text(stringResource(R.string.habit_slot_custom_hint)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
-            Text(stringResource(R.string.habit_days_label), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.habit_days_label), style = MaterialTheme.typography.bodyMedium)
+                FilterChip(
+                    selected = selectedDays.size == 7,
+                    onClick = { daysCsv = HabitConstants.ALL_DAYS_CSV },
+                    label = { Text(stringResource(R.string.habit_days_all)) }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 dayLabels.forEach { (iso, label) ->
-                    FilterChip(
-                        selected = iso in selectedDays,
-                        onClick = {
-                            val next = if (iso in selectedDays) {
-                                (selectedDays - iso).ifEmpty { setOf(iso) }
-                            } else {
-                                selectedDays + iso
-                            }
-                            daysCsv = HabitConstants.formatDaysCsv(next)
-                        },
-                        label = { Text(label) }
-                    )
+                    val isSelected = iso in selectedDays
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                val next = if (isSelected) {
+                                    (selectedDays - iso).ifEmpty { setOf(iso) }
+                                } else {
+                                    selectedDays + iso
+                                }
+                                daysCsv = HabitConstants.formatDaysCsv(next)
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
 
-            // Layer 2: Optional Modules
-            Text(
-                text = stringResource(R.string.habit_section_optional),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
+            // Layer 2: Collapsible Optional Modules
+            val optionalSetCount = listOf(
+                targetLabel.isNotBlank(),
+                startTime.isNotBlank() || endTime.isNotBlank(),
+                alarmEnabled,
+                note.isNotBlank()
+            ).count { it }
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { optionalExpanded = !optionalExpanded },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.habit_section_optional),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (optionalSetCount > 0) {
+                            Text(
+                                text = "· " + stringResource(R.string.habit_optional_set, optionalSetCount),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = if (optionalExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            AnimatedVisibility(visible = optionalExpanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+
             OutlinedTextField(
                 value = targetLabel,
                 onValueChange = { targetLabel = it },
@@ -302,24 +454,11 @@ fun HabitEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+                }
+            }
+
             Button(
-                onClick = {
-                    viewModel.saveHabit(
-                        id = habitId,
-                        title = title,
-                        polarity = polarity,
-                        slot = slot,
-                        daysCsv = HabitConstants.formatDaysCsv(selectedDays),
-                        targetLabel = targetLabel,
-                        startTime = startTime,
-                        endTime = endTime,
-                        alarmEnabled = alarmEnabled,
-                        note = note,
-                        existingOrder = if (loaded != null && loaded!!.slot == slot) loaded!!.sortOrder else null,
-                        existingCreatedAt = loaded?.createdAt,
-                        onDone = onBack
-                    )
-                },
+                onClick = doSave,
                 enabled = title.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -410,6 +549,32 @@ fun HabitEditorScreen(
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
                     Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.habit_discard_title)) },
+            text = { Text(stringResource(R.string.habit_discard_msg)) },
+            confirmButton = {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    onClick = {
+                        showDiscardDialog = false
+                        onBack()
+                    }
+                ) {
+                    Text(stringResource(R.string.habit_discard))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.habit_keep_editing))
                 }
             }
         )

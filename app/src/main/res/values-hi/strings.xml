@@ -720,4 +720,19 @@
     <string name="glance_water_glasses">पानी (गिलास)</string>
     <string name="habit_alarm_need_time">कृपया पहले शुरुआत का समय चुनें</string>
     <string name="habit_skipped_label">छोड़ा गया</string>
+    <string name="habit_slot_custom">+ कस्टम</string>
+    <string name="habit_slot_custom_label">कस्टम समय स्लॉट का नाम</string>
+    <string name="habit_slot_custom_hint">जैसे ब्रह्ममुहूर्त, ऑफ़िस के बाद</string>
+    <string name="habit_days_all">सभी</string>
+    <string name="habit_today">आज</string>
+    <string name="habit_yesterday">कल</string>
+    <string name="habit_avoided">बचा</string>
+    <string name="habit_view_7d">7 दिन</string>
+    <string name="habit_view_28d">28 दिन</string>
+    <string name="habit_export_csv">CSV निर्यात</string>
+    <string name="habit_discard_title">बदलाव छोड़ दें?</string>
+    <string name="habit_discard_msg">आपके बदलाव अभी सेव नहीं हुए हैं। बिना सेव किए वापस जाएँ?</string>
+    <string name="habit_discard">छोड़ दें</string>
+    <string name="habit_keep_editing">संपादन जारी रखें</string>
+    <string name="habit_optional_set">%1$d सेट</string>
 </resources>

@@ -720,4 +720,19 @@
     <string name="glance_water_glasses">Water (gl)</string>
     <string name="habit_alarm_need_time">Please select a start time first</string>
     <string name="habit_skipped_label">Skipped</string>
+    <string name="habit_slot_custom">+ Custom</string>
+    <string name="habit_slot_custom_label">Custom time slot name</string>
+    <string name="habit_slot_custom_hint">e.g. Brahmamuhurta, After office</string>
+    <string name="habit_days_all">All</string>
+    <string name="habit_today">Today</string>
+    <string name="habit_yesterday">Yesterday</string>
+    <string name="habit_avoided">Avoided</string>
+    <string name="habit_view_7d">7 days</string>
+    <string name="habit_view_28d">28 days</string>
+    <string name="habit_export_csv">Export CSV</string>
+    <string name="habit_discard_title">Discard changes?</string>
+    <string name="habit_discard_msg">You have unsaved changes. Leave without saving?</string>
+    <string name="habit_discard">Discard</string>
+    <string name="habit_keep_editing">Keep editing</string>
+    <string name="habit_optional_set">%1$d set</string>
 </resources>

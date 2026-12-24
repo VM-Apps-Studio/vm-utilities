@@ -29,15 +29,25 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
     val allLogs: StateFlow<List<HabitLogEntity>> =
         dao.observeAllLogs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val selectedDateIso: MutableStateFlow<String> = MutableStateFlow(FormatUtils.todayIso())
+
     val todayLogs: StateFlow<List<HabitLogEntity>> =
-        todayIso.flatMapLatest { date -> dao.observeLogsForDate(date) }
+        selectedDateIso.flatMapLatest { date -> dao.observeLogsForDate(date) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun refreshToday() {
         val fresh = FormatUtils.todayIso()
         if (todayIso.value != fresh) {
+            val wasToday = selectedDateIso.value == todayIso.value
             todayIso.value = fresh
+            if (wasToday) selectedDateIso.value = fresh
         }
+    }
+
+    fun selectYesterday(useYesterday: Boolean) {
+        val today = java.time.LocalDate.now()
+        todayIso.value = today.toString()
+        selectedDateIso.value = if (useYesterday) today.minusDays(1).toString() else today.toString()
     }
 
     suspend fun getById(id: Long): HabitEntity? = dao.getById(id)
@@ -111,7 +121,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Tap toggles DONE <-> PENDING (clearing SKIPPED to DONE too). */
     fun toggleDone(habitId: Long, currentStatus: String?) {
-        val date = todayIso.value
+        val date = selectedDateIso.value
         viewModelScope.launch {
             if (currentStatus == HabitConstants.STATUS_DONE) {
                 dao.deleteLog(habitId, date)
@@ -123,7 +133,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Long-press toggles SKIPPED <-> PENDING (neutral for streaks). */
     fun toggleSkipped(habitId: Long, currentStatus: String?) {
-        val date = todayIso.value
+        val date = selectedDateIso.value
         viewModelScope.launch {
             if (currentStatus == HabitConstants.STATUS_SKIPPED) {
                 dao.deleteLog(habitId, date)

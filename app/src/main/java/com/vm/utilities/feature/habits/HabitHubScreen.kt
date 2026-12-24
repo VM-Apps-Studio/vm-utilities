@@ -39,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,8 +110,10 @@ fun HabitHubScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val todayIso by viewModel.todayIso.collectAsState()
-    val todayDow = remember(todayIso) {
-        runCatching { java.time.LocalDate.parse(todayIso).dayOfWeek.value }.getOrDefault(HabitConstants.todayIsoDayOfWeek())
+    val selectedDateIso by viewModel.selectedDateIso.collectAsState()
+    val isYesterday = selectedDateIso != todayIso
+    val todayDow = remember(selectedDateIso) {
+        runCatching { java.time.LocalDate.parse(selectedDateIso).dayOfWeek.value }.getOrDefault(HabitConstants.todayIsoDayOfWeek())
     }
 
     val logMap = remember(todayLogs) { todayLogs.associateBy { it.habitId } }
@@ -123,12 +126,24 @@ fun HabitHubScreen(
     val progress = if (scheduledToday.isNotEmpty()) doneToday.toFloat() / scheduledToday.size else 0f
 
     val grouped = remember(activeHabits) {
-        HabitConstants.SLOT_ORDER.mapNotNull { slot ->
+        val standard = HabitConstants.SLOT_ORDER.mapNotNull { slot ->
             val list = activeHabits
                 .filter { it.slot == slot }
                 .sortedWith(compareBy<HabitEntity> { it.sortOrder }.thenBy { it.id })
             if (list.isEmpty()) null else slot to list
         }
+        val customSlots = activeHabits
+            .map { it.slot }
+            .filter { it !in HabitConstants.SLOT_ORDER }
+            .distinct()
+            .sorted()
+        val custom = customSlots.map { slot ->
+            val list = activeHabits
+                .filter { it.slot == slot }
+                .sortedWith(compareBy<HabitEntity> { it.sortOrder }.thenBy { it.id })
+            slot to list
+        }
+        standard + custom
     }
 
     Scaffold(
@@ -205,6 +220,18 @@ fun HabitHubScreen(
                                 progress = { progress },
                                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp))
                             )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = !isYesterday,
+                                    onClick = { viewModel.selectYesterday(false) },
+                                    label = { Text(stringResource(R.string.habit_today)) }
+                                )
+                                FilterChip(
+                                    selected = isYesterday,
+                                    onClick = { viewModel.selectYesterday(true) },
+                                    label = { Text(stringResource(R.string.habit_yesterday)) }
+                                )
+                            }
                             if (reorderMode) {
                                 Text(
                                     text = stringResource(R.string.habit_reorder_hint),
@@ -479,7 +506,7 @@ private fun HabitRowCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 val metaParts = buildList {
-                    if (isAvoid) add(stringResource(R.string.habit_polarity_avoid))
+                    if (isAvoid) add(stringResource(if (isDone) R.string.habit_avoided else R.string.habit_polarity_avoid))
                     if (habit.startTime.isNotBlank()) {
                         add(if (habit.endTime.isNotBlank()) "${habit.startTime}–${habit.endTime}" else habit.startTime)
                     }
@@ -532,5 +559,6 @@ fun slotDisplayName(slot: String): String = when (slot) {
     HabitConstants.SLOT_AFTERNOON -> stringResource(R.string.habit_slot_afternoon)
     HabitConstants.SLOT_EVENING -> stringResource(R.string.habit_slot_evening)
     HabitConstants.SLOT_NIGHT -> stringResource(R.string.habit_slot_night)
-    else -> stringResource(R.string.habit_slot_anytime)
+    HabitConstants.SLOT_ANYTIME -> stringResource(R.string.habit_slot_anytime)
+    else -> slot.ifBlank { stringResource(R.string.habit_slot_anytime) }
 }
