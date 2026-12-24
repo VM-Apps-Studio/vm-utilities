@@ -90,8 +90,7 @@ fun BatteryInfoScreen(
     )
 
     val copyAll = {
-        val text = rows.joinToString("
-") { "${it.first}: ${it.second}" }
+        val text = rows.joinToString("\n") { "${it.first}: ${it.second}" }
         val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cb.setPrimaryClip(ClipData.newPlainText("Battery Info", text))
         Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()

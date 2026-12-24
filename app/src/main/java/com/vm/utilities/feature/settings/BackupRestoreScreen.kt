@@ -148,8 +148,7 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     pendingRestore?.let { preview ->
-        val summary = preview.counts.entries.joinToString("
-") { "${it.key}: ${it.value}" }
+        val summary = preview.counts.entries.joinToString("\n") { "${it.key}: ${it.value}" }
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
