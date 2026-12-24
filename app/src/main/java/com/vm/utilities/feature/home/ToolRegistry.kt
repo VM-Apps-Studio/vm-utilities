@@ -15,15 +15,16 @@ import com.vm.utilities.R
 
 enum class ToolCategory(
     @StringRes val titleRes: Int,
+    @StringRes val shortTitleRes: Int,
     @StringRes val descRes: Int,
     val icon: ImageVector
 ) {
-    POWER_DEVICE(R.string.cat_power_device, R.string.cat_desc_power, Icons.Outlined.BatteryChargingFull),
-    QR_LINKS(R.string.cat_qr_links, R.string.cat_desc_qr, Icons.Outlined.QrCode2),
-    REMINDERS(R.string.cat_reminders, R.string.cat_desc_reminders, Icons.Outlined.Notifications),
-    MONEY(R.string.cat_money, R.string.cat_desc_money, Icons.Outlined.AccountBalanceWallet),
-    WELLNESS(R.string.cat_wellness, R.string.cat_desc_wellness, Icons.Outlined.SelfImprovement),
-    PERSONAL(R.string.cat_personal, R.string.cat_desc_personal, Icons.Outlined.Person)
+    POWER_DEVICE(R.string.cat_power_device, R.string.cat_short_power, R.string.cat_desc_power, Icons.Outlined.BatteryChargingFull),
+    QR_LINKS(R.string.cat_qr_links, R.string.cat_short_qr, R.string.cat_desc_qr, Icons.Outlined.QrCode2),
+    REMINDERS(R.string.cat_reminders, R.string.cat_short_reminders, R.string.cat_desc_reminders, Icons.Outlined.Notifications),
+    MONEY(R.string.cat_money, R.string.cat_short_money, R.string.cat_desc_money, Icons.Outlined.AccountBalanceWallet),
+    WELLNESS(R.string.cat_wellness, R.string.cat_short_wellness, R.string.cat_desc_wellness, Icons.Outlined.SelfImprovement),
+    PERSONAL(R.string.cat_personal, R.string.cat_short_personal, R.string.cat_desc_personal, Icons.Outlined.Person)
 }
 
 enum class ToolAction {

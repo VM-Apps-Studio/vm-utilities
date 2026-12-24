@@ -662,4 +662,11 @@
     <string name="dashboard_search_hint">टूल्स खोजें...</string>
     <string name="home_tool_singular">टूल</string>
     <string name="drawer_backup_short">बैकअप व रीस्टोर</string>
+    <string name="cat_short_power">पावर</string>
+    <string name="cat_short_qr">QR व लिंक</string>
+    <string name="cat_short_reminders">रिमाइंडर</string>
+    <string name="cat_short_money">खर्च</string>
+    <string name="cat_short_wellness">स्वास्थ्य</string>
+    <string name="cat_short_personal">सुरक्षा</string>
+    <string name="glance_bill_singular">बिल बाकी</string>
 </resources>

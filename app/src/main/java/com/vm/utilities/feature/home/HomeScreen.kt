@@ -1,6 +1,7 @@
 package com.vm.utilities.feature.home
 
 import android.os.BatteryManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
@@ -282,7 +284,8 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth().height(46.dp),
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -375,7 +378,7 @@ fun HomeScreen(
                             CompactGlanceCard(
                                 icon = Icons.Outlined.ReceiptLong,
                                 value = "${unpaid.size}",
-                                label = stringResource(R.string.glance_bills),
+                                label = stringResource(if (unpaid.size == 1) R.string.glance_bill_singular else R.string.glance_bills),
                                 isAlert = overdueCount > 0,
                                 onClick = onOpenReminders,
                                 modifier = Modifier.weight(1f)
@@ -383,26 +386,27 @@ fun HomeScreen(
                         }
                     }
 
-                    // Quick Access (Pinned tools — 2-column compact grid)
+                    // Quick Access (Pinned tools — compact 4-column icon dock)
                     if (pinnedTools.isNotEmpty()) {
                         item { SectionHeader(title = stringResource(R.string.home_quick_access)) }
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                pinnedTools.chunked(2).forEach { pair ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pinnedTools.chunked(4).forEach { rowItems ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        pair.forEach { tool ->
-                                            CompactTileCard(
+                                        rowItems.forEach { tool ->
+                                            QuickAccessDockTile(
                                                 icon = tool.icon,
                                                 title = stringResource(tool.titleRes),
-                                                isAccent = true,
                                                 onClick = { dispatchTool(tool.action) },
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
-                                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                        repeat((4 - rowItems.size).coerceAtLeast(0)) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
                                     }
                                 }
                             }
@@ -425,7 +429,7 @@ fun HomeScreen(
                                         val label = if (count == 1) "1 $toolSingular" else "$count $toolsPlural"
                                         CompactCategoryCard(
                                             icon = cat.icon,
-                                            title = stringResource(cat.titleRes),
+                                            title = stringResource(cat.shortTitleRes),
                                             countText = label,
                                             onClick = { onOpenCategory(cat) },
                                             modifier = Modifier.weight(1f)
@@ -488,36 +492,36 @@ private fun CompactGlanceCard(
 }
 
 @Composable
-private fun CompactTileCard(
+private fun QuickAccessDockTile(
     icon: ImageVector,
     title: String,
-    isAccent: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = if (isAccent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = MaterialTheme.colorScheme.primary
     Surface(
-        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(accent.copy(alpha = 0.14f)),
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(accent.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

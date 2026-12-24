@@ -662,4 +662,11 @@
     <string name="dashboard_search_hint">Search tools...</string>
     <string name="home_tool_singular">tool</string>
     <string name="drawer_backup_short">Backup &amp; Restore</string>
+    <string name="cat_short_power">Power</string>
+    <string name="cat_short_qr">QR &amp; Links</string>
+    <string name="cat_short_reminders">Reminders</string>
+    <string name="cat_short_money">Expenses</string>
+    <string name="cat_short_wellness">Wellness</string>
+    <string name="cat_short_personal">Safety</string>
+    <string name="glance_bill_singular">Bill due</string>
 </resources>
