@@ -66,6 +66,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.prefs.CustomOptionsStore
+import com.vm.utilities.core.ui.CustomOptionsManagerDialog
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.core.ui.TonalSwitch
 import com.vm.utilities.data.db.HabitEntity
@@ -146,11 +148,18 @@ fun HabitEditorScreen(
         listOf(1 to "Mo", 2 to "Tu", 3 to "We", 4 to "Th", 5 to "Fr", 6 to "Sa", 7 to "Su")
     }
 
-    val suggestions = if (useHindi) {
-        listOf("ध्यान", "योगा", "टहलना", "जिम", "अध्ययन", "भोजन न लेना")
-    } else {
-        listOf("Meditation", "Yoga", "Walk", "Gym", "Reading", "No Dinner")
+    val defaultSuggestions = remember(useHindi) {
+        if (useHindi) listOf("ध्यान", "योगा", "टहलना", "जिम", "अध्ययन", "भोजन न लेना")
+        else listOf("Meditation", "Yoga", "Walk", "Gym", "Reading", "No Dinner")
     }
+    var suggestions by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_HABIT_SUGGESTIONS, defaultSuggestions))
+    }
+    var savedCustomSlots by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_HABIT_CUSTOM_SLOTS, emptyList()))
+    }
+    var showManageSuggestions by rememberSaveable { mutableStateOf(false) }
+    var showManageCustomSlots by rememberSaveable { mutableStateOf(false) }
 
     val isDirty = if (loaded == null) {
         title.isNotBlank() || targetLabel.isNotBlank() || startTime.isNotBlank() || endTime.isNotBlank() || note.isNotBlank() || alarmEnabled || (useCustomSlot && customSlotText.isNotBlank())
@@ -166,6 +175,9 @@ fun HabitEditorScreen(
 
     val effectiveSlot = if (useCustomSlot && customSlotText.isNotBlank()) customSlotText.trim() else slot
     val doSave: () -> Unit = {
+        if (useCustomSlot && customSlotText.isNotBlank()) {
+            savedCustomSlots = CustomOptionsStore.add(context, CustomOptionsStore.KEY_HABIT_CUSTOM_SLOTS, customSlotText.trim())
+        }
         viewModel.saveHabit(
             id = habitId,
             title = title,
@@ -238,6 +250,10 @@ fun HabitEditorScreen(
                     suggestions.forEach { s ->
                         SuggestionChip(onClick = { title = s }, label = { Text(s) })
                     }
+                    SuggestionChip(
+                        onClick = { showManageSuggestions = true },
+                        label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                    )
                 }
             }
 
@@ -267,8 +283,18 @@ fun HabitEditorScreen(
                         label = { Text(slotDisplayName(s)) }
                     )
                 }
+                savedCustomSlots.forEach { cs ->
+                    FilterChip(
+                        selected = useCustomSlot && customSlotText == cs,
+                        onClick = {
+                            useCustomSlot = true
+                            customSlotText = cs
+                        },
+                        label = { Text(cs) }
+                    )
+                }
                 FilterChip(
-                    selected = useCustomSlot,
+                    selected = useCustomSlot && customSlotText !in savedCustomSlots,
                     onClick = { useCustomSlot = true },
                     label = { Text(stringResource(R.string.habit_slot_custom)) }
                 )
@@ -577,6 +603,32 @@ fun HabitEditorScreen(
                     Text(stringResource(R.string.habit_keep_editing))
                 }
             }
+        )
+    }
+
+    if (showManageSuggestions) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.habit_manage_presets),
+            items = suggestions,
+            placeholder = stringResource(R.string.habit_name_label),
+            onAdd = { suggestions = CustomOptionsStore.add(context, CustomOptionsStore.KEY_HABIT_SUGGESTIONS, it, defaultSuggestions) },
+            onRename = { oldV, newV -> suggestions = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_HABIT_SUGGESTIONS, oldV, newV, defaultSuggestions) },
+            onDelete = { suggestions = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_HABIT_SUGGESTIONS, it, defaultSuggestions) },
+            onResetDefaults = { suggestions = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_HABIT_SUGGESTIONS, defaultSuggestions) },
+            onDismiss = { showManageSuggestions = false }
+        )
+    }
+
+    if (showManageCustomSlots) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.habit_slot_custom_label),
+            items = savedCustomSlots,
+            placeholder = stringResource(R.string.habit_slot_custom_hint),
+            onAdd = { savedCustomSlots = CustomOptionsStore.add(context, CustomOptionsStore.KEY_HABIT_CUSTOM_SLOTS, it) },
+            onRename = { oldV, newV -> savedCustomSlots = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_HABIT_CUSTOM_SLOTS, oldV, newV) },
+            onDelete = { savedCustomSlots = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_HABIT_CUSTOM_SLOTS, it) },
+            onResetDefaults = { savedCustomSlots = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_HABIT_CUSTOM_SLOTS) },
+            onDismiss = { showManageCustomSlots = false }
         )
     }
 }

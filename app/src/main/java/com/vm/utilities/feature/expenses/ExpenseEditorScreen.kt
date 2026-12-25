@@ -48,6 +48,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.i18n.FormatUtils
+import com.vm.utilities.core.prefs.CustomOptionsStore
+import com.vm.utilities.core.ui.CustomOptionsManagerDialog
 import com.vm.utilities.core.ui.SoftInputField
 import com.vm.utilities.data.db.ExpenseEntity
 import java.time.Instant
@@ -71,6 +73,14 @@ fun ExpenseEditorScreen(
     var dateIso by remember { mutableStateOf(FormatUtils.todayIso()) }
     var note by remember { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
+    var customCategories by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_CATEGORIES, emptyList()))
+    }
+    var customModes by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_MODES, emptyList()))
+    }
+    var showManageCats by remember { mutableStateOf(false) }
+    var showManageModes by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(expenseId) {
@@ -216,6 +226,18 @@ fun ExpenseEditorScreen(
                         label = { Text(stringResource(cat.labelRes)) }
                     )
                 }
+                customCategories.forEach { cc ->
+                    FilterChip(
+                        selected = category == cc,
+                        onClick = { category = cc },
+                        label = { Text(cc) }
+                    )
+                }
+                FilterChip(
+                    selected = false,
+                    onClick = { showManageCats = true },
+                    label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                )
             }
 
             // Payment mode chips
@@ -223,18 +245,29 @@ fun ExpenseEditorScreen(
                 text = stringResource(R.string.exp_payment_mode),
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ExpenseConstants.paymentModes.forEach { mode ->
                     FilterChip(
                         selected = paymentMode == mode.key,
                         onClick = { paymentMode = mode.key },
-                        label = { Text(stringResource(mode.labelRes), maxLines = 1, softWrap = false) },
-                        modifier = Modifier.weight(1f)
+                        label = { Text(stringResource(mode.labelRes), maxLines = 1, softWrap = false) }
                     )
                 }
+                customModes.forEach { cm ->
+                    FilterChip(
+                        selected = paymentMode == cm,
+                        onClick = { paymentMode = cm },
+                        label = { Text(cm, maxLines = 1, softWrap = false) }
+                    )
+                }
+                FilterChip(
+                    selected = false,
+                    onClick = { showManageModes = true },
+                    label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                )
             }
 
             // Optional Note
@@ -320,6 +353,32 @@ fun ExpenseEditorScreen(
                     Text(stringResource(R.string.cancel))
                 }
             }
+        )
+    }
+
+    if (showManageCats) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.exp_manage_categories),
+            items = customCategories,
+            placeholder = stringResource(R.string.exp_custom_cat_hint),
+            onAdd = { customCategories = CustomOptionsStore.add(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_CATEGORIES, it) },
+            onRename = { oldV, newV -> customCategories = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_CATEGORIES, oldV, newV) },
+            onDelete = { customCategories = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_CATEGORIES, it) },
+            onResetDefaults = { customCategories = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_CATEGORIES) },
+            onDismiss = { showManageCats = false }
+        )
+    }
+
+    if (showManageModes) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.exp_manage_modes),
+            items = customModes,
+            placeholder = stringResource(R.string.exp_custom_mode_hint),
+            onAdd = { customModes = CustomOptionsStore.add(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_MODES, it) },
+            onRename = { oldV, newV -> customModes = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_MODES, oldV, newV) },
+            onDelete = { customModes = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_MODES, it) },
+            onResetDefaults = { customModes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_EXPENSE_CUSTOM_MODES) },
+            onDismiss = { showManageModes = false }
         )
     }
 }

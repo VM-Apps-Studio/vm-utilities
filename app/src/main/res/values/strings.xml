@@ -735,4 +735,17 @@
     <string name="habit_discard">Discard</string>
     <string name="habit_keep_editing">Keep editing</string>
     <string name="habit_optional_set">%1$d set</string>
+<string name="custom_opt_manage_chip">+ Custom</string>
+    <string name="custom_opt_empty">No custom items yet. Add one above.</string>
+    <string name="custom_opt_reset">Reset defaults</string>
+    <string name="custom_opt_reset_msg">Restore the original default list and remove your custom entries here?</string>
+    <string name="custom_opt_edit_title">Edit item</string>
+    <string name="custom_opt_delete_title">Delete item?</string>
+    <string name="custom_opt_delete_msg">Remove "%1$s" from this list?</string>
+    <string name="habit_manage_presets">Manage habit presets</string>
+    <string name="exp_manage_categories">Custom categories</string>
+    <string name="exp_custom_cat_hint">e.g. Education, Charity, Fuel</string>
+    <string name="exp_manage_modes">Custom payment modes</string>
+    <string name="exp_custom_mode_hint">e.g. PhonePe, HDFC, Credit</string>
+    <string name="done">Done</string>
 </resources>
