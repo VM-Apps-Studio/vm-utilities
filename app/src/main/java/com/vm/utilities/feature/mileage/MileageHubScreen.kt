@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.animation.AnimatedVisibility
@@ -117,6 +118,16 @@ fun MileageHubScreen(
         mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, DEFAULT_SERVICE_TYPES))
     }
     var showManageServiceTypes by remember { mutableStateOf(false) }
+    var serviceIntervals by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, DEFAULT_SERVICE_KM_INTERVALS))
+    }
+    var quickAmounts by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS))
+    }
+    var tagStyle by remember { mutableStateOf(MileageTagPrefs.getTagStyle(context)) }
+    var showDefaultsPanel by remember { mutableStateOf(false) }
+    var showManageIntervals by remember { mutableStateOf(false) }
+    var showManageAmounts by remember { mutableStateOf(false) }
 
     var fuelTypes by remember {
         mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES))
@@ -156,6 +167,9 @@ fun MileageHubScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showDefaultsPanel = true }) {
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.mil_defaults_title))
+                    }
                     TextButton(onClick = { editingVehicle = null; showAddVehicle = true }) {
                         Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
@@ -165,7 +179,7 @@ fun MileageHubScreen(
             )
         },
         floatingActionButton = {
-            if (selectedVehicle != null && (selectedTab == 0 || selectedTab == 1 || selectedTab == 3)) {
+            if (selectedVehicle != null && selectedTab == 3) {
                 FloatingActionButton(
                     onClick = {
                         if (selectedTab == 1) { editingService = null; showAddService = true }
@@ -233,6 +247,7 @@ fun MileageHubScreen(
                     ServiceTab(
                         services = services,
                         latestKnownOdoKm = latestOdo,
+                        tagStyle = tagStyle,
                         onAddService = { editingService = null; showAddService = true },
                         onEditService = { editingService = it; showAddService = true },
                         onDeleteService = { deletingService = it }
@@ -281,6 +296,7 @@ fun MileageHubScreen(
             initial = editingFuel,
             previousMaxOdo = prevMaxOdo,
             fuelTypes = fuelTypes,
+            quickAmounts = quickAmounts,
             onManageFuelTypes = { showManageFuelTypes = true },
             onDismiss = { showAddFuel = false },
             onSave = {
@@ -338,7 +354,9 @@ fun MileageHubScreen(
             initial = editingService,
             previousMaxOdo = maxOdo,
             serviceTypes = serviceTypes,
+            kmIntervals = serviceIntervals,
             onManageServiceTypes = { showManageServiceTypes = true },
+            onManageIntervals = { showManageIntervals = true },
             onDismiss = { showAddService = false },
             onSave = {
                 vm.saveService(it)
@@ -382,6 +400,73 @@ fun MileageHubScreen(
             dismissButton = {
                 TextButton(onClick = { deletingService = null }) { Text(stringResource(R.string.cancel)) }
             }
+        )
+    }
+
+    if (showDefaultsPanel) {
+        MileageDefaultsDialog(
+            serviceIntervals = serviceIntervals,
+            quickAmounts = quickAmounts,
+            tagStyle = tagStyle,
+            onManageIntervals = { showManageIntervals = true },
+            onManageAmounts = { showManageAmounts = true },
+            onManageFuelTypes = { showManageFuelTypes = true },
+            onManageServiceTypes = { showManageServiceTypes = true },
+            onChangeTagStyle = {
+                tagStyle = it
+                MileageTagPrefs.setTagStyle(context, it)
+            },
+            onRestoreAllDefaults = {
+                serviceIntervals = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, DEFAULT_SERVICE_KM_INTERVALS)
+                quickAmounts = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS)
+                fuelTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES)
+                serviceTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, DEFAULT_SERVICE_TYPES)
+                tagStyle = TAG_STYLE_SEQ
+                MileageTagPrefs.setTagStyle(context, TAG_STYLE_SEQ)
+            },
+            onDismiss = { showDefaultsPanel = false }
+        )
+    }
+
+    if (showManageIntervals) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.mil_def_intervals),
+            items = serviceIntervals,
+            placeholder = stringResource(R.string.mil_def_intervals_hint),
+            onAdd = {
+                serviceIntervals = CustomOptionsStore.add(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, it, DEFAULT_SERVICE_KM_INTERVALS)
+            },
+            onRename = { old, new ->
+                serviceIntervals = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, old, new, DEFAULT_SERVICE_KM_INTERVALS)
+            },
+            onDelete = {
+                serviceIntervals = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, it, DEFAULT_SERVICE_KM_INTERVALS)
+            },
+            onResetDefaults = {
+                serviceIntervals = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, DEFAULT_SERVICE_KM_INTERVALS)
+            },
+            onDismiss = { showManageIntervals = false }
+        )
+    }
+
+    if (showManageAmounts) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.mil_def_amounts),
+            items = quickAmounts,
+            placeholder = stringResource(R.string.mil_def_amounts_hint),
+            onAdd = {
+                quickAmounts = CustomOptionsStore.add(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, it, DEFAULT_FUEL_QUICK_AMOUNTS)
+            },
+            onRename = { old, new ->
+                quickAmounts = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, old, new, DEFAULT_FUEL_QUICK_AMOUNTS)
+            },
+            onDelete = {
+                quickAmounts = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, it, DEFAULT_FUEL_QUICK_AMOUNTS)
+            },
+            onResetDefaults = {
+                quickAmounts = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS)
+            },
+            onDismiss = { showManageAmounts = false }
         )
     }
 
@@ -893,6 +978,7 @@ private fun FuelRecordEditorDialog(
     initial: FuelRecordEntity?,
     previousMaxOdo: Double?,
     fuelTypes: List<String>,
+    quickAmounts: List<String>,
     onManageFuelTypes: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (FuelRecordEntity) -> Unit
@@ -1075,11 +1161,11 @@ private fun FuelRecordEditorDialog(
                 }
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(100, 200, 500, 1000).forEach { amt ->
+                    quickAmounts.forEach { amt ->
                         FilterChip(
-                            selected = total == amt.toString(),
+                            selected = total == amt,
                             onClick = {
-                                val s = amt.toString()
+                                val s = amt
                                 total = s
                                 lastEdited = "TOTAL"
                                 errorMsg = null

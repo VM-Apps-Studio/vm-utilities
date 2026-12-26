@@ -1,5 +1,6 @@
 package com.vm.utilities.feature.mileage
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,21 +26,23 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -53,10 +56,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
-import com.vm.utilities.core.ui.SoftCard
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -69,10 +73,36 @@ private data class PartRowItem(val name: String, val costText: String)
 private fun fmtSvc(v: Double): String =
     if (v % 1.0 == 0.0) String.format(Locale.US, "%.0f", v) else String.format(Locale.US, "%.2f", v)
 
+private fun formatServiceTag(service: VehicleServiceEntity, seqNumber: Int, tagStyle: String): String? =
+    when (tagStyle) {
+        TAG_STYLE_OFF -> null
+        TAG_STYLE_TIME -> {
+            val ldt = Instant.ofEpochMilli(service.createdAt).atZone(ZoneId.systemDefault()).toLocalDateTime()
+            ldt.format(DateTimeFormatter.ofPattern("dd MMM · HH:mm", Locale.US))
+        }
+        else -> "#S$seqNumber"
+    }
+
+@Composable
+private fun CrispServiceCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
+    ) {
+        content()
+    }
+}
+
 @Composable
 fun ServiceTab(
     services: List<VehicleServiceEntity>,
     latestKnownOdoKm: Double?,
+    tagStyle: String,
     onAddService: () -> Unit,
     onEditService: (VehicleServiceEntity) -> Unit,
     onDeleteService: (VehicleServiceEntity) -> Unit
@@ -81,12 +111,18 @@ fun ServiceTab(
     val nextDueService = remember(services) {
         services.firstOrNull { it.nextDueKm > 0.0 || it.nextDueDateIso.isNotBlank() }
     }
+    // Chronological sequence map: oldest = #S1, newest = #SN
+    val seqMap = remember(services) {
+        services.sortedBy { it.createdAt }
+            .mapIndexed { idx, s -> s.id to (idx + 1) }
+            .toMap()
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Smart upcoming service status card
+        // Smart upcoming service banner with accent status pill
         if (nextDueService != null) {
             item {
                 val kmRemaining = if (nextDueService.nextDueKm > 0.0 && latestKnownOdoKm != null) {
@@ -96,44 +132,55 @@ fun ServiceTab(
                     runCatching { ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(nextDueService.nextDueDateIso.trim())) }.getOrNull()
                 } else null
                 val isOverdue = (kmRemaining != null && kmRemaining <= 0.0) || (daysRemaining != null && daysRemaining < 0L)
+                val pillBg = if (isOverdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+                val pillFg = if (isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
 
-                SoftCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            stringResource(R.string.svc_next_reminder_title),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                CrispServiceCard {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.svc_next_reminder_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (kmRemaining != null) {
+                                Surface(shape = RoundedCornerShape(20.dp), color = pillBg) {
+                                    Text(
+                                        if (kmRemaining <= 0.0)
+                                            stringResource(R.string.svc_pill_overdue)
+                                        else
+                                            "${fmtSvc(kmRemaining)} KM left",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = pillFg,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             nextDueService.serviceTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        if (kmRemaining != null) {
+                        val detailLine = buildList {
+                            if (nextDueService.nextDueKm > 0.0) add(stringResource(R.string.svc_due_at_km, fmtSvc(nextDueService.nextDueKm)))
+                            if (daysRemaining != null) {
+                                add(
+                                    if (daysRemaining < 0L) stringResource(R.string.svc_overdue_days, -daysRemaining, nextDueService.nextDueDateIso)
+                                    else stringResource(R.string.svc_due_in_days, daysRemaining, nextDueService.nextDueDateIso)
+                                )
+                            }
+                        }.joinToString(" · ")
+                        if (detailLine.isNotBlank()) {
                             Text(
-                                if (kmRemaining <= 0.0)
-                                    stringResource(R.string.svc_overdue_km, fmtSvc(-kmRemaining), fmtSvc(nextDueService.nextDueKm))
-                                else
-                                    stringResource(R.string.svc_remaining_km, fmtSvc(kmRemaining), fmtSvc(nextDueService.nextDueKm)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = if (kmRemaining <= 0.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            )
-                        } else if (nextDueService.nextDueKm > 0.0) {
-                            Text(
-                                stringResource(R.string.svc_due_at_km, fmtSvc(nextDueService.nextDueKm)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (daysRemaining != null) {
-                            Text(
-                                if (daysRemaining < 0L)
-                                    stringResource(R.string.svc_overdue_days, -daysRemaining, nextDueService.nextDueDateIso)
-                                else
-                                    stringResource(R.string.svc_due_in_days, daysRemaining, nextDueService.nextDueDateIso),
+                                detailLine,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (daysRemaining < 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -141,7 +188,7 @@ fun ServiceTab(
             }
         }
 
-        // Summary header row
+        // Single clean primary action bar (no redundant FAB!)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -162,7 +209,7 @@ fun ServiceTab(
 
         if (services.isEmpty()) {
             item {
-                SoftCard(modifier = Modifier.fillMaxWidth()) {
+                CrispServiceCard {
                     Column(
                         modifier = Modifier.padding(24.dp).fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,15 +227,42 @@ fun ServiceTab(
             }
         } else {
             items(services, key = { it.id }) { s ->
-                SoftCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val tag = formatServiceTag(s, seqMap[s.id] ?: 1, tagStyle)
+                CrispServiceCard {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(s.serviceTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        s.serviceTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                    if (tag != null) {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.secondaryContainer
+                                        ) {
+                                            Text(
+                                                tag,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     "${s.serviceType} · ${s.dateIso} · ${fmtSvc(s.odometerKm)} KM",
                                     style = MaterialTheme.typography.bodySmall,
@@ -197,18 +271,18 @@ fun ServiceTab(
                             }
                             Text(
                                 "₹${fmtSvc(s.totalAmountPaise / 100.0)}",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                            IconButton(onClick = { onEditService(s) }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = { onDeleteService(s) }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
                         }
-                        if (s.partsChanged.isNotBlank()) {
-                            Text(
-                                "${stringResource(R.string.svc_parts_label)}: ${s.partsChanged}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+
                         if (s.nextDueKm > 0.0 || s.nextDueDateIso.isNotBlank()) {
                             val parts = buildList {
                                 if (s.nextDueKm > 0.0) add("${fmtSvc(s.nextDueKm)} KM")
@@ -220,25 +294,22 @@ fun ServiceTab(
                                 color = MaterialTheme.colorScheme.tertiary
                             )
                         }
-                        if (s.workshop.isNotBlank()) {
-                            Text(s.workshop, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (s.partsChanged.isNotBlank()) {
+                            Text(
+                                "${stringResource(R.string.svc_parts_label)}: ${s.partsChanged}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        if (s.notes.isNotBlank()) {
-                            Text(s.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            IconButton(onClick = { onEditService(s) }) {
-                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(onClick = { onDeleteService(s) }) {
-                                Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
+                        if (s.workshop.isNotBlank() || s.notes.isNotBlank()) {
+                            val meta = listOf(s.workshop, s.notes).filter { it.isNotBlank() }.joinToString(" · ")
+                            Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(64.dp)) }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 
@@ -249,10 +320,13 @@ fun ServiceEditorDialog(
     initial: VehicleServiceEntity?,
     previousMaxOdo: Double?,
     serviceTypes: List<String>,
+    kmIntervals: List<String>,
     onManageServiceTypes: () -> Unit,
+    onManageIntervals: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (VehicleServiceEntity) -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isNew = initial == null
     var title by remember { mutableStateOf(initial?.serviceTitle.orEmpty()) }
     var sType by remember { mutableStateOf(initial?.serviceType ?: (serviceTypes.firstOrNull() ?: "General Service")) }
@@ -274,7 +348,6 @@ fun ServiceEditorDialog(
     var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    // Optional itemized parts builder
     val partRows = remember { mutableStateListOf<PartRowItem>() }
     var showDatePicker by remember { mutableStateOf(false) }
     var showNextDatePicker by remember { mutableStateOf(false) }
@@ -294,186 +367,222 @@ fun ServiceEditorDialog(
         }
     }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(if (isNew) stringResource(R.string.svc_add) else stringResource(R.string.svc_edit)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                if (isNew) stringResource(R.string.svc_add) else stringResource(R.string.svc_edit),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it; errorMsg = null },
+                label = { Text(stringResource(R.string.svc_title_field)) },
+                placeholder = { Text(stringResource(R.string.svc_title_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Text(stringResource(R.string.svc_type_label), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                serviceTypes.forEach { t ->
+                    FilterChip(selected = sType == t, onClick = { sType = t }, label = { Text(t) })
+                }
+                FilterChip(selected = false, onClick = onManageServiceTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it; errorMsg = null },
-                    label = { Text(stringResource(R.string.svc_title_field)) },
-                    placeholder = { Text(stringResource(R.string.svc_title_hint)) },
+                    value = dateIso, onValueChange = { dateIso = it },
+                    label = { Text(stringResource(R.string.mil_date_short)) },
+                    trailingIcon = {
+                        IconButton(onClick = { showDatePicker = true }) {
+                            Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date), modifier = Modifier.size(18.dp))
+                        }
+                    },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f)
                 )
-
-                Text(stringResource(R.string.svc_type_label), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    serviceTypes.forEach { t ->
-                        FilterChip(selected = sType == t, onClick = { sType = t }, label = { Text(t) })
-                    }
-                    FilterChip(selected = false, onClick = onManageServiceTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
-                }
-
-                // Date + DatePicker
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = dateIso, onValueChange = { dateIso = it },
-                        label = { Text(stringResource(R.string.mil_date_iso)) },
-                        singleLine = true, modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { showDatePicker = true }) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date))
-                    }
-                }
-
                 OutlinedTextField(
                     value = odo,
                     onValueChange = { odo = it; errorMsg = null },
-                    label = { Text(stringResource(R.string.mil_odometer_km)) },
+                    label = { Text(stringResource(R.string.mil_odo_short)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f)
                 )
+            }
 
-                // Next Service Reminder (KM + Quick interval chips + optional date)
-                Text(stringResource(R.string.svc_next_reminder_title), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(2000, 3000, 5000, 10000).forEach { interval ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
+            Text(stringResource(R.string.svc_next_reminder_title), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                kmIntervals.forEach { ivStr ->
+                    val iv = ivStr.toDoubleOrNull()
+                    if (iv != null && iv > 0) {
                         FilterChip(
                             selected = false,
                             onClick = {
                                 val base = odo.toDoubleOrNull() ?: 0.0
-                                nextDueKm = fmtSvc(base + interval)
+                                nextDueKm = fmtSvc(base + iv)
                             },
-                            label = { Text("+$interval KM") }
+                            label = { Text("+$ivStr KM") }
                         )
                     }
                 }
+                FilterChip(
+                    selected = false,
+                    onClick = onManageIntervals,
+                    label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = nextDueKm,
+                    onValueChange = { nextDueKm = it },
+                    label = { Text(stringResource(R.string.svc_next_km_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = nextDueDate,
+                    onValueChange = { nextDueDate = it },
+                    label = { Text(stringResource(R.string.svc_next_date_label)) },
+                    trailingIcon = {
+                        IconButton(onClick = { showNextDatePicker = true }) {
+                            Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date), modifier = Modifier.size(18.dp))
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.svc_parts_label), style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = { partRows.add(PartRowItem("", "")) }) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.svc_add_part))
+                }
+            }
+            partRows.forEachIndexed { idx, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
-                        value = nextDueKm,
-                        onValueChange = { nextDueKm = it },
-                        label = { Text(stringResource(R.string.svc_next_km_label)) },
+                        value = row.name,
+                        onValueChange = { partRows[idx] = row.copy(name = it); syncFromParts() },
+                        label = { Text(stringResource(R.string.svc_part_name)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1.5f)
+                    )
+                    OutlinedTextField(
+                        value = row.costText,
+                        onValueChange = { partRows[idx] = row.copy(costText = it); syncFromParts() },
+                        label = { Text("₹") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
-                        value = nextDueDate,
-                        onValueChange = { nextDueDate = it },
-                        label = { Text(stringResource(R.string.svc_next_date_label)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { showNextDatePicker = true }) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date))
+                    IconButton(onClick = { partRows.removeAt(idx); syncFromParts() }) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                 }
+            }
 
-                // Itemized parts (optional) — auto-sums into Total Amount
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(stringResource(R.string.svc_parts_label), style = MaterialTheme.typography.labelMedium)
-                    TextButton(onClick = { partRows.add(PartRowItem("", "")) }) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.svc_add_part))
-                    }
-                }
-                partRows.forEachIndexed { idx, row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = row.name,
-                            onValueChange = { partRows[idx] = row.copy(name = it); syncFromParts() },
-                            label = { Text(stringResource(R.string.svc_part_name)) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1.4f)
-                        )
-                        OutlinedTextField(
-                            value = row.costText,
-                            onValueChange = { partRows[idx] = row.copy(costText = it); syncFromParts() },
-                            label = { Text("₹") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { partRows.removeAt(idx); syncFromParts() }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = partsSummary,
-                    onValueChange = { partsSummary = it },
-                    label = { Text(stringResource(R.string.svc_parts_summary_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
+            OutlinedTextField(
+                value = partsSummary,
+                onValueChange = { partsSummary = it },
+                label = { Text(stringResource(R.string.svc_parts_short)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = totalAmount,
                     onValueChange = { totalAmount = it },
                     label = { Text(stringResource(R.string.mil_total_amount)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = workshop,
                     onValueChange = { workshop = it },
-                    label = { Text(stringResource(R.string.svc_workshop_label)) },
+                    label = { Text(stringResource(R.string.svc_workshop_short)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text(stringResource(R.string.note)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val o = odo.toDoubleOrNull()
-                val t = totalAmount.toDoubleOrNull() ?: 0.0
-                val nKm = nextDueKm.toDoubleOrNull() ?: 0.0
-                when {
-                    title.isBlank() -> errorMsg = errTitle
-                    o == null || o < 0.0 -> errorMsg = errOdo
-                    else -> {
-                        onSave(
-                            (initial ?: VehicleServiceEntity(
-                                vehicleId = vehicle.id,
-                                serviceTitle = title.trim(),
-                                serviceType = sType,
-                                dateIso = dateIso,
-                                odometerKm = o
-                            )).copy(
-                                vehicleId = vehicle.id,
-                                serviceTitle = title.trim(),
-                                serviceType = sType,
-                                dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
-                                odometerKm = o,
-                                nextDueKm = nKm.coerceAtLeast(0.0),
-                                nextDueDateIso = nextDueDate.trim(),
-                                totalAmountPaise = Math.round(t.coerceAtLeast(0.0) * 100.0),
-                                partsChanged = partsSummary.trim(),
-                                workshop = workshop.trim(),
-                                notes = notes.trim()
-                            )
-                        )
-                    }
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text(stringResource(R.string.note)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cancel))
                 }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+                Button(
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    onClick = {
+                        val o = odo.toDoubleOrNull()
+                        val t = totalAmount.toDoubleOrNull() ?: 0.0
+                        val nKm = nextDueKm.toDoubleOrNull() ?: 0.0
+                        when {
+                            title.isBlank() -> errorMsg = errTitle
+                            o == null || o < 0.0 -> errorMsg = errOdo
+                            else -> {
+                                onSave(
+                                    (initial ?: VehicleServiceEntity(
+                                        vehicleId = vehicle.id,
+                                        serviceTitle = title.trim(),
+                                        serviceType = sType,
+                                        dateIso = dateIso,
+                                        odometerKm = o
+                                    )).copy(
+                                        vehicleId = vehicle.id,
+                                        serviceTitle = title.trim(),
+                                        serviceType = sType,
+                                        dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
+                                        odometerKm = o,
+                                        nextDueKm = nKm.coerceAtLeast(0.0),
+                                        nextDueDateIso = nextDueDate.trim(),
+                                        totalAmountPaise = Math.round(t.coerceAtLeast(0.0) * 100.0),
+                                        partsChanged = partsSummary.trim(),
+                                        workshop = workshop.trim(),
+                                        notes = notes.trim()
+                                    )
+                                )
+                            }
+                        }
+                    }
+                ) { Text(stringResource(R.string.save)) }
+            }
+        }
+    }
 
     if (showDatePicker) {
         val base = runCatching { LocalDate.parse(dateIso.trim()) }.getOrNull() ?: LocalDate.now()

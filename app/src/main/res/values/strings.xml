@@ -930,4 +930,21 @@
     <string name="svc_err_title">Please enter a service name.</string>
     <string name="svc_delete_title">Delete service record?</string>
     <string name="svc_delete_msg">Remove "%1$s" from service history?</string>
+    <string name="mil_defaults_title">Mileage &amp; Service defaults</string>
+    <string name="mil_defaults_subtitle">Customize chips, categories, and auto-tags. Changes save for future entries.</string>
+    <string name="mil_def_intervals">Service KM intervals</string>
+    <string name="mil_def_intervals_hint">e.g. 1500, 2500, 4000</string>
+    <string name="mil_def_amounts">Quick fuel amounts (₹)</string>
+    <string name="mil_def_amounts_hint">e.g. 150, 300, 750</string>
+    <string name="mil_def_tag_style">Duplicate service auto-tag</string>
+    <string name="mil_tag_seq">Sequence (#S1, #S2)</string>
+    <string name="mil_tag_time">Date &amp; time</string>
+    <string name="mil_tag_off">Off</string>
+    <string name="mil_restore_defaults">Restore app defaults</string>
+    <string name="mil_restore_defaults_msg">Reset all custom intervals, quick amounts, fuel/service categories, and auto-tag style back to original defaults?</string>
+    <string name="mil_date_short">Date</string>
+    <string name="mil_odo_short">Odometer (KM)</string>
+    <string name="svc_parts_short">Parts summary</string>
+    <string name="svc_workshop_short">Workshop</string>
+    <string name="svc_pill_overdue">Overdue</string>
 </resources>

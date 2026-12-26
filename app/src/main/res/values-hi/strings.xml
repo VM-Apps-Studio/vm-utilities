@@ -930,4 +930,21 @@
     <string name="svc_err_title">कृपया सर्विस का पूरा नाम लिखें।</string>
     <string name="svc_delete_title">सर्विस रिकॉर्ड हटाएं?</string>
     <string name="svc_delete_msg">"%1$s" को सर्विस इतिहास से हटाना चाहते हैं?</string>
+    <string name="mil_defaults_title">माइलेज और सर्विस डिफ़ॉल्ट</string>
+    <string name="mil_defaults_subtitle">चिप्स, श्रेणियां और ऑटो-टैग बदलें। ये बदलाव आगे की सभी प्रविष्टियों के लिए सेव रहेंगे।</string>
+    <string name="mil_def_intervals">सर्विस KM अंतराल</string>
+    <string name="mil_def_intervals_hint">जैसे 1500, 2500, 4000</string>
+    <string name="mil_def_amounts">क्विक ईंधन राशि (₹)</string>
+    <string name="mil_def_amounts_hint">जैसे 150, 300, 750</string>
+    <string name="mil_def_tag_style">डुप्लिकेट सर्विस ऑटो-टैग</string>
+    <string name="mil_tag_seq">क्रम (#S1, #S2)</string>
+    <string name="mil_tag_time">तारीख़ व समय</string>
+    <string name="mil_tag_off">बंद</string>
+    <string name="mil_restore_defaults">ऐप डिफ़ॉल्ट वापस लाएं</string>
+    <string name="mil_restore_defaults_msg">क्या आप सभी कस्टम अंतराल, क्विक राशि, ईंधन/सर्विस श्रेणियां और ऑटो-टैग को मूल डिफ़ॉल्ट पर रीसेट करना चाहते हैं?</string>
+    <string name="mil_date_short">तारीख़</string>
+    <string name="mil_odo_short">ओडोमीटर (KM)</string>
+    <string name="svc_parts_short">पार्ट्स विवरण</string>
+    <string name="svc_workshop_short">वर्कशॉप</string>
+    <string name="svc_pill_overdue">ओवरड्यू</string>
 </resources>
