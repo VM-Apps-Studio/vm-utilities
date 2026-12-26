@@ -552,8 +552,6 @@ private fun OverviewTab(
                     MetricRow(stringResource(R.string.mil_avg_mileage), allStats.averageMileage?.let { "${formatDec(it)} $mileageUnit" } ?: "—")
                     MetricRow(stringResource(R.string.mil_fuel_purchased), "${formatDec(allStats.totalFuel)} $qtyUnit")
                     MetricRow(stringResource(R.string.mil_total_expense), "₹${formatDec(allStats.totalExpensePaise / 100.0)}")
-                    MetricRow(stringResource(R.string.svc_total_maintenance), "₹${formatDec(totalServicePaise / 100.0)}")
-                    MetricRow(stringResource(R.string.svc_combined_total), "₹${formatDec((allStats.totalExpensePaise + totalServicePaise) / 100.0)}")
                 }
             }
         }
@@ -745,6 +743,8 @@ private fun ReportsTab(
                     MetricRow(stringResource(R.string.mil_distance), "${formatDec(allStats.totalDistance)} KM")
                     MetricRow(stringResource(R.string.mil_fuel_purchased), "${formatDec(allStats.totalFuel)} $qtyUnit")
                     MetricRow(stringResource(R.string.mil_total_expense), "₹${formatDec(allStats.totalExpensePaise / 100.0)}")
+                    MetricRow(stringResource(R.string.svc_total_maintenance), "₹${formatDec(totalServicePaise / 100.0)}")
+                    MetricRow(stringResource(R.string.svc_combined_total), "₹${formatDec((allStats.totalExpensePaise + totalServicePaise) / 100.0)}")
                     MetricRow(stringResource(R.string.mil_avg_mileage), allStats.averageMileage?.let { "${formatDec(it)} $mileageUnit" } ?: "—")
                     MetricRow(stringResource(R.string.mil_best_mileage), allStats.bestMileage?.let { "${formatDec(it)} $mileageUnit" } ?: "—")
                     MetricRow(stringResource(R.string.mil_lowest_mileage), allStats.lowestMileage?.let { "${formatDec(it)} $mileageUnit" } ?: "—")
