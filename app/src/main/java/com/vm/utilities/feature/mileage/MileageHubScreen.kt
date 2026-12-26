@@ -101,6 +101,7 @@ fun MileageHubScreen(
     val vehicles by vm.vehicles.collectAsStateWithLifecycle()
     val selectedVehicle by vm.selectedVehicle.collectAsStateWithLifecycle()
     val records by vm.selectedRecords.collectAsStateWithLifecycle()
+    val services by vm.selectedServices.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddVehicle by remember { mutableStateOf(false) }
@@ -109,6 +110,13 @@ fun MileageHubScreen(
     var editingFuel by remember { mutableStateOf<FuelRecordEntity?>(null) }
     var deletingFuel by remember { mutableStateOf<FuelRecordEntity?>(null) }
     var deletingVehicle by remember { mutableStateOf<VehicleEntity?>(null) }
+    var showAddService by remember { mutableStateOf(false) }
+    var editingService by remember { mutableStateOf<VehicleServiceEntity?>(null) }
+    var deletingService by remember { mutableStateOf<VehicleServiceEntity?>(null) }
+    var serviceTypes by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, DEFAULT_SERVICE_TYPES))
+    }
+    var showManageServiceTypes by remember { mutableStateOf(false) }
 
     var fuelTypes by remember {
         mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES))
@@ -122,6 +130,7 @@ fun MileageHubScreen(
 
     val tabs = listOf(
         stringResource(R.string.mil_tab_overview),
+        stringResource(R.string.mil_tab_service),
         stringResource(R.string.mil_tab_calc),
         stringResource(R.string.mil_tab_history),
         stringResource(R.string.mil_tab_reports)
@@ -156,9 +165,12 @@ fun MileageHubScreen(
             )
         },
         floatingActionButton = {
-            if (selectedVehicle != null && (selectedTab == 0 || selectedTab == 2)) {
+            if (selectedVehicle != null && (selectedTab == 0 || selectedTab == 1 || selectedTab == 3)) {
                 FloatingActionButton(
-                    onClick = { editingFuel = null; showAddFuel = true }
+                    onClick = {
+                        if (selectedTab == 1) { editingService = null; showAddService = true }
+                        else { editingFuel = null; showAddFuel = true }
+                    }
                 ) {
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.mil_add_fuel))
                 }
@@ -210,24 +222,38 @@ fun MileageHubScreen(
                     onEditVehicle = { editingVehicle = it; showAddVehicle = true },
                     onDeleteVehicle = { deletingVehicle = it },
                     onAddFuel = { editingFuel = null; showAddFuel = true },
-                    onOpenCalc = { selectedTab = 1 },
-                    onOpenHistory = { selectedTab = 2 }
+                    onOpenCalc = { selectedTab = 2 },
+                    onOpenHistory = { selectedTab = 3 }
                 )
-                1 -> CalculatorAndTripTab(
+                1 -> {
+                    val latestOdo = listOfNotNull(
+                        records.maxOfOrNull { it.odometerKm },
+                        services.maxOfOrNull { it.odometerKm }
+                    ).maxOrNull()
+                    ServiceTab(
+                        services = services,
+                        latestKnownOdoKm = latestOdo,
+                        onAddService = { editingService = null; showAddService = true },
+                        onEditService = { editingService = it; showAddService = true },
+                        onDeleteService = { deletingService = it }
+                    )
+                }
+                2 -> CalculatorAndTripTab(
                     selectedVehicle = selectedVehicle,
                     defaultMileage = allStats.lastSegment?.mileage?.toString()
                         ?: selectedVehicle?.defaultMileage?.ifBlank { "" }.orEmpty(),
                     mileageUnit = mileageUnit,
                     qtyUnit = qtyUnit
                 )
-                2 -> HistoryTab(
+                3 -> HistoryTab(
                     records = records,
                     onEdit = { editingFuel = it; showAddFuel = true },
                     onDelete = { deletingFuel = it }
                 )
-                3 -> ReportsTab(
+                4 -> ReportsTab(
                     allStats = allStats,
                     monthStats = monthStats,
+                    totalServicePaise = services.sumOf { it.totalAmountPaise },
                     mileageUnit = mileageUnit,
                     qtyUnit = qtyUnit
                 )
@@ -298,6 +324,63 @@ fun MileageHubScreen(
             },
             dismissButton = {
                 TextButton(onClick = { deletingFuel = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+
+    if (showAddService && selectedVehicle != null) {
+        val maxOdo = listOfNotNull(
+            records.maxOfOrNull { it.odometerKm },
+            services.maxOfOrNull { it.odometerKm }
+        ).maxOrNull()
+        ServiceEditorDialog(
+            vehicle = selectedVehicle!!,
+            initial = editingService,
+            previousMaxOdo = maxOdo,
+            serviceTypes = serviceTypes,
+            onManageServiceTypes = { showManageServiceTypes = true },
+            onDismiss = { showAddService = false },
+            onSave = {
+                vm.saveService(it)
+                showAddService = false
+            }
+        )
+    }
+
+    if (showManageServiceTypes) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.svc_manage_types),
+            items = serviceTypes,
+            placeholder = stringResource(R.string.svc_type_hint),
+            onAdd = {
+                serviceTypes = CustomOptionsStore.add(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, it, DEFAULT_SERVICE_TYPES)
+            },
+            onRename = { old, new ->
+                serviceTypes = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, old, new, DEFAULT_SERVICE_TYPES)
+            },
+            onDelete = {
+                serviceTypes = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, it, DEFAULT_SERVICE_TYPES)
+            },
+            onResetDefaults = {
+                serviceTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, DEFAULT_SERVICE_TYPES)
+            },
+            onDismiss = { showManageServiceTypes = false }
+        )
+    }
+
+    deletingService?.let { svc ->
+        AlertDialog(
+            onDismissRequest = { deletingService = null },
+            title = { Text(stringResource(R.string.svc_delete_title)) },
+            text = { Text(stringResource(R.string.svc_delete_msg, svc.serviceTitle)) },
+            confirmButton = {
+                TextButton(
+                    onClick = { vm.deleteService(svc); deletingService = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingService = null }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -469,6 +552,8 @@ private fun OverviewTab(
                     MetricRow(stringResource(R.string.mil_avg_mileage), allStats.averageMileage?.let { "${formatDec(it)} $mileageUnit" } ?: "—")
                     MetricRow(stringResource(R.string.mil_fuel_purchased), "${formatDec(allStats.totalFuel)} $qtyUnit")
                     MetricRow(stringResource(R.string.mil_total_expense), "₹${formatDec(allStats.totalExpensePaise / 100.0)}")
+                    MetricRow(stringResource(R.string.svc_total_maintenance), "₹${formatDec(totalServicePaise / 100.0)}")
+                    MetricRow(stringResource(R.string.svc_combined_total), "₹${formatDec((allStats.totalExpensePaise + totalServicePaise) / 100.0)}")
                 }
             }
         }
@@ -648,6 +733,7 @@ private fun HistoryTab(
 private fun ReportsTab(
     allStats: MileageStats,
     monthStats: MileageStats,
+    totalServicePaise: Long,
     mileageUnit: String,
     qtyUnit: String
 ) {

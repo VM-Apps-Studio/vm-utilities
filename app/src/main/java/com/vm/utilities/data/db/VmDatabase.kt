@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.vm.utilities.feature.mileage.VehicleEntity
 import com.vm.utilities.feature.mileage.FuelRecordEntity
+import com.vm.utilities.feature.mileage.VehicleServiceEntity
 import com.vm.utilities.feature.mileage.MileageDao
 import com.vm.utilities.feature.subscriptions.SubscriptionEntity
 import com.vm.utilities.feature.subscriptions.SubscriptionPaymentEntity
@@ -42,11 +43,12 @@ import com.vm.utilities.feature.calculators.CalcDao
         HabitLogEntity::class,
         VehicleEntity::class,
         FuelRecordEntity::class,
+        VehicleServiceEntity::class,
         SubscriptionEntity::class,
         SubscriptionPaymentEntity::class,
         CalcHistoryEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class VmDatabase : RoomDatabase() {
@@ -237,6 +239,29 @@ abstract class VmDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `vehicle_services` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `vehicleId` INTEGER NOT NULL,
+                        `serviceTitle` TEXT NOT NULL,
+                        `serviceType` TEXT NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `odometerKm` REAL NOT NULL,
+                        `nextDueKm` REAL NOT NULL,
+                        `nextDueDateIso` TEXT NOT NULL,
+                        `totalAmountPaise` INTEGER NOT NULL,
+                        `partsChanged` TEXT NOT NULL,
+                        `workshop` TEXT NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+            }
+        }
+
         val DEFAULT_BILL_CATEGORIES = listOf(
             "Electricity", "Water", "Mobile Recharge", "DTH/Internet",
             "EMI/Loan", "Insurance", "Rent", "Credit Card", "Subscription", "Other"
@@ -277,7 +302,7 @@ abstract class VmDatabase : RoomDatabase() {
                     VmDatabase::class.java,
                     "vm_utilities.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)

@@ -38,6 +38,24 @@ data class FuelRecordEntity(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "vehicle_services")
+data class VehicleServiceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val vehicleId: Long,
+    val serviceTitle: String,
+    val serviceType: String,
+    val dateIso: String,
+    val odometerKm: Double,
+    val nextDueKm: Double = 0.0,
+    val nextDueDateIso: String = "",
+    val totalAmountPaise: Long = 0,
+    val partsChanged: String = "",
+    val workshop: String = "",
+    val notes: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface MileageDao {
     @Query("SELECT * FROM vehicles ORDER BY createdAt ASC")
@@ -69,4 +87,22 @@ interface MileageDao {
 
     @Query("DELETE FROM fuel_records WHERE vehicleId = :vehicleId")
     suspend fun deleteRecordsForVehicle(vehicleId: Long)
+
+    @Query("SELECT * FROM vehicle_services WHERE vehicleId = :vehicleId ORDER BY dateIso DESC, odometerKm DESC")
+    fun observeServicesForVehicle(vehicleId: Long): Flow<List<VehicleServiceEntity>>
+
+    @Query("SELECT * FROM vehicle_services ORDER BY dateIso DESC, odometerKm DESC")
+    fun observeAllServices(): Flow<List<VehicleServiceEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertService(service: VehicleServiceEntity): Long
+
+    @Update
+    suspend fun updateService(service: VehicleServiceEntity)
+
+    @Delete
+    suspend fun deleteService(service: VehicleServiceEntity)
+
+    @Query("DELETE FROM vehicle_services WHERE vehicleId = :vehicleId")
+    suspend fun deleteServicesForVehicle(vehicleId: Long)
 }

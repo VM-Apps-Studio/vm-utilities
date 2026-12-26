@@ -28,8 +28,15 @@ class MileageViewModel(app: Application) : AndroidViewModel(app) {
         list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    val allServices: StateFlow<List<VehicleServiceEntity>> = dao.observeAllServices()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val selectedRecords: StateFlow<List<FuelRecordEntity>> = combine(allRecords, selectedVehicle) { recs, veh ->
         if (veh == null) emptyList() else recs.filter { it.vehicleId == veh.id }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val selectedServices: StateFlow<List<VehicleServiceEntity>> = combine(allServices, selectedVehicle) { list, veh ->
+        if (veh == null) emptyList() else list.filter { it.vehicleId == veh.id }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectVehicle(id: Long) {
@@ -49,6 +56,7 @@ class MileageViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteVehicle(vehicle: VehicleEntity) {
         viewModelScope.launch {
             dao.deleteRecordsForVehicle(vehicle.id)
+            dao.deleteServicesForVehicle(vehicle.id)
             dao.deleteVehicle(vehicle)
             if (_selectedVehicleId.value == vehicle.id) _selectedVehicleId.value = null
         }
@@ -67,5 +75,20 @@ class MileageViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteFuelRecord(record: FuelRecordEntity) {
         viewModelScope.launch { dao.deleteRecord(record) }
+    }
+
+    fun saveService(service: VehicleServiceEntity) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            if (service.id == 0L) {
+                dao.insertService(service.copy(createdAt = now, updatedAt = now))
+            } else {
+                dao.updateService(service.copy(updatedAt = now))
+            }
+        }
+    }
+
+    fun deleteService(service: VehicleServiceEntity) {
+        viewModelScope.launch { dao.deleteService(service) }
     }
 }
