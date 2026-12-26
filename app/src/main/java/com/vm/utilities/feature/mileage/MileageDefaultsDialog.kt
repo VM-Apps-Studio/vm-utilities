@@ -63,6 +63,7 @@ fun MileageDefaultsDialog(
     tagStyle: String,
     onManageIntervals: () -> Unit,
     onManageAmounts: () -> Unit,
+    onManageVehicleTypes: () -> Unit,
     onManageFuelTypes: () -> Unit,
     onManageServiceTypes: () -> Unit,
     onChangeTagStyle: (String) -> Unit,
@@ -126,6 +127,9 @@ fun MileageDefaultsDialog(
                 }
 
                 // Categories management shortcuts
+                OutlinedButton(onClick = onManageVehicleTypes, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.mil_manage_vehicle_types), maxLines = 1)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = onManageFuelTypes, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.mil_fuel_type), maxLines = 1)

@@ -69,21 +69,40 @@ fun CustomOptionsManagerDialog(
                     OutlinedTextField(
                         value = inputText,
                         onValueChange = { inputText = it },
-                        placeholder = { Text(placeholder) },
+                        placeholder = {
+                            Text(
+                                placeholder,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
-                    FilledTonalButton(
+                    Surface(
                         onClick = {
                             if (inputText.isNotBlank()) {
                                 onAdd(inputText.trim())
                                 inputText = ""
                             }
                         },
-                        enabled = inputText.isNotBlank()
+                        enabled = inputText.isNotBlank(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (inputText.isNotBlank()) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier.size(52.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add), modifier = Modifier.size(18.dp))
+                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = stringResource(R.string.add),
+                                tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.onPrimaryContainer
+                                       else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
 

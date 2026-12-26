@@ -908,7 +908,7 @@
     <string name="svc_title_hint">e.g. General Service &amp; Oil Change</string>
     <string name="svc_type_label">Service category</string>
     <string name="svc_manage_types">Manage service types</string>
-    <string name="svc_type_hint">e.g. Washing, Insurance, PUC</string>
+    <string name="svc_type_hint">e.g. Washing, PUC</string>
     <string name="svc_next_reminder_title">Next service reminder</string>
     <string name="svc_next_km_label">Due at KM</string>
     <string name="svc_next_date_label">Due date</string>
@@ -947,4 +947,20 @@
     <string name="svc_parts_short">Parts summary</string>
     <string name="svc_workshop_short">Workshop</string>
     <string name="svc_pill_overdue">Overdue</string>
+    <string name="calc_dist_direct">Direct KM</string>
+    <string name="calc_dist_odo_range">Start → End Odo</string>
+    <string name="calc_start_odo">Start reading</string>
+    <string name="calc_end_odo">End reading</string>
+    <string name="calc_computed_dist">Trip distance: %1$s KM</string>
+    <string name="calc_amount_spent">Amount spent (₹)</string>
+    <string name="calc_multi_stop_chip">Multi-stop (varying rates)</string>
+    <string name="calc_add_stop">Add fuel stop</string>
+    <string name="calc_avg_rate">Weighted avg rate</string>
+    <string name="mil_manage_vehicles_btn">Vehicles</string>
+    <string name="mil_manage_vehicles_title">Manage vehicles</string>
+    <string name="mil_manage_chip">Manage</string>
+    <string name="mil_empty_history_clean">No fuel records yet for this vehicle.</string>
+    <string name="mil_history_count">%1$d fuel record(s)</string>
+    <string name="mil_manage_vehicle_types">Manage vehicle types</string>
+    <string name="mil_vehicle_type_hint">e.g. Tractor, Van, E-Rickshaw</string>
 </resources>

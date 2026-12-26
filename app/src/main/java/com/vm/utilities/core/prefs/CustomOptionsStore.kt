@@ -15,6 +15,7 @@ object CustomOptionsStore {
     const val KEY_EXPENSE_CUSTOM_CATEGORIES = "expense_custom_categories"
     const val KEY_EXPENSE_CUSTOM_MODES = "expense_custom_modes"
     const val KEY_FUEL_CUSTOM_TYPES = "fuel_custom_types"
+    const val KEY_VEHICLE_CUSTOM_TYPES = "vehicle_custom_types"
     const val KEY_SERVICE_CUSTOM_TYPES = "service_custom_types"
     const val KEY_SERVICE_KM_INTERVALS = "service_km_intervals"
     const val KEY_FUEL_QUICK_AMOUNTS = "fuel_quick_amounts"

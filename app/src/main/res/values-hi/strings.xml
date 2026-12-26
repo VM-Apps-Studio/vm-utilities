@@ -908,7 +908,7 @@
     <string name="svc_title_hint">जैसे General Service व Oil Change</string>
     <string name="svc_type_label">सर्विस श्रेणी</string>
     <string name="svc_manage_types">सर्विस प्रकार मैनेज करें</string>
-    <string name="svc_type_hint">जैसे Washing, Insurance, PUC</string>
+    <string name="svc_type_hint">जैसे Washing, PUC</string>
     <string name="svc_next_reminder_title">अगली सर्विस रिमाइंडर</string>
     <string name="svc_next_km_label">अगला KM</string>
     <string name="svc_next_date_label">अगली तारीख़</string>
@@ -947,4 +947,20 @@
     <string name="svc_parts_short">पार्ट्स विवरण</string>
     <string name="svc_workshop_short">वर्कशॉप</string>
     <string name="svc_pill_overdue">ओवरड्यू</string>
+    <string name="calc_dist_direct">सीधी दूरी (KM)</string>
+    <string name="calc_dist_odo_range">शुरू → अंत ओडोमीटर</string>
+    <string name="calc_start_odo">शुरुआती रीडिंग</string>
+    <string name="calc_end_odo">अंतिम रीडिंग</string>
+    <string name="calc_computed_dist">कुल दूरी: %1$s KM</string>
+    <string name="calc_amount_spent">खर्च राशि (₹)</string>
+    <string name="calc_multi_stop_chip">कई स्टॉप (अलग-अलग रेट)</string>
+    <string name="calc_add_stop">ईंधन स्टॉप जोड़ें</string>
+    <string name="calc_avg_rate">औसत रेट</string>
+    <string name="mil_manage_vehicles_btn">वाहन</string>
+    <string name="mil_manage_vehicles_title">वाहन मैनेज करें</string>
+    <string name="mil_manage_chip">मैनेज</string>
+    <string name="mil_empty_history_clean">इस वाहन के लिए अभी कोई ईंधन रिकॉर्ड नहीं है।</string>
+    <string name="mil_history_count">%1$d ईंधन रिकॉर्ड</string>
+    <string name="mil_manage_vehicle_types">वाहन प्रकार मैनेज करें</string>
+    <string name="mil_vehicle_type_hint">जैसे Tractor, Van, E-Rickshaw</string>
 </resources>

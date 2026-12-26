@@ -27,6 +27,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Route
@@ -128,11 +131,17 @@ fun MileageHubScreen(
     var showDefaultsPanel by remember { mutableStateOf(false) }
     var showManageIntervals by remember { mutableStateOf(false) }
     var showManageAmounts by remember { mutableStateOf(false) }
+    var showManageVehicles by remember { mutableStateOf(false) }
 
     var fuelTypes by remember {
         mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES))
     }
     var showManageFuelTypes by remember { mutableStateOf(false) }
+    var vehicleTypes by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_VEHICLE_CUSTOM_TYPES, DEFAULT_VEHICLE_TYPES))
+    }
+    var showManageVehicleTypes by remember { mutableStateOf(false) }
+    var showVehicleDropdown by remember { mutableStateOf(false) }
 
     val allStats = remember(records) { MileageMath.computeStats(records) }
     val monthStats = remember(records) { MileageMath.computeStats(records, MileageMath.currentMonthPrefix()) }
@@ -170,26 +179,15 @@ fun MileageHubScreen(
                     IconButton(onClick = { showDefaultsPanel = true }) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.mil_defaults_title))
                     }
-                    TextButton(onClick = { editingVehicle = null; showAddVehicle = true }) {
+                    TextButton(onClick = { showManageVehicles = true }) {
                         Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.mil_add_vehicle))
+                        Text(stringResource(R.string.mil_manage_vehicles_btn))
                     }
                 }
             )
         },
-        floatingActionButton = {
-            if (selectedVehicle != null && selectedTab == 3) {
-                FloatingActionButton(
-                    onClick = {
-                        if (selectedTab == 1) { editingService = null; showAddService = true }
-                        else { editingFuel = null; showAddFuel = true }
-                    }
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.mil_add_fuel))
-                }
-            }
-        }
+        floatingActionButton = {}
     ) { padding ->
         Column(
             modifier = Modifier
@@ -197,19 +195,91 @@ fun MileageHubScreen(
                 .padding(padding)
         ) {
             if (vehicles.isNotEmpty()) {
-                FlowRow(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    vehicles.forEach { v ->
-                        FilterChip(
-                            selected = selectedVehicle?.id == v.id,
-                            onClick = { vm.selectVehicle(v.id) },
-                            label = { Text("${v.name} · ${v.fuelType}") }
-                        )
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                        Surface(
+                            onClick = { showVehicleDropdown = true },
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.DirectionsCar,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    selectedVehicle?.let { "${it.name} · ${it.fuelType}" } ?: "",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (vehicles.size > 1) {
+                                    Text(
+                                        "${vehicles.size}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = showVehicleDropdown,
+                            onDismissRequest = { showVehicleDropdown = false }
+                        ) {
+                            vehicles.forEach { v ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                v.name,
+                                                fontWeight = if (selectedVehicle?.id == v.id) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                            Text(
+                                                "${v.vehicleType} · ${v.fuelType}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        vm.selectVehicle(v.id)
+                                        showVehicleDropdown = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { showManageVehicles = true },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.mil_manage_chip), maxLines = 1)
                     }
                 }
             }
@@ -262,6 +332,7 @@ fun MileageHubScreen(
                 )
                 3 -> HistoryTab(
                     records = records,
+                    onAddFuel = { editingFuel = null; showAddFuel = true },
                     onEdit = { editingFuel = it; showAddFuel = true },
                     onDelete = { deletingFuel = it }
                 )
@@ -279,7 +350,9 @@ fun MileageHubScreen(
     if (showAddVehicle) {
         VehicleEditorDialog(
             initial = editingVehicle,
+            vehicleTypes = vehicleTypes,
             fuelTypes = fuelTypes,
+            onManageVehicleTypes = { showManageVehicleTypes = true },
             onManageFuelTypes = { showManageFuelTypes = true },
             onDismiss = { showAddVehicle = false },
             onSave = {
@@ -306,6 +379,27 @@ fun MileageHubScreen(
         )
     }
 
+    if (showManageVehicleTypes) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.mil_manage_vehicle_types),
+            items = vehicleTypes,
+            placeholder = stringResource(R.string.mil_vehicle_type_hint),
+            onAdd = {
+                vehicleTypes = CustomOptionsStore.add(context, CustomOptionsStore.KEY_VEHICLE_CUSTOM_TYPES, it, DEFAULT_VEHICLE_TYPES)
+            },
+            onRename = { old, new ->
+                vehicleTypes = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_VEHICLE_CUSTOM_TYPES, old, new, DEFAULT_VEHICLE_TYPES)
+            },
+            onDelete = {
+                vehicleTypes = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_VEHICLE_CUSTOM_TYPES, it, DEFAULT_VEHICLE_TYPES)
+            },
+            onResetDefaults = {
+                vehicleTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_VEHICLE_CUSTOM_TYPES, DEFAULT_VEHICLE_TYPES)
+            },
+            onDismiss = { showManageVehicleTypes = false }
+        )
+    }
+
     if (showManageFuelTypes) {
         CustomOptionsManagerDialog(
             title = stringResource(R.string.mil_manage_fuel_types),
@@ -321,6 +415,7 @@ fun MileageHubScreen(
                 fuelTypes = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, it, DEFAULT_FUEL_TYPES)
             },
             onResetDefaults = {
+                vehicleTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_VEHICLE_CUSTOM_TYPES, DEFAULT_VEHICLE_TYPES)
                 fuelTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES)
             },
             onDismiss = { showManageFuelTypes = false }
@@ -410,6 +505,7 @@ fun MileageHubScreen(
             tagStyle = tagStyle,
             onManageIntervals = { showManageIntervals = true },
             onManageAmounts = { showManageAmounts = true },
+            onManageVehicleTypes = { showManageVehicleTypes = true },
             onManageFuelTypes = { showManageFuelTypes = true },
             onManageServiceTypes = { showManageServiceTypes = true },
             onChangeTagStyle = {
@@ -467,6 +563,89 @@ fun MileageHubScreen(
                 quickAmounts = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS)
             },
             onDismiss = { showManageAmounts = false }
+        )
+    }
+
+    if (showManageVehicles) {
+        AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            onDismissRequest = { showManageVehicles = false },
+            title = { Text(stringResource(R.string.mil_manage_vehicles_title)) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (vehicles.isEmpty()) {
+                        Text(
+                            stringResource(R.string.mil_empty_vehicles_msg),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        vehicles.forEach { v ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selectedVehicle?.id == v.id)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                else
+                                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    vm.selectVehicle(v.id)
+                                    showManageVehicles = false
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(v.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            "${v.vehicleType} · ${v.fuelType}" + (if (v.makeModel.isNotBlank()) " · ${v.makeModel}" else ""),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(onClick = {
+                                        showManageVehicles = false
+                                        editingVehicle = v
+                                        showAddVehicle = true
+                                    }) {
+                                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit), modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = {
+                                        showManageVehicles = false
+                                        deletingVehicle = v
+                                    }) {
+                                        Icon(
+                                            Icons.Default.DeleteOutline,
+                                            contentDescription = stringResource(R.string.delete),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            showManageVehicles = false
+                            editingVehicle = null
+                            showAddVehicle = true
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.mil_add_vehicle))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showManageVehicles = false }) { Text(stringResource(R.string.done)) }
+            }
         )
     }
 
@@ -643,6 +822,9 @@ private fun OverviewTab(
     }
 }
 
+private data class CalcFuelStop(val amountText: String, val rateText: String)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalculatorAndTripTab(
     selectedVehicle: VehicleEntity?,
@@ -650,11 +832,25 @@ private fun CalculatorAndTripTab(
     mileageUnit: String,
     qtyUnit: String
 ) {
+    val context = LocalContext.current
+    val fuelType = selectedVehicle?.fuelType ?: "Petrol"
+    val savedRateStr = remember(fuelType) {
+        FuelRateStore.getRate(context, fuelType)?.let { formatDec(it) }.orEmpty()
+    }
+
     var mode by rememberSaveable { mutableIntStateOf(0) } // 0 = Manual, 1 = Trip Cost
+    var useOdoRange by rememberSaveable { mutableStateOf(false) }
     var dist by rememberSaveable { mutableStateOf("") }
+    var startOdo by rememberSaveable { mutableStateOf("") }
+    var endOdo by rememberSaveable { mutableStateOf("") }
     var fuel by rememberSaveable { mutableStateOf("") }
+    var amountSpent by rememberSaveable { mutableStateOf("") }
+    var priceIn by rememberSaveable(savedRateStr) { mutableStateOf(savedRateStr) }
+    var lastFuelEdit by rememberSaveable { mutableStateOf("AMOUNT") }
+    var multiStopMode by rememberSaveable { mutableStateOf(false) }
+    val stops = remember { androidx.compose.runtime.mutableStateListOf<CalcFuelStop>() }
+
     var mileageIn by rememberSaveable(defaultMileage) { mutableStateOf(defaultMileage) }
-    var priceIn by rememberSaveable { mutableStateOf("") }
     var roundTrip by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -670,36 +866,209 @@ private fun CalculatorAndTripTab(
         }
 
         if (mode == 0) {
-            OutlinedTextField(
-                value = dist, onValueChange = { dist = it },
-                label = { Text(stringResource(R.string.mil_distance_km)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = fuel, onValueChange = { fuel = it },
-                label = { Text(stringResource(R.string.mil_fuel_consumed, qtyUnit)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = priceIn, onValueChange = { priceIn = it },
-                label = { Text(stringResource(R.string.mil_price_optional, qtyUnit)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            val d = dist.toDoubleOrNull()
-            val f = fuel.toDoubleOrNull()
-            val p = priceIn.toDoubleOrNull()
-            val res = if (d != null && f != null) MileageMath.calculateManualMileage(d, f) else null
-            if (res != null) {
-                SoftCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.mil_result_mileage), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${formatDec(res)} $mileageUnit", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        if (p != null && p > 0 && d != null && f != null) {
-                            MetricRow(stringResource(R.string.mil_fuel_cost), "₹${formatDec(f * p)}")
-                            MetricRow(stringResource(R.string.mil_cost_per_km), "₹${formatDec((f * p) / d)}/KM")
+            // Distance mode toggle: Direct KM vs Start -> End Odometer
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !useOdoRange,
+                    onClick = { useOdoRange = false },
+                    label = { Text(stringResource(R.string.calc_dist_direct)) }
+                )
+                FilterChip(
+                    selected = useOdoRange,
+                    onClick = { useOdoRange = true },
+                    label = { Text(stringResource(R.string.calc_dist_odo_range)) }
+                )
+            }
+
+            val effectiveDist: Double? = if (!useOdoRange) {
+                OutlinedTextField(
+                    value = dist,
+                    onValueChange = { dist = it },
+                    label = { Text(stringResource(R.string.mil_distance_km)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                dist.toDoubleOrNull()?.takeIf { it > 0.0 }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = startOdo,
+                        onValueChange = { startOdo = it },
+                        label = { Text(stringResource(R.string.calc_start_odo)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = endOdo,
+                        onValueChange = { endOdo = it },
+                        label = { Text(stringResource(R.string.calc_end_odo)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                val s = startOdo.toDoubleOrNull()
+                val e = endOdo.toDoubleOrNull()
+                if (s != null && e != null && e > s) {
+                    val diff = e - s
+                    Text(
+                        stringResource(R.string.calc_computed_dist, formatDec(diff)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    diff
+                } else null
+            }
+
+            // Fuel input mode: Single Rate vs Multi-Stop Journey (varying rates!)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = multiStopMode,
+                    onClick = {
+                        multiStopMode = !multiStopMode
+                        if (multiStopMode && stops.isEmpty()) {
+                            stops.add(CalcFuelStop("", priceIn))
+                        }
+                    },
+                    label = { Text(stringResource(R.string.calc_multi_stop_chip)) }
+                )
+            }
+
+            val totalFuelAndCost: Triple<Double, Double?, Double?>? = if (!multiStopMode) {
+                OutlinedTextField(
+                    value = priceIn,
+                    onValueChange = { newRate ->
+                        priceIn = newRate
+                        val r = newRate.toDoubleOrNull()
+                        if (r != null && r > 0.0) {
+                            if (lastFuelEdit == "AMOUNT") {
+                                amountSpent.toDoubleOrNull()?.takeIf { it >= 0.0 }?.let { fuel = formatDec(it / r) }
+                            } else {
+                                fuel.toDoubleOrNull()?.takeIf { it >= 0.0 }?.let { amountSpent = formatDec(it * r) }
+                            }
+                        }
+                    },
+                    label = { Text(stringResource(R.string.mil_price_optional, qtyUnit)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = amountSpent,
+                        onValueChange = { newAmt ->
+                            amountSpent = newAmt; lastFuelEdit = "AMOUNT"
+                            val a = newAmt.toDoubleOrNull()
+                            val r = priceIn.toDoubleOrNull()
+                            if (a != null && r != null && a >= 0.0 && r > 0.0) {
+                                fuel = formatDec(a / r)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.calc_amount_spent)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = fuel,
+                        onValueChange = { newQty ->
+                            fuel = newQty; lastFuelEdit = "QTY"
+                            val q = newQty.toDoubleOrNull()
+                            val r = priceIn.toDoubleOrNull()
+                            val a = amountSpent.toDoubleOrNull()
+                            if (q != null && r != null && q >= 0.0 && r > 0.0) {
+                                amountSpent = formatDec(q * r)
+                            } else if (q != null && a != null && q > 0.0 && a > 0.0) {
+                                priceIn = formatDec(a / q)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.mil_fuel_consumed, qtyUnit)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                val qVal = fuel.toDoubleOrNull() ?: run {
+                    val a = amountSpent.toDoubleOrNull()
+                    val r = priceIn.toDoubleOrNull()
+                    if (a != null && r != null && r > 0.0) a / r else null
+                }
+                val aVal = amountSpent.toDoubleOrNull() ?: run {
+                    val r = priceIn.toDoubleOrNull()
+                    if (qVal != null && r != null && r > 0.0) qVal * r else null
+                }
+                val rVal = priceIn.toDoubleOrNull()?.takeIf { it > 0.0 }
+                if (qVal != null && qVal > 0.0) Triple(qVal, aVal, rVal) else null
+            } else {
+                // Multi-stop varying fuel rates
+                stops.forEachIndexed { idx, st ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = st.amountText,
+                            onValueChange = { stops[idx] = st.copy(amountText = it) },
+                            label = { Text("₹ #${idx + 1}") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = st.rateText,
+                            onValueChange = { stops[idx] = st.copy(rateText = it) },
+                            label = { Text("₹/$qtyUnit") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { if (stops.size > 1) stops.removeAt(idx) }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                TextButton(onClick = { stops.add(CalcFuelStop("", priceIn)) }) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.calc_add_stop))
+                }
+                var sumL = 0.0
+                var sumCost = 0.0
+                for (st in stops) {
+                    val a = st.amountText.toDoubleOrNull() ?: 0.0
+                    val r = st.rateText.toDoubleOrNull() ?: 0.0
+                    if (a > 0.0 && r > 0.0) {
+                        sumL += (a / r)
+                        sumCost += a
+                    }
+                }
+                if (sumL > 0.0) Triple(sumL, sumCost, sumCost / sumL) else null
+            }
+
+            if (effectiveDist != null && totalFuelAndCost != null) {
+                val (usedFuel, totalCost, avgRate) = totalFuelAndCost
+                val res = MileageMath.calculateManualMileage(effectiveDist, usedFuel)
+                if (res != null) {
+                    SoftCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.mil_result_mileage), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${formatDec(res)} $mileageUnit", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            MetricRow(stringResource(R.string.mil_distance), "${formatDec(effectiveDist)} KM")
+                            MetricRow(stringResource(R.string.mil_fuel_consumed, qtyUnit), "${formatDec(usedFuel)} $qtyUnit")
+                            if (avgRate != null && avgRate > 0.0) {
+                                MetricRow(stringResource(R.string.calc_avg_rate), "₹${formatDec(avgRate)}/$qtyUnit")
+                            }
+                            if (totalCost != null && totalCost > 0.0) {
+                                MetricRow(stringResource(R.string.mil_fuel_cost), "₹${formatDec(totalCost)}")
+                                MetricRow(stringResource(R.string.mil_cost_per_km), "₹${formatDec(totalCost / effectiveDist)}/KM")
+                            }
                         }
                     }
                 }
@@ -767,6 +1136,7 @@ private fun CalculatorAndTripTab(
 @Composable
 private fun HistoryTab(
     records: List<FuelRecordEntity>,
+    onAddFuel: () -> Unit,
     onEdit: (FuelRecordEntity) -> Unit,
     onDelete: (FuelRecordEntity) -> Unit
 ) {
@@ -774,13 +1144,31 @@ private fun HistoryTab(
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
-            Text(stringResource(R.string.mil_empty_history), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.mil_empty_history_clean), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onAddFuel, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(Icons.Default.LocalGasStation, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.mil_add_fuel))
+            }
         }
         return
     }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.mil_history_count, records.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         items(records, key = { it.id }) { rec ->
             val unit = MileageMath.quantityUnit(rec.fuelType)
             SoftCard(modifier = Modifier.fillMaxWidth()) {
@@ -876,7 +1264,9 @@ private fun ReportsTab(
 @Composable
 private fun VehicleEditorDialog(
     initial: VehicleEntity?,
+    vehicleTypes: List<String>,
     fuelTypes: List<String>,
+    onManageVehicleTypes: () -> Unit,
     onManageFuelTypes: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (VehicleEntity) -> Unit
@@ -895,9 +1285,10 @@ private fun VehicleEditorDialog(
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.mil_vehicle_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.mil_vehicle_type), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DEFAULT_VEHICLE_TYPES.forEach { t ->
+                    vehicleTypes.forEach { t ->
                         FilterChip(selected = vType == t, onClick = { vType = t }, label = { Text(t) })
                     }
+                    FilterChip(selected = false, onClick = onManageVehicleTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
                 }
                 Text(stringResource(R.string.mil_fuel_type), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
