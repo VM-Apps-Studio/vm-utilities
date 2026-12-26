@@ -971,4 +971,7 @@
     <string name="mil_odo_mode_last">Last %1$d</string>
     <string name="mil_odo_full_preview">Full reading: %1$s KM</string>
     <string name="mil_odo_rollover_btn">→ %1$s KM (+%2$s)</string>
+    <string name="update_downloading_short">Downloading… %1$d%%</string>
+    <string name="update_now_action">Update now</string>
+    <string name="update_build_label">Build %1$d</string>
 </resources>

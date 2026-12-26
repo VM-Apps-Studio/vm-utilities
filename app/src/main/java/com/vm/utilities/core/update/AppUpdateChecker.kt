@@ -33,6 +33,31 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import java.util.Locale
 
 data class AppUpdateInfo(
     val versionCode: Long,
@@ -64,6 +89,10 @@ object AppUpdateChecker {
     private var pendingInstallApk: File? = null
 
     private val downloadMutex = Mutex()
+    var lastDownloadedBytes by mutableLongStateOf(0L)
+        private set
+    var lastTotalBytes by mutableLongStateOf(0L)
+        private set
 
     fun getInstalledVersionCode(context: Context): Long {
         val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -135,8 +164,11 @@ object AppUpdateChecker {
             }
             .map { line ->
                 line.replace(commitPrefixRegex, "")
+                    .replace(Regex("""^VM\s+Utilities\s+v?\d+(?:\.\d+)*\s*[:\-–—]?\s*""", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("""^v?\d+(?:\.\d+){1,}\s*[:\-–—]?\s*""", RegexOption.IGNORE_CASE), "")
                     .replace(Regex("""\(#\d+\)"""), "")
                     .trim()
+                    .replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase() else ch.toString() }
             }
             .filter { it.length >= 6 }
             .distinct()
@@ -193,7 +225,12 @@ object AppUpdateChecker {
 
             // Reuse already completed & valid APK
             if (finalFile.exists() && isValidUpdateApk(context, finalFile, info.versionCode)) {
-                withContext(Dispatchers.Main) { onProgress(1f) }
+                val sz = finalFile.length()
+                withContext(Dispatchers.Main) {
+                    lastDownloadedBytes = sz
+                    lastTotalBytes = sz
+                    onProgress(1f)
+                }
                 return@withLock finalFile
             }
 
@@ -207,6 +244,10 @@ object AppUpdateChecker {
             }
 
             val existingBytes = if (partFile.exists()) partFile.length() else 0L
+            withContext(Dispatchers.Main) {
+                lastDownloadedBytes = existingBytes
+                lastTotalBytes = 0L
+            }
 
             val ok = runCatching {
                 var currentUrl = info.apkUrl
@@ -267,7 +308,11 @@ object AppUpdateChecker {
 
                 if (isResumed && total > 0L) {
                     val startPct = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                    withContext(Dispatchers.Main) { onProgress(startPct) }
+                    withContext(Dispatchers.Main) {
+                        lastDownloadedBytes = downloaded
+                        lastTotalBytes = total
+                        onProgress(startPct)
+                    }
                 }
 
                 activeConn.inputStream.use { input ->
@@ -280,7 +325,11 @@ object AppUpdateChecker {
                             downloaded += read
                             if (total > 0L) {
                                 val p = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                                withContext(Dispatchers.Main) { onProgress(p) }
+                                withContext(Dispatchers.Main) {
+                                    lastDownloadedBytes = downloaded
+                                    lastTotalBytes = total
+                                    onProgress(p)
+                                }
                             }
                         }
                         output.flush()
@@ -368,6 +417,13 @@ object AppUpdateChecker {
     }
 }
 
+private fun formatMbPair(downloadedBytes: Long, totalBytes: Long): String {
+    val mb = 1024.0 * 1024.0
+    val d = (downloadedBytes.coerceAtLeast(0L) / mb)
+    val t = (totalBytes.coerceAtLeast(1L) / mb)
+    return String.format(Locale.US, "%.1f / %.1f MB", d, t)
+}
+
 @Composable
 fun UpdatePromptDialog(
     info: AppUpdateInfo,
@@ -377,51 +433,199 @@ fun UpdatePromptDialog(
     onDismiss: () -> Unit,
     onDownloadAndInstall: () -> Unit
 ) {
+    val context = LocalContext.current
+    val currentVersionName = remember(context) {
+        runCatching {
+            val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            pi.versionName.orEmpty()
+        }.getOrDefault("")
+    }
+
     val cleanNotes = AppUpdateChecker.formatUserFacingNotes(
         rawNotes = info.releaseNotes,
         fallback = stringResource(R.string.update_default_notes)
     )
-    AlertDialog(
-        shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    val targetVer = info.versionName.removePrefix("v").removePrefix("V")
+    val curVer = currentVersionName.removePrefix("v").removePrefix("V")
+    val versionLine = if (curVer.isNotBlank() && curVer != targetVer) {
+        "v$curVer → v$targetVer"
+    } else {
+        "v$targetVer"
+    }
+    val buildText = if (info.versionCode > 0L) {
+        " · " + stringResource(R.string.update_build_label, info.versionCode.toInt())
+    } else ""
+
+    Dialog(
         onDismissRequest = { if (!downloading) onDismiss() },
-        title = { Text(stringResource(R.string.update_available_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.update_available_version, info.versionName),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(cleanNotes, style = MaterialTheme.typography.bodyMedium)
-                if (downloading) {
-                    LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header: tinted rounded icon + title + version transition pill
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.SystemUpdate,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.update_available_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(99.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        ) {
+                            Text(
+                                text = versionLine + buildText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Subtle inset release notes box (no repeated version header)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                ) {
                     Text(
-                        stringResource(R.string.update_downloading_pct, (progress * 100).toInt()),
-                        style = MaterialTheme.typography.labelMedium
+                        text = cleanNotes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                     )
                 }
+
                 if (errorText != null) {
-                    Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = errorText,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp)
+                    )
                 }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = !downloading,
-                onClick = onDownloadAndInstall
-            ) {
-                Text(stringResource(if (downloading) R.string.update_downloading_btn else R.string.update_download_install))
-            }
-        },
-        dismissButton = {
-            if (!downloading) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.update_later))
+
+                if (downloading) {
+                    // Clean download progress — zero clunky disabled button
+                    val pct = (progress.coerceIn(0f, 1f) * 100).toInt()
+                    val dlBytes = AppUpdateChecker.lastDownloadedBytes
+                    val totBytes = AppUpdateChecker.lastTotalBytes
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_downloading_short, pct),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (totBytes > 0L) {
+                                Text(
+                                    text = formatMbPair(dlBytes, totBytes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { progress.coerceIn(0f, 1f) },
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(99.dp))
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
+                    // Sleek, lightweight borderless footer (no heavy capsule buttons)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = stringResource(R.string.update_later),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = onDownloadAndInstall) {
+                            Text(
+                                text = stringResource(R.string.update_now_action),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
-    )
+    }
 }
