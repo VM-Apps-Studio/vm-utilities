@@ -963,4 +963,6 @@
     <string name="mil_history_count">%1$d ईंधन रिकॉर्ड</string>
     <string name="mil_manage_vehicle_types">वाहन प्रकार मैनेज करें</string>
     <string name="mil_vehicle_type_hint">जैसे Tractor, Van, E-Rickshaw</string>
+    <string name="calc_hint_manual">यात्रा के बाद: दूरी और ईंधन (या ₹ राशि) डालकर असली माइलेज निकालें।</string>
+    <string name="calc_hint_trip">यात्रा से पहले: दूरी, माइलेज और रेट डालकर अनुमानित खर्च जानें।</string>
 </resources>

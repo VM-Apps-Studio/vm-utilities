@@ -1,6 +1,12 @@
 package com.vm.utilities.feature.mileage
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -142,6 +149,8 @@ fun MileageHubScreen(
     }
     var showManageVehicleTypes by remember { mutableStateOf(false) }
     var showVehicleDropdown by remember { mutableStateOf(false) }
+    var vehicleAnchorWidthPx by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
 
     val allStats = remember(records) { MileageMath.computeStats(records) }
     val monthStats = remember(records) { MileageMath.computeStats(records, MileageMath.currentMonthPrefix()) }
@@ -211,7 +220,9 @@ fun MileageHubScreen(
                                 1.dp,
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             ),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { vehicleAnchorWidthPx = it.width }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -229,6 +240,7 @@ fun MileageHubScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (vehicles.size > 1) {
@@ -247,22 +259,70 @@ fun MileageHubScreen(
                         }
                         DropdownMenu(
                             expanded = showVehicleDropdown,
-                            onDismissRequest = { showVehicleDropdown = false }
+                            onDismissRequest = { showVehicleDropdown = false },
+                            shape = RoundedCornerShape(14.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            ),
+                            modifier = if (vehicleAnchorWidthPx > 0) {
+                                Modifier.width(with(density) { vehicleAnchorWidthPx.toDp() })
+                            } else {
+                                Modifier.fillMaxWidth(0.65f)
+                            }
                         ) {
                             vehicles.forEach { v ->
+                                val isSelected = selectedVehicle?.id == v.id
                                 DropdownMenuItem(
+                                    modifier = Modifier.background(
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                        } else {
+                                            Color.Transparent
+                                        }
+                                    ),
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.DirectionsCar,
+                                            contentDescription = null,
+                                            tint = if (isSelected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
                                     text = {
                                         Column {
                                             Text(
                                                 v.name,
-                                                fontWeight = if (selectedVehicle?.id == v.id) FontWeight.Bold else FontWeight.Normal
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 "${v.vehicleType} · ${v.fuelType}",
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
+                                    },
+                                    trailingIcon = if (isSelected) {
+                                        {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else {
+                                        null
                                     },
                                     onClick = {
                                         vm.selectVehicle(v.id)
@@ -856,6 +916,7 @@ private fun CalculatorAndTripTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -864,6 +925,11 @@ private fun CalculatorAndTripTab(
             FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text(stringResource(R.string.mil_mode_manual)) })
             FilterChip(selected = mode == 1, onClick = { mode = 1 }, label = { Text(stringResource(R.string.mil_trip_cost)) })
         }
+        Text(
+            if (mode == 0) stringResource(R.string.calc_hint_manual) else stringResource(R.string.calc_hint_trip),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         if (mode == 0) {
             // Distance mode toggle: Direct KM vs Start -> End Odometer
@@ -1008,29 +1074,42 @@ private fun CalculatorAndTripTab(
             } else {
                 // Multi-stop varying fuel rates
                 stops.forEachIndexed { idx, st ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedTextField(
-                            value = st.amountText,
-                            onValueChange = { stops[idx] = st.copy(amountText = it) },
-                            label = { Text("₹ #${idx + 1}") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = st.rateText,
-                            onValueChange = { stops[idx] = st.copy(rateText = it) },
-                            label = { Text("₹/$qtyUnit") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { if (stops.size > 1) stops.removeAt(idx) }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                    val aStop = st.amountText.toDoubleOrNull() ?: 0.0
+                    val rStop = st.rateText.toDoubleOrNull() ?: 0.0
+                    val stopQty = if (aStop > 0.0 && rStop > 0.0) aStop / rStop else null
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = st.amountText,
+                                onValueChange = { stops[idx] = st.copy(amountText = it) },
+                                label = { Text("Stop ${idx + 1} (₹)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = st.rateText,
+                                onValueChange = { stops[idx] = st.copy(rateText = it) },
+                                label = { Text("Rate ₹/$qtyUnit") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { if (stops.size > 1) stops.removeAt(idx) }) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        if (stopQty != null) {
+                            Text(
+                                "= ${formatDec(stopQty)} $qtyUnit",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
                         }
                     }
                 }
@@ -1129,7 +1208,7 @@ private fun CalculatorAndTripTab(
                 }
             }
         }
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(96.dp))
     }
 }
 

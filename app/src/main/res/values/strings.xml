@@ -963,4 +963,6 @@
     <string name="mil_history_count">%1$d fuel record(s)</string>
     <string name="mil_manage_vehicle_types">Manage vehicle types</string>
     <string name="mil_vehicle_type_hint">e.g. Tractor, Van, E-Rickshaw</string>
+    <string name="calc_hint_manual">After a trip: enter distance and fuel (or ₹) to find real mileage.</string>
+    <string name="calc_hint_trip">Before a trip: enter distance, mileage and rate to estimate fuel cost.</string>
 </resources>
