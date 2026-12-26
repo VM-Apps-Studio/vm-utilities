@@ -19,6 +19,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -1516,42 +1523,110 @@ private fun FuelRecordEditorDialog(
         }
     }
 
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(if (isNew) stringResource(R.string.mil_add_fuel) else stringResource(R.string.mil_edit_fuel)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(modifier = Modifier.padding(top = 6.dp, bottom = 0.dp))
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            // Compact header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp, top = 2.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isNew) stringResource(R.string.mil_add_fuel) else stringResource(R.string.mil_edit_fuel),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cancel),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+            // Scrollable form body
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = dateTimeText,
                     onValueChange = { dateTimeText = it },
                     label = { Text(stringResource(R.string.mil_date_time_label)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = false,
+
+                // Balanced 50-50 Date & Time row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
                         onClick = { showDatePicker = true },
-                        leadingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        label = { Text(stringResource(R.string.mil_pick_date)) }
-                    )
-                    FilterChip(
-                        selected = false,
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.mil_pick_date), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
                         onClick = { showTimePicker = true },
-                        leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        label = { Text(stringResource(R.string.mil_pick_time)) }
-                    )
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.mil_pick_time), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
 
                 OutlinedTextField(
-                    value = odo, onValueChange = { odo = it; errorMsg = null },
+                    value = odo,
+                    onValueChange = { odo = it; errorMsg = null },
                     label = { Text(stringResource(R.string.mil_odometer_km)) },
                     supportingText = previousMaxOdo?.let { { Text(stringResource(R.string.mil_prev_odo_hint, formatDec(it))) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     fuelTypes.forEach { f ->
                         FilterChip(
                             selected = fType == f,
@@ -1567,10 +1642,14 @@ private fun FuelRecordEditorDialog(
                                     }
                                 }
                             },
-                            label = { Text(f) }
+                            label = { Text(f, maxLines = 1) }
                         )
                     }
-                    FilterChip(selected = false, onClick = onManageFuelTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+                    FilterChip(
+                        selected = false,
+                        onClick = onManageFuelTypes,
+                        label = { Text(stringResource(R.string.custom_opt_manage_chip), maxLines = 1) }
+                    )
                 }
 
                 OutlinedTextField(
@@ -1586,28 +1665,37 @@ private fun FuelRecordEditorDialog(
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+
                 if (rateChanged) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { saveAsCurrentRate = !saveAsCurrentRate }
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { saveAsCurrentRate = !saveAsCurrentRate }
                     ) {
                         Checkbox(checked = saveAsCurrentRate, onCheckedChange = { saveAsCurrentRate = it })
                         Text(stringResource(R.string.mil_save_rate_default, fType), style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Balanced 50-50 Total & Quantity row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     OutlinedTextField(
                         value = total,
                         onValueChange = { newTotal ->
                             total = newTotal; lastEdited = "TOTAL"; errorMsg = null
                             recalcFromTotal(newTotal, price)
                         },
-                        label = { Text(stringResource(R.string.mil_total_amount)) },
+                        label = { Text(stringResource(R.string.mil_total_amount), maxLines = 1) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -1623,48 +1711,111 @@ private fun FuelRecordEditorDialog(
                                 price = formatDec(t / q)
                             }
                         },
-                        label = { Text(stringResource(R.string.mil_quantity_unit, unit)) },
+                        label = { Text(stringResource(R.string.mil_quantity_unit, unit), maxLines = 1) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    quickAmounts.forEach { amt ->
-                        FilterChip(
-                            selected = total == amt,
-                            onClick = {
-                                val s = amt
-                                total = s
-                                lastEdited = "TOTAL"
-                                errorMsg = null
-                                recalcFromTotal(s, price)
-                            },
-                            label = { Text("₹$amt") }
-                        )
+                // Balanced equal-width quick amount grid (no orphan chip)
+                quickAmounts.chunked(4).forEach { rowAmts ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        rowAmts.forEach { amt ->
+                            val isSelected = total == amt
+                            Surface(
+                                onClick = {
+                                    total = amt
+                                    lastEdited = "TOTAL"
+                                    errorMsg = null
+                                    recalcFromTotal(amt, price)
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainer,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "₹$amt",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .padding(vertical = 8.dp)
+                                        .wrapContentWidth(Alignment.CenterHorizontally)
+                                )
+                            }
+                        }
+                        repeat(4 - rowAmts.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = fillType == "FULL", onClick = { fillType = "FULL" }, label = { Text(stringResource(R.string.mil_full_tank)) })
-                    FilterChip(selected = fillType == "PARTIAL", onClick = { fillType = "PARTIAL" }, label = { Text(stringResource(R.string.mil_partial_fill)) })
+                // Balanced 50-50 Full Tank / Partial Fill toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("FULL" to stringResource(R.string.mil_full_tank), "PARTIAL" to stringResource(R.string.mil_partial_fill)).forEach { (key, label) ->
+                        val isSelected = fillType == key
+                        Surface(
+                            onClick = { fillType = key },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainer,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .padding(vertical = 9.dp)
+                                    .wrapContentWidth(Alignment.CenterHorizontally)
+                            )
+                        }
+                    }
                 }
 
                 if (fillType == "FULL") {
-                    TextButton(onClick = { showTankCalc = !showTankCalc }) {
+                    TextButton(
+                        onClick = { showTankCalc = !showTankCalc },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
                         Text(stringResource(R.string.mil_tank_helper_title))
                         Icon(if (showTankCalc) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
                     }
                     AnimatedVisibility(visible = showTankCalc) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(
                                     value = tankCap,
                                     onValueChange = { tankCap = it },
-                                    label = { Text(stringResource(R.string.mil_tank_cap_label, unit)) },
+                                    label = { Text(stringResource(R.string.mil_tank_cap_label, unit), maxLines = 1) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)
                                 )
                                 OutlinedTextField(
@@ -1677,18 +1828,20 @@ private fun FuelRecordEditorDialog(
                                             emptySpace = formatDec(cap - cur)
                                         }
                                     },
-                                    label = { Text(stringResource(R.string.mil_tank_current_label, unit)) },
+                                    label = { Text(stringResource(R.string.mil_tank_current_label, unit), maxLines = 1) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             OutlinedTextField(
                                 value = emptySpace,
                                 onValueChange = { emptySpace = it },
-                                label = { Text(stringResource(R.string.mil_tank_empty_label, unit)) },
+                                label = { Text(stringResource(R.string.mil_tank_empty_label, unit), maxLines = 1) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             val needQty = emptySpace.toDoubleOrNull()
@@ -1726,46 +1879,75 @@ private fun FuelRecordEditorDialog(
                     }
                 }
 
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
-                errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val o = odo.toDoubleOrNull()
-                val p = price.toDoubleOrNull() ?: 0.0
-                val tInput = total.toDoubleOrNull()
-                val qInput = qty.toDoubleOrNull()
-                val q = qInput ?: (if (tInput != null && p > 0.0) tInput / p else null)
-                val t = tInput ?: (if (q != null && p > 0.0) q * p else 0.0)
-                when {
-                    o == null || o < 0.0 -> errorMsg = errOdo
-                    q == null || q <= 0.0 -> errorMsg = errQty
-                    p < 0.0 || t < 0.0 -> errorMsg = errNeg
-                    else -> {
-                        if (isNew && saveAsCurrentRate && p > 0.0) {
-                            FuelRateStore.setRate(context, fType, p)
-                        }
-                        tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
-                        onSave(
-                            (initial ?: FuelRecordEntity(vehicleId = vehicle.id, dateIso = dateTimeText, odometerKm = o, fuelType = fType, quantity = q)).copy(
-                                vehicleId = vehicle.id,
-                                dateIso = dateTimeText.trim().ifBlank { LocalDateTime.now().format(DT_FMT) },
-                                odometerKm = o,
-                                fuelType = fType,
-                                quantity = q,
-                                unitPricePaise = Math.round(p * 100.0),
-                                totalAmountPaise = Math.round(t * 100.0),
-                                fillType = fillType,
-                                notes = notes.trim()
-                            )
-                        )
-                    }
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text(stringResource(R.string.note)) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                errorMsg?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+            // Sticky compact footer
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+                Button(
+                    onClick = {
+                        val o = odo.toDoubleOrNull()
+                        val p = price.toDoubleOrNull() ?: 0.0
+                        val tInput = total.toDoubleOrNull()
+                        val qInput = qty.toDoubleOrNull()
+                        val q = qInput ?: (if (tInput != null && p > 0.0) tInput / p else null)
+                        val t = tInput ?: (if (q != null && p > 0.0) q * p else 0.0)
+                        when {
+                            o == null || o < 0.0 -> errorMsg = errOdo
+                            q == null || q <= 0.0 -> errorMsg = errQty
+                            p < 0.0 || t < 0.0 -> errorMsg = errNeg
+                            else -> {
+                                if (isNew && saveAsCurrentRate && p > 0.0) {
+                                    FuelRateStore.setRate(context, fType, p)
+                                }
+                                tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
+                                onSave(
+                                    (initial ?: FuelRecordEntity(vehicleId = vehicle.id, dateIso = dateTimeText, odometerKm = o, fuelType = fType, quantity = q)).copy(
+                                        vehicleId = vehicle.id,
+                                        dateIso = dateTimeText.trim().ifBlank { LocalDateTime.now().format(DT_FMT) },
+                                        odometerKm = o,
+                                        fuelType = fType,
+                                        quantity = q,
+                                        unitPricePaise = Math.round(p * 100.0),
+                                        totalAmountPaise = Math.round(t * 100.0),
+                                        fillType = fillType,
+                                        notes = notes.trim()
+                                    )
+                                )
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            }
+        }
+    }
 
     if (showDatePicker) {
         val currentDt = parseDateTimeFlexible(dateTimeText)
