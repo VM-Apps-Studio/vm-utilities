@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vm.utilities.R
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
+import com.vm.utilities.core.ui.VmFormBottomSheet
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
 import java.util.Locale
@@ -547,11 +548,51 @@ private fun SubscriptionEditorDialog(
     val errAmount = stringResource(R.string.sub_err_amount)
     val errTrialDate = stringResource(R.string.sub_err_trial_date)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) stringResource(R.string.sub_add) else stringResource(R.string.sub_edit)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    VmFormBottomSheet(
+        title = if (initial == null) stringResource(R.string.sub_add) else stringResource(R.string.sub_edit),
+        onDismiss = onDismiss,
+        footer = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(
+                enabled = name.isNotBlank(),
+                onClick = {
+                    val amt = amount.toDoubleOrNull()
+                    when {
+                        amt == null || amt <= 0.0 -> errorMsg = errAmount
+                        trial && trialEnd.isBlank() -> errorMsg = errTrialDate
+                        else -> {
+                            onSave(
+                                (initial ?: SubscriptionEntity(
+                                    serviceName = "", category = "Other", amountPaise = 0L,
+                                    billingCycle = "MONTHLY", startDateIso = startDate, nextPaymentDateIso = nextDate
+                                )).copy(
+                                    serviceName = name.trim(),
+                                    category = category.ifBlank { "Other" },
+                                    planName = plan.trim(),
+                                    amountPaise = Math.round(amt * 100.0),
+                                    billingCycle = cycle,
+                                    customIntervalDays = (customDays.toIntOrNull() ?: 30).coerceAtLeast(1),
+                                    startDateIso = startDate.trim().ifBlank { LocalDate.now().toString() },
+                                    nextPaymentDateIso = nextDate.trim().ifBlank { LocalDate.now().plusMonths(1).toString() },
+                                    paymentMethod = method,
+                                    autoRenewal = autoRenew,
+                                    trialEnabled = trial,
+                                    trialEndDateIso = if (trial) trialEnd.trim() else "",
+                                    reminderOffsetDays = remindDays,
+                                    serviceUrl = url.trim(),
+                                    notes = notes.trim()
+                                )
+                            )
+                        }
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.save), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    ) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.sub_service_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.sub_category), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -622,46 +663,7 @@ private fun SubscriptionEditorDialog(
                     }
                 }
                 errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = name.isNotBlank(),
-                onClick = {
-                    val amt = amount.toDoubleOrNull()
-                    when {
-                        amt == null || amt <= 0.0 -> errorMsg = errAmount
-                        trial && trialEnd.isBlank() -> errorMsg = errTrialDate
-                        else -> {
-                            onSave(
-                                (initial ?: SubscriptionEntity(
-                                    serviceName = "", category = "Other", amountPaise = 0L,
-                                    billingCycle = "MONTHLY", startDateIso = startDate, nextPaymentDateIso = nextDate
-                                )).copy(
-                                    serviceName = name.trim(),
-                                    category = category.ifBlank { "Other" },
-                                    planName = plan.trim(),
-                                    amountPaise = Math.round(amt * 100.0),
-                                    billingCycle = cycle,
-                                    customIntervalDays = (customDays.toIntOrNull() ?: 30).coerceAtLeast(1),
-                                    startDateIso = startDate.trim().ifBlank { LocalDate.now().toString() },
-                                    nextPaymentDateIso = nextDate.trim().ifBlank { LocalDate.now().plusMonths(1).toString() },
-                                    paymentMethod = method,
-                                    autoRenewal = autoRenew,
-                                    trialEnabled = trial,
-                                    trialEndDateIso = if (trial) trialEnd.trim() else "",
-                                    reminderOffsetDays = remindDays,
-                                    serviceUrl = url.trim(),
-                                    notes = notes.trim()
-                                )
-                            )
-                        }
-                    }
-                }
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -679,11 +681,24 @@ private fun SubscriptionDetailDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(sub.serviceName) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    VmFormBottomSheet(
+        title = sub.serviceName,
+        subtitle = "₹${formatMoney(sub.amountPaise)} / ${cycleLabel(sub.billingCycle, sub.customIntervalDays)}",
+        onDismiss = onDismiss,
+        footer = {
+            TextButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.delete))
+            }
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.done), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    ) {
                 SubMetricRow(stringResource(R.string.sub_amount), "₹${formatMoney(sub.amountPaise)} / ${cycleLabel(sub.billingCycle, sub.customIntervalDays)}")
                 SubMetricRow(stringResource(R.string.sub_next_date), sub.nextPaymentDateIso)
                 SubMetricRow(stringResource(R.string.sub_payment_method), sub.paymentMethod)
@@ -745,18 +760,7 @@ private fun SubscriptionDetailDialog(
                     }
                 }
 
-                TextButton(
-                    onClick = onDelete,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.delete))
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } }
-    )
+    }
 }
 
 @Composable

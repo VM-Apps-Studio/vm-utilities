@@ -103,6 +103,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vm.utilities.R
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
+import com.vm.utilities.core.ui.VmFormBottomSheet
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
 import java.util.Locale
@@ -1397,36 +1398,13 @@ private fun VehicleEditorDialog(
     var makeModel by remember { mutableStateOf(initial?.makeModel.orEmpty()) }
     var defaultMileage by remember { mutableStateOf(initial?.defaultMileage.orEmpty()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) stringResource(R.string.mil_add_vehicle) else stringResource(R.string.mil_edit_vehicle)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.mil_vehicle_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(R.string.mil_vehicle_type), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    vehicleTypes.forEach { t ->
-                        FilterChip(selected = vType == t, onClick = { vType = t }, label = { Text(t) })
-                    }
-                    FilterChip(selected = false, onClick = onManageVehicleTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
-                }
-                Text(stringResource(R.string.mil_fuel_type), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    fuelTypes.forEach { f ->
-                        FilterChip(selected = fType == f, onClick = { fType = f }, label = { Text(f) })
-                    }
-                    FilterChip(selected = false, onClick = onManageFuelTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
-                }
-                OutlinedTextField(value = makeModel, onValueChange = { makeModel = it }, label = { Text(stringResource(R.string.mil_make_model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    value = defaultMileage, onValueChange = { defaultMileage = it },
-                    label = { Text(stringResource(R.string.mil_default_mileage)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
+    VmFormBottomSheet(
+        title = if (initial == null) stringResource(R.string.mil_add_vehicle) else stringResource(R.string.mil_edit_vehicle),
+        onDismiss = onDismiss,
+        footer = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        },
-        confirmButton = {
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = {
@@ -1440,10 +1418,34 @@ private fun VehicleEditorDialog(
                         )
                     )
                 }
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+            ) {
+                Text(stringResource(R.string.save), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    ) {
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.mil_vehicle_name)) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.mil_vehicle_type), style = MaterialTheme.typography.labelMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            vehicleTypes.forEach { t ->
+                FilterChip(selected = vType == t, onClick = { vType = t }, label = { Text(t) })
+            }
+            FilterChip(selected = false, onClick = onManageVehicleTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+        }
+        Text(stringResource(R.string.mil_fuel_type), style = MaterialTheme.typography.labelMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            fuelTypes.forEach { f ->
+                FilterChip(selected = fType == f, onClick = { fType = f }, label = { Text(f) })
+            }
+            FilterChip(selected = false, onClick = onManageFuelTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+        }
+        OutlinedTextField(value = makeModel, onValueChange = { makeModel = it }, label = { Text(stringResource(R.string.mil_make_model)) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = defaultMileage, onValueChange = { defaultMileage = it },
+            label = { Text(stringResource(R.string.mil_default_mileage)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 private object FuelRateStore {

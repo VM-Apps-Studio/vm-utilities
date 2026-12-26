@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vm.utilities.R
 import com.vm.utilities.core.ui.SoftCard
+import com.vm.utilities.core.ui.VmFormBottomSheet
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.pow
@@ -351,11 +352,16 @@ private fun CalculatorToolDialog(
         fractionBar = bar
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tool.title) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    VmFormBottomSheet(
+        title = tool.title,
+        onDismiss = onDismiss,
+        footer = {
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.done), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    ) {
                 when (tool.key) {
                     "emi" -> {
                         NumField(a, { a = it }, "Loan Amount (₹)")
@@ -666,10 +672,7 @@ private fun CalculatorToolDialog(
                         }
                     }
                 }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } }
-    )
+    }
 }
 
 @Composable
