@@ -1,37 +1,50 @@
 package com.vm.utilities.feature.mileage
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.prefs.CustomOptionsStore
@@ -65,12 +78,15 @@ object MileageTagPrefs {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MileageDefaultsDialog(
     serviceIntervals: List<String>,
     quickAmounts: List<String>,
     quickRates: List<String> = DEFAULT_FUEL_QUICK_RATES,
+    vehicleTypes: List<String> = emptyList(),
+    fuelTypes: List<String> = emptyList(),
+    serviceTypes: List<String> = emptyList(),
     tagStyle: String,
     onManageIntervals: () -> Unit,
     onManageAmounts: () -> Unit,
@@ -83,135 +99,212 @@ fun MileageDefaultsDialog(
     onDismiss: () -> Unit
 ) {
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.mil_defaults_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(modifier = Modifier.padding(top = 6.dp, bottom = 0.dp))
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            // Compact Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp, top = 2.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    stringResource(R.string.mil_defaults_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                // Quick Fuel Rates
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(stringResource(R.string.mil_def_rates), style = MaterialTheme.typography.labelLarge)
-                        TextButton(onClick = onManageRates) {
-                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.edit))
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        quickRates.forEach { rt ->
-                            FilterChip(selected = false, onClick = onManageRates, label = { Text("₹$rt") })
-                        }
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.mil_defaults_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(R.string.mil_defaults_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-
-                // Service KM Intervals
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(stringResource(R.string.mil_def_intervals), style = MaterialTheme.typography.labelLarge)
-                        TextButton(onClick = onManageIntervals) {
-                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.edit))
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        serviceIntervals.forEach { km ->
-                            FilterChip(selected = false, onClick = onManageIntervals, label = { Text("+$km KM") })
-                        }
-                    }
-                }
-
-                // Quick Fuel Amounts
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(stringResource(R.string.mil_def_amounts), style = MaterialTheme.typography.labelLarge)
-                        TextButton(onClick = onManageAmounts) {
-                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.edit))
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        quickAmounts.forEach { amt ->
-                            FilterChip(selected = false, onClick = onManageAmounts, label = { Text("₹$amt") })
-                        }
-                    }
-                }
-
-                // Categories management shortcuts
-                OutlinedButton(onClick = onManageVehicleTypes, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.mil_manage_vehicle_types), maxLines = 1)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = onManageFuelTypes, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.mil_fuel_type), maxLines = 1)
-                    }
-                    OutlinedButton(onClick = onManageServiceTypes, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.svc_type_label), maxLines = 1)
-                    }
-                }
-
-                // Auto Service Tag style
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.mil_def_tag_style), style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilterChip(
-                            selected = tagStyle == TAG_STYLE_SEQ,
-                            onClick = { onChangeTagStyle(TAG_STYLE_SEQ) },
-                            label = { Text(stringResource(R.string.mil_tag_seq)) }
-                        )
-                        FilterChip(
-                            selected = tagStyle == TAG_STYLE_TIME,
-                            onClick = { onChangeTagStyle(TAG_STYLE_TIME) },
-                            label = { Text(stringResource(R.string.mil_tag_time)) }
-                        )
-                        FilterChip(
-                            selected = tagStyle == TAG_STYLE_OFF,
-                            onClick = { onChangeTagStyle(TAG_STYLE_OFF) },
-                            label = { Text(stringResource(R.string.mil_tag_off)) }
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(4.dp))
-                OutlinedButton(
-                    onClick = { showRestoreConfirm = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(36.dp)
                 ) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.mil_restore_defaults))
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.done),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+            // Scrollable Inset Section Cards
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Quick Fuel Rates Card
+                DefaultsChipCard(
+                    title = stringResource(R.string.mil_def_rates),
+                    items = quickRates.map { "₹$it" },
+                    columns = 4,
+                    onEdit = onManageRates
+                )
+
+                // Quick Fuel Amounts Card
+                DefaultsChipCard(
+                    title = stringResource(R.string.mil_def_amounts),
+                    items = quickAmounts.map { "₹$it" },
+                    columns = 4,
+                    onEdit = onManageAmounts
+                )
+
+                // Service KM Intervals Card
+                DefaultsChipCard(
+                    title = stringResource(R.string.mil_def_intervals),
+                    items = serviceIntervals.map { "+$it KM" },
+                    columns = 2,
+                    onEdit = onManageIntervals
+                )
+
+                // Vehicle Types Card (uniform preview + Edit pattern)
+                DefaultsChipCard(
+                    title = stringResource(R.string.mil_manage_vehicle_types),
+                    items = vehicleTypes,
+                    columns = 3,
+                    onEdit = onManageVehicleTypes
+                )
+
+                // Fuel Types Card (uniform preview + Edit pattern)
+                DefaultsChipCard(
+                    title = stringResource(R.string.mil_fuel_type),
+                    items = fuelTypes,
+                    columns = 3,
+                    onEdit = onManageFuelTypes
+                )
+
+                // Service Types Card (uniform preview + Edit pattern)
+                DefaultsChipCard(
+                    title = stringResource(R.string.svc_type_label),
+                    items = serviceTypes,
+                    columns = 3,
+                    onEdit = onManageServiceTypes
+                )
+
+                // Auto Duplicate-Service Tag Card (equal 3-way segmented control)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mil_def_tag_style),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                TAG_STYLE_SEQ to stringResource(R.string.mil_tag_seq),
+                                TAG_STYLE_TIME to stringResource(R.string.mil_tag_time),
+                                TAG_STYLE_OFF to stringResource(R.string.mil_tag_off)
+                            ).forEach { (key, label) ->
+                                val isSelected = tagStyle == key
+                                Surface(
+                                    onClick = { onChangeTagStyle(key) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .padding(horizontal = 4.dp, vertical = 9.dp)
+                                            .wrapContentWidth(Alignment.CenterHorizontally)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+            // Minimalist Borderless Footer (Reset all | Done)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { showRestoreConfirm = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.mil_restore_defaults), style = MaterialTheme.typography.labelLarge)
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = stringResource(R.string.done),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
         }
-    )
+    }
 
     if (showRestoreConfirm) {
         AlertDialog(
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             onDismissRequest = { showRestoreConfirm = false },
             title = { Text(stringResource(R.string.mil_restore_defaults)) },
             text = { Text(stringResource(R.string.mil_restore_defaults_msg)) },
@@ -227,6 +320,114 @@ fun MileageDefaultsDialog(
             dismissButton = {
                 TextButton(onClick = { showRestoreConfirm = false }) { Text(stringResource(R.string.cancel)) }
             }
+        )
+    }
+}
+
+@Composable
+private fun DefaultsChipCard(
+    title: String,
+    items: List<String>,
+    columns: Int,
+    onEdit: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = onEdit,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.edit), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            items.chunked(columns).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowItems.forEach { label ->
+                        Surface(
+                            onClick = onEdit,
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .padding(vertical = 8.dp)
+                                    .wrapContentWidth(Alignment.CenterHorizontally)
+                            )
+                        }
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultsNavRow(
+    label: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
         )
     }
 }
