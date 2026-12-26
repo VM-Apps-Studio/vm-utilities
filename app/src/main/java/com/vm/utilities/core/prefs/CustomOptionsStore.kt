@@ -14,6 +14,10 @@ object CustomOptionsStore {
     const val KEY_HABIT_CUSTOM_SLOTS = "habit_custom_slots"
     const val KEY_EXPENSE_CUSTOM_CATEGORIES = "expense_custom_categories"
     const val KEY_EXPENSE_CUSTOM_MODES = "expense_custom_modes"
+    const val KEY_FUEL_CUSTOM_TYPES = "fuel_custom_types"
+    const val KEY_SUB_CATEGORIES = "sub_custom_categories"
+    const val KEY_SUB_PAYMENT_METHODS = "sub_custom_payment_methods"
+    const val KEY_CALC_FAVORITES = "calc_favorites"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

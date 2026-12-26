@@ -42,6 +42,10 @@ object Routes {
     const val HABIT_EDITOR = "habits/editor/{habitId}"
     const val HABIT_HISTORY = "habits/history"
 
+    const val MILEAGE = "mileage"
+    const val SUBSCRIPTIONS = "subscriptions"
+    const val CALCULATORS = "calculators"
+
     const val INFO = "info"
     const val EMERGENCY_CARD = "info/emergency"
     const val EMERGENCY_CARD_EDIT = "info/emergency_edit"

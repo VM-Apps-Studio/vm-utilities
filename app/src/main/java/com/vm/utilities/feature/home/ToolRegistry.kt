@@ -4,6 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.Notifications
@@ -34,6 +37,9 @@ enum class ToolAction {
     QR_SCAN,
     REMINDERS,
     EXPENSES,
+    MILEAGE,
+    SUBSCRIPTIONS,
+    CALCULATORS,
     PRANAYAMA,
     HABITS,
     INFO,
@@ -99,6 +105,33 @@ object ToolRegistry {
             subtitleRes = R.string.tool_expenses_sub,
             icon = Icons.Outlined.AccountBalanceWallet,
             action = ToolAction.EXPENSES,
+            isAccent = true
+        ),
+        ToolDefinition(
+            id = "mileage_hub",
+            category = ToolCategory.MONEY,
+            titleRes = R.string.mil_title,
+            subtitleRes = R.string.mil_subtitle,
+            icon = Icons.Outlined.LocalGasStation,
+            action = ToolAction.MILEAGE,
+            isAccent = true
+        ),
+        ToolDefinition(
+            id = "subscriptions_hub",
+            category = ToolCategory.MONEY,
+            titleRes = R.string.sub_title,
+            subtitleRes = R.string.sub_subtitle,
+            icon = Icons.Outlined.Subscriptions,
+            action = ToolAction.SUBSCRIPTIONS,
+            isAccent = true
+        ),
+        ToolDefinition(
+            id = "calculators_hub",
+            category = ToolCategory.MONEY,
+            titleRes = R.string.calc_title,
+            subtitleRes = R.string.calc_subtitle,
+            icon = Icons.Outlined.Calculate,
+            action = ToolAction.CALCULATORS,
             isAccent = true
         ),
         ToolDefinition(

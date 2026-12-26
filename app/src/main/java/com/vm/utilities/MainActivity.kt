@@ -81,6 +81,12 @@ import com.vm.utilities.feature.battery.BatteryViewModel
 import com.vm.utilities.feature.battery.ChargerCheckScreen
 import com.vm.utilities.feature.battery.ChargingHistoryScreen
 import com.vm.utilities.feature.battery.SessionDetailScreen
+import com.vm.utilities.feature.calculators.CalculatorHubScreen
+import com.vm.utilities.feature.calculators.CalculatorViewModel
+import com.vm.utilities.feature.mileage.MileageHubScreen
+import com.vm.utilities.feature.mileage.MileageViewModel
+import com.vm.utilities.feature.subscriptions.SubscriptionHubScreen
+import com.vm.utilities.feature.subscriptions.SubscriptionViewModel
 import com.vm.utilities.feature.home.CategoryScreen
 import com.vm.utilities.feature.home.HomeScreen
 import com.vm.utilities.feature.home.ToolAction
@@ -144,6 +150,9 @@ class MainActivity : AppCompatActivity() {
             val expenseVm: ExpenseViewModel = viewModel()
             val pranaVm: PranayamaViewModel = viewModel()
             val habitVm: HabitViewModel = viewModel()
+    val mileageVm: MileageViewModel = viewModel()
+    val subscriptionVm: SubscriptionViewModel = viewModel()
+    val calculatorVm: CalculatorViewModel = viewModel()
             val prefs by settingsVm.prefs.collectAsState()
             val baseContext = LocalContext.current
             val localizedContext = remember(baseContext, prefs.language) {
@@ -319,6 +328,9 @@ private fun VmRootScaffold(
                             ToolAction.QR_SCAN -> navController.navigate(Routes.QR_SCAN)
                             ToolAction.REMINDERS -> navController.navigate(Routes.REMINDERS)
                             ToolAction.EXPENSES -> navController.navigate(Routes.EXPENSES)
+                            ToolAction.MILEAGE -> navController.navigate(Routes.MILEAGE)
+                            ToolAction.SUBSCRIPTIONS -> navController.navigate(Routes.SUBSCRIPTIONS)
+                            ToolAction.CALCULATORS -> navController.navigate(Routes.CALCULATORS)
                             ToolAction.PRANAYAMA -> navController.navigate(Routes.PRANAYAMA)
                             ToolAction.HABITS -> navController.navigate(Routes.HABITS)
                             ToolAction.INFO -> navController.navigate(Routes.INFO)
@@ -498,6 +510,15 @@ private fun VmRootScaffold(
                     viewModel = habitVm,
                     onBack = { navController.popBackStack() }
                 )
+            }
+            composable(Routes.MILEAGE) {
+                MileageHubScreen(vm = mileageVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.SUBSCRIPTIONS) {
+                SubscriptionHubScreen(vm = subscriptionVm, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.CALCULATORS) {
+                CalculatorHubScreen(vm = calculatorVm, onBack = { navController.popBackStack() })
             }
             composable(Routes.INFO) {
                 MyInfoScreen(

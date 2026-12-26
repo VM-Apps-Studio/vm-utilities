@@ -9,6 +9,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.vm.utilities.feature.mileage.VehicleEntity
+import com.vm.utilities.feature.mileage.FuelRecordEntity
+import com.vm.utilities.feature.mileage.MileageDao
+import com.vm.utilities.feature.subscriptions.SubscriptionEntity
+import com.vm.utilities.feature.subscriptions.SubscriptionPaymentEntity
+import com.vm.utilities.feature.subscriptions.SubscriptionDao
+import com.vm.utilities.feature.calculators.CalcHistoryEntity
+import com.vm.utilities.feature.calculators.CalcDao
 
 @Database(
     entities = [
@@ -31,9 +39,14 @@ import kotlinx.coroutines.launch
         PranayamaPatternEntity::class,
         PranayamaSessionEntity::class,
         HabitEntity::class,
-        HabitLogEntity::class
+        HabitLogEntity::class,
+        VehicleEntity::class,
+        FuelRecordEntity::class,
+        SubscriptionEntity::class,
+        SubscriptionPaymentEntity::class,
+        CalcHistoryEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class VmDatabase : RoomDatabase() {
@@ -44,6 +57,9 @@ abstract class VmDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun pranayamaDao(): PranayamaDao
     abstract fun habitDao(): HabitDao
+    abstract fun mileageDao(): MileageDao
+    abstract fun subscriptionDao(): SubscriptionDao
+    abstract fun calcDao(): CalcDao
 
     companion object {
         @Volatile
@@ -143,6 +159,84 @@ abstract class VmDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `vehicles` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `vehicleType` TEXT NOT NULL,
+                        `fuelType` TEXT NOT NULL,
+                        `makeModel` TEXT NOT NULL,
+                        `odometerUnit` TEXT NOT NULL,
+                        `defaultMileage` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `fuel_records` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `vehicleId` INTEGER NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `odometerKm` REAL NOT NULL,
+                        `fuelType` TEXT NOT NULL,
+                        `quantity` REAL NOT NULL,
+                        `unitPricePaise` INTEGER NOT NULL,
+                        `totalAmountPaise` INTEGER NOT NULL,
+                        `fillType` TEXT NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `subscriptions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `serviceName` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `planName` TEXT NOT NULL,
+                        `amountPaise` INTEGER NOT NULL,
+                        `billingCycle` TEXT NOT NULL,
+                        `customIntervalDays` INTEGER NOT NULL,
+                        `startDateIso` TEXT NOT NULL,
+                        `nextPaymentDateIso` TEXT NOT NULL,
+                        `paymentMethod` TEXT NOT NULL,
+                        `autoRenewal` INTEGER NOT NULL,
+                        `trialEnabled` INTEGER NOT NULL,
+                        `trialEndDateIso` TEXT NOT NULL,
+                        `reminderOffsetDays` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `usageStatus` TEXT NOT NULL,
+                        `serviceUrl` TEXT NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `subscription_payments` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `subscriptionId` INTEGER NOT NULL,
+                        `amountPaise` INTEGER NOT NULL,
+                        `paidDateIso` TEXT NOT NULL,
+                        `prevNextDateIso` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `calc_history` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `calcKey` TEXT NOT NULL,
+                        `calcTitle` TEXT NOT NULL,
+                        `inputSummary` TEXT NOT NULL,
+                        `resultSummary` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                """.trimIndent())
+            }
+        }
+
         val DEFAULT_BILL_CATEGORIES = listOf(
             "Electricity", "Water", "Mobile Recharge", "DTH/Internet",
             "EMI/Loan", "Insurance", "Rent", "Credit Card", "Subscription", "Other"
@@ -183,7 +277,7 @@ abstract class VmDatabase : RoomDatabase() {
                     VmDatabase::class.java,
                     "vm_utilities.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
