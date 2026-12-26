@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
@@ -141,10 +142,14 @@ fun MileageHubScreen(
     var quickAmounts by remember {
         mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS))
     }
+    var quickRates by remember {
+        mutableStateOf(CustomOptionsStore.getList(context, CustomOptionsStore.KEY_FUEL_QUICK_RATES, DEFAULT_FUEL_QUICK_RATES))
+    }
     var tagStyle by remember { mutableStateOf(MileageTagPrefs.getTagStyle(context)) }
     var showDefaultsPanel by remember { mutableStateOf(false) }
     var showManageIntervals by remember { mutableStateOf(false) }
     var showManageAmounts by remember { mutableStateOf(false) }
+    var showManageRates by remember { mutableStateOf(false) }
     var showManageVehicles by remember { mutableStateOf(false) }
 
     var fuelTypes by remember {
@@ -437,7 +442,9 @@ fun MileageHubScreen(
             previousMaxOdo = prevMaxOdo,
             fuelTypes = fuelTypes,
             quickAmounts = quickAmounts,
+            quickRates = quickRates,
             onManageFuelTypes = { showManageFuelTypes = true },
+            onManageRates = { showManageRates = true },
             onDismiss = { showAddFuel = false },
             onSave = {
                 vm.saveFuelRecord(it)
@@ -569,9 +576,11 @@ fun MileageHubScreen(
         MileageDefaultsDialog(
             serviceIntervals = serviceIntervals,
             quickAmounts = quickAmounts,
+            quickRates = quickRates,
             tagStyle = tagStyle,
             onManageIntervals = { showManageIntervals = true },
             onManageAmounts = { showManageAmounts = true },
+            onManageRates = { showManageRates = true },
             onManageVehicleTypes = { showManageVehicleTypes = true },
             onManageFuelTypes = { showManageFuelTypes = true },
             onManageServiceTypes = { showManageServiceTypes = true },
@@ -582,6 +591,7 @@ fun MileageHubScreen(
             onRestoreAllDefaults = {
                 serviceIntervals = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SERVICE_KM_INTERVALS, DEFAULT_SERVICE_KM_INTERVALS)
                 quickAmounts = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS)
+                quickRates = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_RATES, DEFAULT_FUEL_QUICK_RATES)
                 fuelTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES)
                 serviceTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SERVICE_CUSTOM_TYPES, DEFAULT_SERVICE_TYPES)
                 tagStyle = TAG_STYLE_SEQ
@@ -630,6 +640,27 @@ fun MileageHubScreen(
                 quickAmounts = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_AMOUNTS, DEFAULT_FUEL_QUICK_AMOUNTS)
             },
             onDismiss = { showManageAmounts = false }
+        )
+    }
+
+    if (showManageRates) {
+        CustomOptionsManagerDialog(
+            title = stringResource(R.string.mil_def_rates),
+            items = quickRates,
+            placeholder = stringResource(R.string.mil_def_rates_hint),
+            onAdd = {
+                quickRates = CustomOptionsStore.add(context, CustomOptionsStore.KEY_FUEL_QUICK_RATES, it, DEFAULT_FUEL_QUICK_RATES)
+            },
+            onRename = { old, new ->
+                quickRates = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_FUEL_QUICK_RATES, old, new, DEFAULT_FUEL_QUICK_RATES)
+            },
+            onDelete = {
+                quickRates = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_FUEL_QUICK_RATES, it, DEFAULT_FUEL_QUICK_RATES)
+            },
+            onResetDefaults = {
+                quickRates = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_QUICK_RATES, DEFAULT_FUEL_QUICK_RATES)
+            },
+            onDismiss = { showManageRates = false }
         )
     }
 
@@ -1456,7 +1487,9 @@ private fun FuelRecordEditorDialog(
     previousMaxOdo: Double?,
     fuelTypes: List<String>,
     quickAmounts: List<String>,
+    quickRates: List<String> = DEFAULT_FUEL_QUICK_RATES,
     onManageFuelTypes: () -> Unit,
+    onManageRates: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (FuelRecordEntity) -> Unit
 ) {
@@ -1473,6 +1506,11 @@ private fun FuelRecordEditorDialog(
     var showTimePicker by remember { mutableStateOf(false) }
 
     var odo by remember { mutableStateOf(initial?.odometerKm?.let { formatDec(it) }.orEmpty()) }
+    val canPrefixLock = isNew && previousMaxOdo != null && previousMaxOdo >= 100.0
+    var odoEditDigits by remember {
+        mutableStateOf(if (canPrefixLock) MileageTagPrefs.getOdoEditDigits(context) else 0)
+    }
+    var odoTail by remember { mutableStateOf("") }
     var fType by remember { mutableStateOf(initial?.fuelType ?: vehicle.fuelType) }
     var qty by remember { mutableStateOf(initial?.quantity?.let { formatDec(it) }.orEmpty()) }
     var price by remember {
@@ -1612,16 +1650,162 @@ private fun FuelRecordEditorDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = odo,
-                    onValueChange = { odo = it; errorMsg = null },
-                    label = { Text(stringResource(R.string.mil_odometer_km)) },
-                    supportingText = previousMaxOdo?.let { { Text(stringResource(R.string.mil_prev_odo_hint, formatDec(it))) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (canPrefixLock && previousMaxOdo != null) {
+                    val prevIntStr = previousMaxOdo.toLong().toString()
+                    val modes = listOf(0, 2, 3, 4).filter { it == 0 || it < prevIntStr.length }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        modes.forEach { d ->
+                            val isSelected = odoEditDigits == d
+                            Surface(
+                                onClick = {
+                                    odoEditDigits = d
+                                    MileageTagPrefs.setOdoEditDigits(context, d)
+                                    errorMsg = null
+                                    if (d > 0) {
+                                        val curInt = odo.toDoubleOrNull()?.toLong()?.toString() ?: prevIntStr
+                                        odoTail = if (curInt.length >= d) curInt.takeLast(d) else curInt
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainer,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = if (d == 0) stringResource(R.string.mil_odo_mode_full)
+                                    else stringResource(R.string.mil_odo_mode_last, d),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .padding(vertical = 6.dp)
+                                        .wrapContentWidth(Alignment.CenterHorizontally)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (canPrefixLock && previousMaxOdo != null && odoEditDigits > 0 && odoEditDigits < previousMaxOdo.toLong().toString().length) {
+                    val prevIntStr = previousMaxOdo.toLong().toString()
+                    val lockedPrefix = prevIntStr.dropLast(odoEditDigits)
+                    val step = Math.pow(10.0, odoEditDigits.toDouble()).toLong()
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Lock,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = lockedPrefix,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            OutlinedTextField(
+                                value = odoTail,
+                                onValueChange = { raw ->
+                                    val digitsOnly = raw.filter { it.isDigit() }.take(odoEditDigits)
+                                    odoTail = digitsOnly
+                                    errorMsg = null
+                                    if (digitsOnly.isNotEmpty()) {
+                                        val padded = digitsOnly.padStart(odoEditDigits, '0')
+                                        odo = lockedPrefix + padded
+                                    } else {
+                                        odo = ""
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.mil_odo_mode_last, odoEditDigits)) },
+                                placeholder = { Text(prevIntStr.takeLast(odoEditDigits)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        val combinedVal = odo.toDoubleOrNull()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (combinedVal != null) {
+                                    stringResource(R.string.mil_odo_full_preview, formatDec(combinedVal))
+                                } else {
+                                    stringResource(R.string.mil_prev_odo_hint, formatDec(previousMaxOdo))
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (combinedVal != null && combinedVal < previousMaxOdo) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            if (combinedVal != null && combinedVal < previousMaxOdo) {
+                                val rolled = combinedVal.toLong() + step
+                                Surface(
+                                    onClick = {
+                                        odo = rolled.toString()
+                                        errorMsg = null
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.mil_odo_rollover_btn, rolled.toString(), step.toString()),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = odo,
+                        onValueChange = { odo = it; errorMsg = null },
+                        label = { Text(stringResource(R.string.mil_odometer_km)) },
+                        supportingText = previousMaxOdo?.let { { Text(stringResource(R.string.mil_prev_odo_hint, formatDec(it))) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1668,6 +1852,96 @@ private fun FuelRecordEditorDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // Quick rate presets + -1 / +1 nudge + Edit
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(-1.0 to "-1", 1.0 to "+1").forEach { (delta, lbl) ->
+                        Surface(
+                            onClick = {
+                                val cur = price.toDoubleOrNull() ?: savedRateForType ?: 0.0
+                                val next = (cur + delta).coerceAtLeast(0.0)
+                                val ns = formatDec(next)
+                                price = ns
+                                errorMsg = null
+                                if (lastEdited == "TOTAL") recalcFromTotal(total, ns)
+                                else recalcFromQty(qty, ns)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            )
+                        ) {
+                            Text(
+                                text = lbl,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        quickRates.take(4).forEach { rt ->
+                            val isSelected = price == rt
+                            Surface(
+                                onClick = {
+                                    price = rt
+                                    errorMsg = null
+                                    if (lastEdited == "TOTAL") recalcFromTotal(total, rt)
+                                    else recalcFromQty(qty, rt)
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainer,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "₹$rt",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .padding(vertical = 7.dp)
+                                        .wrapContentWidth(Alignment.CenterHorizontally)
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        onClick = onManageRates,
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.edit),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(7.dp)
+                                .size(16.dp)
+                        )
+                    }
+                }
 
                 if (rateChanged) {
                     Row(

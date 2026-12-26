@@ -965,4 +965,10 @@
     <string name="mil_vehicle_type_hint">e.g. Tractor, Van, E-Rickshaw</string>
     <string name="calc_hint_manual">After a trip: enter distance and fuel (or ₹) to find real mileage.</string>
     <string name="calc_hint_trip">Before a trip: enter distance, mileage and rate to estimate fuel cost.</string>
+    <string name="mil_def_rates">Quick fuel rates</string>
+    <string name="mil_def_rates_hint">e.g. 96, 102, 105</string>
+    <string name="mil_odo_mode_full">Full</string>
+    <string name="mil_odo_mode_last">Last %1$d</string>
+    <string name="mil_odo_full_preview">Full reading: %1$s KM</string>
+    <string name="mil_odo_rollover_btn">→ %1$s KM (+%2$s)</string>
 </resources>

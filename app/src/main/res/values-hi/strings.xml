@@ -965,4 +965,10 @@
     <string name="mil_vehicle_type_hint">जैसे Tractor, Van, E-Rickshaw</string>
     <string name="calc_hint_manual">यात्रा के बाद: दूरी और ईंधन (या ₹ राशि) डालकर असली माइलेज निकालें।</string>
     <string name="calc_hint_trip">यात्रा से पहले: दूरी, माइलेज और रेट डालकर अनुमानित खर्च जानें।</string>
+    <string name="mil_def_rates">क्विक ईंधन रेट</string>
+    <string name="mil_def_rates_hint">जैसे: 96, 102, 105</string>
+    <string name="mil_odo_mode_full">पूरा</string>
+    <string name="mil_odo_mode_last">आख़िरी %1$d</string>
+    <string name="mil_odo_full_preview">पूरी रीडिंग: %1$s KM</string>
+    <string name="mil_odo_rollover_btn">→ %1$s KM (+%2$s)</string>
 </resources>

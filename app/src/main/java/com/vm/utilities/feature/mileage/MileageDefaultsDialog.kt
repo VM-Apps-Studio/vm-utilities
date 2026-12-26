@@ -38,6 +38,7 @@ import com.vm.utilities.core.prefs.CustomOptionsStore
 
 val DEFAULT_SERVICE_KM_INTERVALS = listOf("2000", "3000", "5000", "10000")
 val DEFAULT_FUEL_QUICK_AMOUNTS = listOf("100", "200", "500", "1000")
+val DEFAULT_FUEL_QUICK_RATES = listOf("95", "100", "102", "105")
 
 const val TAG_STYLE_SEQ = "SEQ"
 const val TAG_STYLE_TIME = "TIME"
@@ -53,6 +54,15 @@ object MileageTagPrefs {
     fun setTagStyle(context: Context, style: String) {
         sp(context).edit().putString(CustomOptionsStore.KEY_SERVICE_TAG_STYLE, style).apply()
     }
+
+    private const val KEY_ODO_EDIT_DIGITS = "odo_edit_digits"
+
+    fun getOdoEditDigits(context: Context): Int =
+        sp(context).getInt(KEY_ODO_EDIT_DIGITS, 0)
+
+    fun setOdoEditDigits(context: Context, digits: Int) {
+        sp(context).edit().putInt(KEY_ODO_EDIT_DIGITS, digits).apply()
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,9 +70,11 @@ object MileageTagPrefs {
 fun MileageDefaultsDialog(
     serviceIntervals: List<String>,
     quickAmounts: List<String>,
+    quickRates: List<String> = DEFAULT_FUEL_QUICK_RATES,
     tagStyle: String,
     onManageIntervals: () -> Unit,
     onManageAmounts: () -> Unit,
+    onManageRates: () -> Unit = {},
     onManageVehicleTypes: () -> Unit,
     onManageFuelTypes: () -> Unit,
     onManageServiceTypes: () -> Unit,
@@ -85,6 +97,26 @@ fun MileageDefaultsDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // Quick Fuel Rates
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.mil_def_rates), style = MaterialTheme.typography.labelLarge)
+                        TextButton(onClick = onManageRates) {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.edit))
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        quickRates.forEach { rt ->
+                            FilterChip(selected = false, onClick = onManageRates, label = { Text("₹$rt") })
+                        }
+                    }
+                }
 
                 // Service KM Intervals
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
