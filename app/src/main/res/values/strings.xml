@@ -889,4 +889,16 @@
     <string name="calc_clear_history">Clear</string>
     <string name="note">Notes</string>
     <string name="undo">Undo</string>
+    <string name="mil_date_time_label">Date &amp; time (YYYY-MM-DD HH:mm)</string>
+    <string name="mil_pick_date">Pick date</string>
+    <string name="mil_pick_time">Pick time</string>
+    <string name="mil_rate_per_unit">Rate / %1$s (₹)</string>
+    <string name="mil_saved_rate_hint">Current saved rate: ₹%1$s/%2$s</string>
+    <string name="mil_save_rate_default">Save as current %1$s rate for future entries</string>
+    <string name="mil_tank_helper_title">Full-tank fill calculator</string>
+    <string name="mil_tank_cap_label">Tank size (%1$s)</string>
+    <string name="mil_tank_current_label">In tank (%1$s)</string>
+    <string name="mil_tank_empty_label">Empty space to fill (%1$s)</string>
+    <string name="mil_tank_need_summary">Fill: %1$s %2$s</string>
+    <string name="mil_apply">Apply</string>
 </resources>

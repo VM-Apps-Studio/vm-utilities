@@ -889,4 +889,16 @@
     <string name="calc_clear_history">साफ़ करें</string>
     <string name="note">नोट</string>
     <string name="undo">पूर्ववत करें</string>
+    <string name="mil_date_time_label">तारीख व समय (YYYY-MM-DD HH:mm)</string>
+    <string name="mil_pick_date">तारीख चुनें</string>
+    <string name="mil_pick_time">समय चुनें</string>
+    <string name="mil_rate_per_unit">रेट / %1$s (₹)</string>
+    <string name="mil_saved_rate_hint">वर्तमान सेव रेट: ₹%1$s/%2$s</string>
+    <string name="mil_save_rate_default">भविष्य के लिए वर्तमान %1$s रेट सेव करें</string>
+    <string name="mil_tank_helper_title">फुल-टैंक भराव कैलकुलेटर</string>
+    <string name="mil_tank_cap_label">टैंक क्षमता (%1$s)</string>
+    <string name="mil_tank_current_label">टैंक में मौजूद (%1$s)</string>
+    <string name="mil_tank_empty_label">खाली जगह (%1$s)</string>
+    <string name="mil_tank_need_summary">भराव: %1$s %2$s</string>
+    <string name="mil_apply">लागू करें</string>
 </resources>

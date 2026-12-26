@@ -32,8 +32,25 @@ import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import android.content.Context
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -747,7 +764,43 @@ private fun VehicleEditorDialog(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private object FuelRateStore {
+    private const val PREFS = "vm_fuel_prefs"
+    private fun sp(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun getRate(context: Context, fuelType: String): Double? {
+        val raw = sp(context).getString("rate_${fuelType.lowercase(Locale.US)}", null) ?: return null
+        return raw.toDoubleOrNull()?.takeIf { it > 0.0 }
+    }
+
+    fun setRate(context: Context, fuelType: String, rate: Double) {
+        if (rate > 0.0) {
+            sp(context).edit().putString("rate_${fuelType.lowercase(Locale.US)}", formatDec(rate)).apply()
+        }
+    }
+
+    fun getTankCapacity(context: Context, vehicleId: Long): Double? {
+        val raw = sp(context).getString("tank_cap_$vehicleId", null) ?: return null
+        return raw.toDoubleOrNull()?.takeIf { it > 0.0 }
+    }
+
+    fun setTankCapacity(context: Context, vehicleId: Long, cap: Double) {
+        if (cap > 0.0) {
+            sp(context).edit().putString("tank_cap_$vehicleId", formatDec(cap)).apply()
+        }
+    }
+}
+
+private val DT_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
+
+private fun parseDateTimeFlexible(raw: String): LocalDateTime {
+    val clean = raw.trim()
+    return runCatching { LocalDateTime.parse(clean, DT_FMT) }.getOrNull()
+        ?: runCatching { LocalDate.parse(clean).atTime(LocalTime.now()) }.getOrNull()
+        ?: LocalDateTime.now()
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun FuelRecordEditorDialog(
     vehicle: VehicleEntity,
@@ -758,13 +811,41 @@ private fun FuelRecordEditorDialog(
     onDismiss: () -> Unit,
     onSave: (FuelRecordEntity) -> Unit
 ) {
-    var dateIso by remember { mutableStateOf(initial?.dateIso ?: LocalDate.now().toString()) }
-    var odo by remember { mutableStateOf(initial?.odometerKm?.toString().orEmpty()) }
+    val context = LocalContext.current
+    val isNew = initial == null
+    var dateTimeText by remember {
+        mutableStateOf(
+            initial?.dateIso?.let {
+                if (it.contains(":")) it else "$it ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))}"
+            } ?: LocalDateTime.now().format(DT_FMT)
+        )
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    var odo by remember { mutableStateOf(initial?.odometerKm?.let { formatDec(it) }.orEmpty()) }
     var fType by remember { mutableStateOf(initial?.fuelType ?: vehicle.fuelType) }
-    var qty by remember { mutableStateOf(initial?.quantity?.toString().orEmpty()) }
-    var price by remember { mutableStateOf(if ((initial?.unitPricePaise ?: 0L) > 0L) (initial!!.unitPricePaise / 100.0).toString() else "") }
-    var total by remember { mutableStateOf(if ((initial?.totalAmountPaise ?: 0L) > 0L) (initial!!.totalAmountPaise / 100.0).toString() else "") }
+    var qty by remember { mutableStateOf(initial?.quantity?.let { formatDec(it) }.orEmpty()) }
+    var price by remember {
+        mutableStateOf(
+            if ((initial?.unitPricePaise ?: 0L) > 0L) formatDec(initial!!.unitPricePaise / 100.0)
+            else if (isNew) FuelRateStore.getRate(context, vehicle.fuelType)?.let { formatDec(it) }.orEmpty()
+            else ""
+        )
+    }
+    var total by remember {
+        mutableStateOf(
+            if ((initial?.totalAmountPaise ?: 0L) > 0L) formatDec(initial!!.totalAmountPaise / 100.0) else ""
+        )
+    }
+    var lastEdited by remember { mutableStateOf(if (isNew) "TOTAL" else "QTY") }
+    var saveAsCurrentRate by remember { mutableStateOf(isNew) }
     var fillType by remember { mutableStateOf(initial?.fillType ?: "FULL") }
+    var showTankCalc by remember { mutableStateOf(false) }
+    var tankCap by remember { mutableStateOf(FuelRateStore.getTankCapacity(context, vehicle.id)?.let { formatDec(it) }.orEmpty()) }
+    var currentInTank by remember { mutableStateOf("") }
+    var emptySpace by remember { mutableStateOf("") }
+
     var notes by remember { mutableStateOf(initial?.notes.orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
@@ -773,12 +854,53 @@ private fun FuelRecordEditorDialog(
     val errOdo = stringResource(R.string.mil_err_odo)
     val errNeg = stringResource(R.string.mil_err_negative)
 
+    val savedRateForType = remember(fType) { FuelRateStore.getRate(context, fType) }
+    val priceVal = price.toDoubleOrNull()
+    val rateChanged = isNew && priceVal != null && priceVal > 0.0 && (savedRateForType == null || kotlin.math.abs(priceVal - savedRateForType) > 0.005)
+
+    fun recalcFromTotal(newTotal: String, currentRate: String) {
+        val t = newTotal.toDoubleOrNull()
+        val r = currentRate.toDoubleOrNull()
+        if (t != null && r != null && t >= 0.0 && r > 0.0) {
+            qty = formatDec(t / r)
+        }
+    }
+
+    fun recalcFromQty(newQty: String, currentRate: String) {
+        val q = newQty.toDoubleOrNull()
+        val r = currentRate.toDoubleOrNull()
+        if (q != null && r != null && q >= 0.0 && r > 0.0) {
+            total = formatDec(q * r)
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) stringResource(R.string.mil_add_fuel) else stringResource(R.string.mil_edit_fuel)) },
+        title = { Text(if (isNew) stringResource(R.string.mil_add_fuel) else stringResource(R.string.mil_edit_fuel)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = dateIso, onValueChange = { dateIso = it }, label = { Text(stringResource(R.string.mil_date_iso)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = dateTimeText,
+                    onValueChange = { dateTimeText = it },
+                    label = { Text(stringResource(R.string.mil_date_time_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { showDatePicker = true },
+                        leadingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text(stringResource(R.string.mil_pick_date)) }
+                    )
+                    FilterChip(
+                        selected = false,
+                        onClick = { showTimePicker = true },
+                        leadingIcon = { Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text(stringResource(R.string.mil_pick_time)) }
+                    )
+                }
+
                 OutlinedTextField(
                     value = odo, onValueChange = { odo = it; errorMsg = null },
                     label = { Text(stringResource(R.string.mil_odometer_km)) },
@@ -786,52 +908,182 @@ private fun FuelRecordEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
+
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     fuelTypes.forEach { f ->
-                        FilterChip(selected = fType == f, onClick = { fType = f }, label = { Text(f) })
+                        FilterChip(
+                            selected = fType == f,
+                            onClick = {
+                                fType = f
+                                if (isNew) {
+                                    val saved = FuelRateStore.getRate(context, f)
+                                    if (saved != null) {
+                                        val rs = formatDec(saved)
+                                        price = rs
+                                        if (lastEdited == "TOTAL") recalcFromTotal(total, rs)
+                                        else recalcFromQty(qty, rs)
+                                    }
+                                }
+                            },
+                            label = { Text(f) }
+                        )
                     }
                     FilterChip(selected = false, onClick = onManageFuelTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
                 }
+
                 OutlinedTextField(
-                    value = qty,
-                    onValueChange = { newQty ->
-                        qty = newQty; errorMsg = null
-                        val q = newQty.toDoubleOrNull()
-                        val p = price.toDoubleOrNull()
-                        if (q != null && p != null && q > 0 && p >= 0) {
-                            total = formatDec(q * p)
-                        }
+                    value = price,
+                    onValueChange = { newPrice ->
+                        price = newPrice; errorMsg = null
+                        if (lastEdited == "TOTAL") recalcFromTotal(total, newPrice)
+                        else recalcFromQty(qty, newPrice)
                     },
-                    label = { Text(stringResource(R.string.mil_quantity_unit, unit)) },
+                    label = { Text(stringResource(R.string.mil_rate_per_unit, unit)) },
+                    supportingText = if (isNew && savedRateForType != null) {
+                        { Text(stringResource(R.string.mil_saved_rate_hint, formatDec(savedRateForType), unit)) }
+                    } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
+                if (rateChanged) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { saveAsCurrentRate = !saveAsCurrentRate }
+                    ) {
+                        Checkbox(checked = saveAsCurrentRate, onCheckedChange = { saveAsCurrentRate = it })
+                        Text(stringResource(R.string.mil_save_rate_default, fType), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = price,
-                        onValueChange = { newPrice ->
-                            price = newPrice; errorMsg = null
-                            val q = qty.toDoubleOrNull()
-                            val p = newPrice.toDoubleOrNull()
-                            if (q != null && p != null && q > 0 && p >= 0) {
-                                total = formatDec(q * p)
-                            }
+                        value = total,
+                        onValueChange = { newTotal ->
+                            total = newTotal; lastEdited = "TOTAL"; errorMsg = null
+                            recalcFromTotal(newTotal, price)
                         },
-                        label = { Text(stringResource(R.string.mil_price_per_unit)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true, modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = total, onValueChange = { total = it; errorMsg = null },
                         label = { Text(stringResource(R.string.mil_total_amount)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true, modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = qty,
+                        onValueChange = { newQty ->
+                            qty = newQty; lastEdited = "QTY"; errorMsg = null
+                            val q = newQty.toDoubleOrNull()
+                            val p = price.toDoubleOrNull()
+                            val t = total.toDoubleOrNull()
+                            if (q != null && p != null && q > 0 && p > 0) {
+                                total = formatDec(q * p)
+                            } else if (q != null && t != null && q > 0 && t > 0) {
+                                price = formatDec(t / q)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.mil_quantity_unit, unit)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
                     )
                 }
+
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(100, 200, 500, 1000).forEach { amt ->
+                        FilterChip(
+                            selected = total == amt.toString(),
+                            onClick = {
+                                val s = amt.toString()
+                                total = s
+                                lastEdited = "TOTAL"
+                                errorMsg = null
+                                recalcFromTotal(s, price)
+                            },
+                            label = { Text("₹$amt") }
+                        )
+                    }
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = fillType == "FULL", onClick = { fillType = "FULL" }, label = { Text(stringResource(R.string.mil_full_tank)) })
                     FilterChip(selected = fillType == "PARTIAL", onClick = { fillType = "PARTIAL" }, label = { Text(stringResource(R.string.mil_partial_fill)) })
                 }
+
+                if (fillType == "FULL") {
+                    TextButton(onClick = { showTankCalc = !showTankCalc }) {
+                        Text(stringResource(R.string.mil_tank_helper_title))
+                        Icon(if (showTankCalc) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                    }
+                    AnimatedVisibility(visible = showTankCalc) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = tankCap,
+                                    onValueChange = { tankCap = it },
+                                    label = { Text(stringResource(R.string.mil_tank_cap_label, unit)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = currentInTank,
+                                    onValueChange = {
+                                        currentInTank = it
+                                        val cap = tankCap.toDoubleOrNull()
+                                        val cur = it.toDoubleOrNull()
+                                        if (cap != null && cur != null && cap >= cur) {
+                                            emptySpace = formatDec(cap - cur)
+                                        }
+                                    },
+                                    label = { Text(stringResource(R.string.mil_tank_current_label, unit)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            OutlinedTextField(
+                                value = emptySpace,
+                                onValueChange = { emptySpace = it },
+                                label = { Text(stringResource(R.string.mil_tank_empty_label, unit)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            val needQty = emptySpace.toDoubleOrNull()
+                                ?: run {
+                                    val cap = tankCap.toDoubleOrNull()
+                                    val cur = currentInTank.toDoubleOrNull()
+                                    if (cap != null && cur != null && cap > cur) cap - cur else null
+                                }
+                            if (needQty != null && needQty > 0.0) {
+                                val r = price.toDoubleOrNull()
+                                val estCost = if (r != null && r > 0.0) needQty * r else null
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        stringResource(R.string.mil_tank_need_summary, formatDec(needQty), unit) +
+                                            (estCost?.let { " · ₹${formatDec(it)}" } ?: ""),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    TextButton(onClick = {
+                                        val qs = formatDec(needQty)
+                                        qty = qs
+                                        lastEdited = "QTY"
+                                        recalcFromQty(qs, price)
+                                        tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
+                                    }) {
+                                        Text(stringResource(R.string.mil_apply))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
                 errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
@@ -839,18 +1091,24 @@ private fun FuelRecordEditorDialog(
         confirmButton = {
             TextButton(onClick = {
                 val o = odo.toDoubleOrNull()
-                val q = qty.toDoubleOrNull()
                 val p = price.toDoubleOrNull() ?: 0.0
-                val t = total.toDoubleOrNull() ?: (if (q != null && p > 0) q * p else 0.0)
+                val tInput = total.toDoubleOrNull()
+                val qInput = qty.toDoubleOrNull()
+                val q = qInput ?: (if (tInput != null && p > 0.0) tInput / p else null)
+                val t = tInput ?: (if (q != null && p > 0.0) q * p else 0.0)
                 when {
                     o == null || o < 0.0 -> errorMsg = errOdo
                     q == null || q <= 0.0 -> errorMsg = errQty
                     p < 0.0 || t < 0.0 -> errorMsg = errNeg
                     else -> {
+                        if (isNew && saveAsCurrentRate && p > 0.0) {
+                            FuelRateStore.setRate(context, fType, p)
+                        }
+                        tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
                         onSave(
-                            (initial ?: FuelRecordEntity(vehicleId = vehicle.id, dateIso = dateIso, odometerKm = o, fuelType = fType, quantity = q)).copy(
+                            (initial ?: FuelRecordEntity(vehicleId = vehicle.id, dateIso = dateTimeText, odometerKm = o, fuelType = fType, quantity = q)).copy(
                                 vehicleId = vehicle.id,
-                                dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
+                                dateIso = dateTimeText.trim().ifBlank { LocalDateTime.now().format(DT_FMT) },
                                 odometerKm = o,
                                 fuelType = fType,
                                 quantity = q,
@@ -866,6 +1124,48 @@ private fun FuelRecordEditorDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+
+    if (showDatePicker) {
+        val currentDt = parseDateTimeFlexible(dateTimeText)
+        val initialMillis = currentDt.atZone(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val pickedDate = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
+                        dateTimeText = pickedDate.atTime(currentDt.toLocalTime()).format(DT_FMT)
+                    }
+                    showDatePicker = false
+                }) { Text(stringResource(R.string.done)) }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.cancel)) } }
+        ) {
+            DatePicker(state = state)
+        }
+    }
+
+    if (showTimePicker) {
+        val currentDt = parseDateTimeFlexible(dateTimeText)
+        val state = rememberTimePickerState(
+            initialHour = currentDt.hour,
+            initialMinute = currentDt.minute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text(stringResource(R.string.mil_pick_time)) },
+            text = { TimePicker(state = state) },
+            confirmButton = {
+                TextButton(onClick = {
+                    dateTimeText = currentDt.toLocalDate().atTime(state.hour, state.minute).format(DT_FMT)
+                    showTimePicker = false
+                }) { Text(stringResource(R.string.done)) }
+            },
+            dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
 }
 
 @Composable
