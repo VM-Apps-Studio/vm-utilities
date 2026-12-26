@@ -94,6 +94,9 @@ fun HomeScreen(
     onOpenExpenses: () -> Unit = {},
     onOpenPranayama: () -> Unit = {},
     onOpenHabits: () -> Unit = {},
+    onOpenMileage: () -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
+    onOpenCalculators: () -> Unit = {},
     onOpenCategory: (ToolCategory) -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenAbout: () -> Unit = {}
@@ -122,6 +125,9 @@ fun HomeScreen(
             ToolAction.EXPENSES -> onOpenExpenses()
             ToolAction.PRANAYAMA -> onOpenPranayama()
             ToolAction.HABITS -> onOpenHabits()
+            ToolAction.MILEAGE -> onOpenMileage()
+            ToolAction.SUBSCRIPTIONS -> onOpenSubscriptions()
+            ToolAction.CALCULATORS -> onOpenCalculators()
             ToolAction.INFO -> onOpenInfo()
             ToolAction.EMERGENCY_CARD -> onOpenEmergencyCard()
         }

@@ -443,7 +443,7 @@ fun SubscriptionHubScreen(
             onAdd = { categories = CustomOptionsStore.add(context, CustomOptionsStore.KEY_SUB_CATEGORIES, it, SubscriptionMath.DEFAULT_CATEGORIES) },
             onRename = { o, n -> categories = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_SUB_CATEGORIES, o, n, SubscriptionMath.DEFAULT_CATEGORIES) },
             onDelete = { categories = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_SUB_CATEGORIES, it, SubscriptionMath.DEFAULT_CATEGORIES) },
-            onReset = { categories = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SUB_CATEGORIES, SubscriptionMath.DEFAULT_CATEGORIES) },
+            onResetDefaults = { categories = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SUB_CATEGORIES, SubscriptionMath.DEFAULT_CATEGORIES) },
             onDismiss = { showManageCategories = false }
         )
     }
@@ -456,7 +456,7 @@ fun SubscriptionHubScreen(
             onAdd = { paymentMethods = CustomOptionsStore.add(context, CustomOptionsStore.KEY_SUB_PAYMENT_METHODS, it, SubscriptionMath.DEFAULT_PAYMENT_METHODS) },
             onRename = { o, n -> paymentMethods = CustomOptionsStore.rename(context, CustomOptionsStore.KEY_SUB_PAYMENT_METHODS, o, n, SubscriptionMath.DEFAULT_PAYMENT_METHODS) },
             onDelete = { paymentMethods = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_SUB_PAYMENT_METHODS, it, SubscriptionMath.DEFAULT_PAYMENT_METHODS) },
-            onReset = { paymentMethods = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SUB_PAYMENT_METHODS, SubscriptionMath.DEFAULT_PAYMENT_METHODS) },
+            onResetDefaults = { paymentMethods = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_SUB_PAYMENT_METHODS, SubscriptionMath.DEFAULT_PAYMENT_METHODS) },
             onDismiss = { showManageMethods = false }
         )
     }

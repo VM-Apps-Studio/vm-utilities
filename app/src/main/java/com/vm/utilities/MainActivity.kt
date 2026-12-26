@@ -164,7 +164,7 @@ class MainActivity : AppCompatActivity() {
                     accentColor = prefs.accentColor,
                     amoledBlack = prefs.amoledBlack
                 ) {
-                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm, pranaVm, habitVm)
+                    VmRootScaffold(settingsVm, batteryVm, qrVm, remindersVm, infoVm, expenseVm, pranaVm, habitVm, mileageVm, subscriptionVm, calculatorVm)
                 }
             }
         }
@@ -180,7 +180,10 @@ private fun VmRootScaffold(
     infoVm: MyInfoViewModel,
     expenseVm: ExpenseViewModel,
     pranaVm: PranayamaViewModel,
-    habitVm: HabitViewModel
+    habitVm: HabitViewModel,
+    mileageVm: MileageViewModel,
+    subscriptionVm: SubscriptionViewModel,
+    calculatorVm: CalculatorViewModel
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -308,6 +311,9 @@ private fun VmRootScaffold(
                     onOpenExpenses = { navController.navigate(Routes.EXPENSES) },
                     onOpenPranayama = { navController.navigate(Routes.PRANAYAMA) },
                     onOpenHabits = { navController.navigate(Routes.HABITS) },
+                    onOpenMileage = { navController.navigate(Routes.MILEAGE) },
+                    onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
+                    onOpenCalculators = { navController.navigate(Routes.CALCULATORS) },
                     onOpenCategory = { cat -> navController.navigate(Routes.category(cat.name)) },
                     onOpenBackup = { navController.navigate(Routes.BACKUP) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) }

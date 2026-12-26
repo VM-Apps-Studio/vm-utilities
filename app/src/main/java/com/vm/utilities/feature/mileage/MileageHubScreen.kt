@@ -261,7 +261,7 @@ fun MileageHubScreen(
             onDelete = {
                 fuelTypes = CustomOptionsStore.delete(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, it, DEFAULT_FUEL_TYPES)
             },
-            onReset = {
+            onResetDefaults = {
                 fuelTypes = CustomOptionsStore.reset(context, CustomOptionsStore.KEY_FUEL_CUSTOM_TYPES, DEFAULT_FUEL_TYPES)
             },
             onDismiss = { showManageFuelTypes = false }
