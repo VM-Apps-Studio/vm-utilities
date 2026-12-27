@@ -104,6 +104,8 @@ import com.vm.utilities.R
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
 import com.vm.utilities.core.ui.VmFormBottomSheet
+import com.vm.utilities.core.ui.VmSoftPill
+import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
 import java.util.Locale
@@ -1606,92 +1608,124 @@ private fun FuelRecordEditorDialog(
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(modifier = Modifier.padding(top = 6.dp, bottom = 0.dp))
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-        ) {
-            // Compact header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 8.dp, top = 2.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    VmFormBottomSheet(
+        title = if (isNew) stringResource(R.string.mil_add_fuel) else stringResource(R.string.mil_edit_fuel),
+        onDismiss = onDismiss,
+        footer = {
+            // Minimalist borderless Cancel
+            TextButton(onClick = onDismiss) {
                 Text(
-                    text = if (isNew) stringResource(R.string.mil_add_fuel) else stringResource(R.string.mil_edit_fuel),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
+                    text = stringResource(R.string.cancel),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(36.dp)
+            }
+            // Slim soft-tinted Save pill (no heavy solid block)
+            Surface(
+                onClick = {
+                    val o = odo.toDoubleOrNull()
+                    val p = price.toDoubleOrNull() ?: 0.0
+                    val tInput = total.toDoubleOrNull()
+                    val qInput = qty.toDoubleOrNull()
+                    val q = qInput ?: (if (tInput != null && p > 0.0) tInput / p else null)
+                    val t = tInput ?: (if (q != null && p > 0.0) q * p else 0.0)
+                    when {
+                        o == null || o < 0.0 -> errorMsg = errOdo
+                        q == null || q <= 0.0 -> errorMsg = errQty
+                        p < 0.0 || t < 0.0 -> errorMsg = errNeg
+                        else -> {
+                            if (isNew && saveAsCurrentRate && p > 0.0) {
+                                FuelRateStore.setRate(context, fType, p)
+                            }
+                            tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
+                            onSave(
+                                (initial ?: FuelRecordEntity(vehicleId = vehicle.id, dateIso = dateTimeText, odometerKm = o, fuelType = fType, quantity = q)).copy(
+                                    vehicleId = vehicle.id,
+                                    dateIso = dateTimeText.trim().ifBlank { LocalDateTime.now().format(DT_FMT) },
+                                    odometerKm = o,
+                                    fuelType = fType,
+                                    quantity = q,
+                                    unitPricePaise = Math.round(p * 100.0),
+                                    totalAmountPaise = Math.round(t * 100.0),
+                                    fillType = fillType,
+                                    notes = notes.trim()
+                                )
+                            )
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(99.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                modifier = Modifier.height(38.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = stringResource(R.string.cancel),
-                        modifier = Modifier.size(18.dp)
+                    Text(
+                        text = stringResource(R.string.save),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
                     )
                 }
             }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-
-            // Scrollable form body
+        }
+    ) {
+        // Group 1: Date, Time & Odometer
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 0.5.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                VmCompactField(
                     value = dateTimeText,
                     onValueChange = { dateTimeText = it },
-                    label = { Text(stringResource(R.string.mil_date_time_label)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    label = stringResource(R.string.mil_date_time_label)
                 )
-
-                // Balanced 50-50 Date & Time row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    Surface(
                         onClick = { showDatePicker = true },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(99.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shadowElevation = 0.5.dp,
+                        modifier = Modifier.weight(1f).height(34.dp)
                     ) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.mil_pick_date), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.mil_pick_date), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    OutlinedButton(
+                    Surface(
                         onClick = { showTimePicker = true },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(99.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shadowElevation = 0.5.dp,
+                        modifier = Modifier.weight(1f).height(34.dp)
                     ) {
-                        Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.mil_pick_time), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.mil_pick_time), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
 
@@ -1703,8 +1737,10 @@ private fun FuelRecordEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         modes.forEach { d ->
-                            val isSelected = odoEditDigits == d
-                            Surface(
+                            VmSoftPill(
+                                text = if (d == 0) stringResource(R.string.mil_odo_mode_full)
+                                else stringResource(R.string.mil_odo_mode_last, d),
+                                selected = odoEditDigits == d,
                                 onClick = {
                                     odoEditDigits = d
                                     MileageTagPrefs.setOdoEditDigits(context, d)
@@ -1714,29 +1750,10 @@ private fun FuelRecordEditorDialog(
                                         odoTail = if (curInt.length >= d) curInt.takeLast(d) else curInt
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainer,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                ),
+                                heightDp = 30,
+                                horizontalPaddingDp = 8,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = if (d == 0) stringResource(R.string.mil_odo_mode_full)
-                                    else stringResource(R.string.mil_odo_mode_last, d),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    modifier = Modifier
-                                        .padding(vertical = 6.dp)
-                                        .wrapContentWidth(Alignment.CenterHorizontally)
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -1749,53 +1766,33 @@ private fun FuelRecordEditorDialog(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.Bottom
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                )
+                                modifier = Modifier.height(44.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Default.Lock,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = lockedPrefix,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(13.dp))
+                                    Text(lockedPrefix, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            OutlinedTextField(
+                            VmCompactField(
                                 value = odoTail,
                                 onValueChange = { raw ->
                                     val digitsOnly = raw.filter { it.isDigit() }.take(odoEditDigits)
                                     odoTail = digitsOnly
                                     errorMsg = null
-                                    if (digitsOnly.isNotEmpty()) {
-                                        val padded = digitsOnly.padStart(odoEditDigits, '0')
-                                        odo = lockedPrefix + padded
-                                    } else {
-                                        odo = ""
-                                    }
+                                    odo = if (digitsOnly.isNotEmpty()) lockedPrefix + digitsOnly.padStart(odoEditDigits, '0') else ""
                                 },
-                                label = { Text(stringResource(R.string.mil_odo_mode_last, odoEditDigits)) },
-                                placeholder = { Text(prevIntStr.takeLast(odoEditDigits)) },
+                                label = stringResource(R.string.mil_odo_mode_last, odoEditDigits),
+                                placeholder = prevIntStr.takeLast(odoEditDigits),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1806,58 +1803,55 @@ private fun FuelRecordEditorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (combinedVal != null) {
-                                    stringResource(R.string.mil_odo_full_preview, formatDec(combinedVal))
-                                } else {
-                                    stringResource(R.string.mil_prev_odo_hint, formatDec(previousMaxOdo))
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (combinedVal != null && combinedVal < previousMaxOdo) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                text = if (combinedVal != null) stringResource(R.string.mil_odo_full_preview, formatDec(combinedVal))
+                                else stringResource(R.string.mil_prev_odo_hint, formatDec(previousMaxOdo)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (combinedVal != null && combinedVal < previousMaxOdo) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (combinedVal != null && combinedVal < previousMaxOdo) {
                                 val rolled = combinedVal.toLong() + step
-                                Surface(
-                                    onClick = {
-                                        odo = rolled.toString()
-                                        errorMsg = null
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.mil_odo_rollover_btn, rolled.toString(), step.toString()),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                VmSoftPill(
+                                    text = stringResource(R.string.mil_odo_rollover_btn, rolled.toString(), step.toString()),
+                                    selected = true,
+                                    onClick = { odo = rolled.toString(); errorMsg = null },
+                                    heightDp = 28,
+                                    horizontalPaddingDp = 10
+                                )
                             }
                         }
                     }
                 } else {
-                    OutlinedTextField(
+                    VmCompactField(
                         value = odo,
                         onValueChange = { odo = it; errorMsg = null },
-                        label = { Text(stringResource(R.string.mil_odometer_km)) },
-                        supportingText = previousMaxOdo?.let { { Text(stringResource(R.string.mil_prev_odo_hint, formatDec(it))) } },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        label = stringResource(R.string.mil_odometer_km),
+                        placeholder = "0",
+                        supportingText = previousMaxOdo?.let { stringResource(R.string.mil_prev_odo_hint, formatDec(it)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                 }
+            }
+        }
 
+        // Group 2: Fuel Type & Rate
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 0.5.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     fuelTypes.forEach { f ->
-                        FilterChip(
+                        VmSoftPill(
+                            text = f,
                             selected = fType == f,
                             onClick = {
                                 fType = f
@@ -1871,31 +1865,31 @@ private fun FuelRecordEditorDialog(
                                     }
                                 }
                             },
-                            label = { Text(f, maxLines = 1) }
+                            heightDp = 32,
+                            horizontalPaddingDp = 12
                         )
                     }
-                    FilterChip(
+                    VmSoftPill(
+                        text = stringResource(R.string.custom_opt_manage_chip),
                         selected = false,
                         onClick = onManageFuelTypes,
-                        label = { Text(stringResource(R.string.custom_opt_manage_chip), maxLines = 1) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
 
-                OutlinedTextField(
+                VmCompactField(
                     value = price,
                     onValueChange = { newPrice ->
                         price = newPrice; errorMsg = null
                         if (lastEdited == "TOTAL") recalcFromTotal(total, newPrice)
                         else recalcFromQty(qty, newPrice)
                     },
-                    label = { Text(stringResource(R.string.mil_rate_per_unit, unit)) },
+                    label = stringResource(R.string.mil_rate_per_unit, unit),
                     supportingText = if (isNew && savedRateForType != null) {
-                        { Text(stringResource(R.string.mil_saved_rate_hint, formatDec(savedRateForType), unit)) }
+                        stringResource(R.string.mil_saved_rate_hint, formatDec(savedRateForType), unit)
                     } else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
 
                 // Quick rate presets + -1 / +1 nudge + Edit
@@ -1905,216 +1899,164 @@ private fun FuelRecordEditorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(-1.0 to "-1", 1.0 to "+1").forEach { (delta, lbl) ->
-                        Surface(
+                        VmSoftPill(
+                            text = lbl,
+                            selected = false,
                             onClick = {
                                 val cur = price.toDoubleOrNull() ?: savedRateForType ?: 0.0
-                                val next = (cur + delta).coerceAtLeast(0.0)
-                                val ns = formatDec(next)
+                                val ns = formatDec((cur + delta).coerceAtLeast(0.0))
                                 price = ns
                                 errorMsg = null
                                 if (lastEdited == "TOTAL") recalcFromTotal(total, ns)
                                 else recalcFromQty(qty, ns)
                             },
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                            )
-                        ) {
-                            Text(
-                                text = lbl,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                            )
-                        }
+                            heightDp = 30,
+                            horizontalPaddingDp = 10
+                        )
                     }
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         quickRates.take(4).forEach { rt ->
-                            val isSelected = price == rt
-                            Surface(
+                            VmSoftPill(
+                                text = "₹$rt",
+                                selected = price == rt,
                                 onClick = {
                                     price = rt
                                     errorMsg = null
                                     if (lastEdited == "TOTAL") recalcFromTotal(total, rt)
                                     else recalcFromQty(qty, rt)
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainer,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                ),
+                                heightDp = 30,
+                                horizontalPaddingDp = 4,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = "₹$rt",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .padding(vertical = 7.dp)
-                                        .wrapContentWidth(Alignment.CenterHorizontally)
-                                )
-                            }
+                            )
                         }
                     }
                     Surface(
                         onClick = onManageRates,
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
+                        shape = RoundedCornerShape(99.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shadowElevation = 0.5.dp,
+                        modifier = Modifier.size(30.dp)
                     ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.edit),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .padding(7.dp)
-                                .size(16.dp)
-                        )
+                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                        }
                     }
                 }
 
                 if (rateChanged) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { saveAsCurrentRate = !saveAsCurrentRate }
+                        modifier = Modifier.fillMaxWidth().clickable { saveAsCurrentRate = !saveAsCurrentRate }
                     ) {
                         Checkbox(checked = saveAsCurrentRate, onCheckedChange = { saveAsCurrentRate = it })
                         Text(stringResource(R.string.mil_save_rate_default, fType), style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+        }
 
-                // Balanced 50-50 Total & Quantity row
+        // Group 3: Amount, Quantity & Quick Chips
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 0.5.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
+                    VmCompactField(
                         value = total,
                         onValueChange = { newTotal ->
                             total = newTotal; lastEdited = "TOTAL"; errorMsg = null
                             recalcFromTotal(newTotal, price)
                         },
-                        label = { Text(stringResource(R.string.mil_total_amount), maxLines = 1) },
+                        label = stringResource(R.string.mil_total_amount),
+                        placeholder = "0",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    VmCompactField(
                         value = qty,
                         onValueChange = { newQty ->
                             qty = newQty; lastEdited = "QTY"; errorMsg = null
                             val q = newQty.toDoubleOrNull()
                             val p = price.toDoubleOrNull()
                             val t = total.toDoubleOrNull()
-                            if (q != null && p != null && q > 0 && p > 0) {
-                                total = formatDec(q * p)
-                            } else if (q != null && t != null && q > 0 && t > 0) {
-                                price = formatDec(t / q)
-                            }
+                            if (q != null && p != null && q > 0 && p > 0) total = formatDec(q * p)
+                            else if (q != null && t != null && q > 0 && t > 0) price = formatDec(t / q)
                         },
-                        label = { Text(stringResource(R.string.mil_quantity_unit, unit), maxLines = 1) },
+                        label = stringResource(R.string.mil_quantity_unit, unit),
+                        placeholder = "0",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                // Balanced equal-width quick amount grid (no orphan chip)
                 quickAmounts.chunked(4).forEach { rowAmts ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         rowAmts.forEach { amt ->
-                            val isSelected = total == amt
-                            Surface(
+                            VmSoftPill(
+                                text = "₹$amt",
+                                selected = total == amt,
                                 onClick = {
                                     total = amt
                                     lastEdited = "TOTAL"
                                     errorMsg = null
                                     recalcFromTotal(amt, price)
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainer,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                ),
+                                heightDp = 32,
+                                horizontalPaddingDp = 6,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = "₹$amt",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    modifier = Modifier
-                                        .padding(vertical = 8.dp)
-                                        .wrapContentWidth(Alignment.CenterHorizontally)
-                                )
-                            }
+                            )
                         }
-                        repeat(4 - rowAmts.size) {
-                            Spacer(Modifier.weight(1f))
-                        }
+                        repeat(4 - rowAmts.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+            }
+        }
 
-                // Balanced 50-50 Full Tank / Partial Fill toggle
+        // Group 4: Fill Type & Notes
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 0.5.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("FULL" to stringResource(R.string.mil_full_tank), "PARTIAL" to stringResource(R.string.mil_partial_fill)).forEach { (key, label) ->
-                        val isSelected = fillType == key
-                        Surface(
-                            onClick = { fillType = key },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainer,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .padding(vertical = 9.dp)
-                                    .wrapContentWidth(Alignment.CenterHorizontally)
-                            )
-                        }
-                    }
+                    VmSoftPill(
+                        text = stringResource(R.string.mil_full_tank),
+                        selected = fillType == "FULL",
+                        onClick = { fillType = "FULL" },
+                        heightDp = 34,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VmSoftPill(
+                        text = stringResource(R.string.mil_partial_fill),
+                        selected = fillType == "PARTIAL",
+                        onClick = { fillType = "PARTIAL" },
+                        heightDp = 34,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 if (fillType == "FULL") {
@@ -2122,53 +2064,43 @@ private fun FuelRecordEditorDialog(
                         onClick = { showTankCalc = !showTankCalc },
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        Text(stringResource(R.string.mil_tank_helper_title))
+                        Text(stringResource(R.string.mil_tank_helper_title), style = MaterialTheme.typography.labelLarge)
                         Icon(if (showTankCalc) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
                     }
                     AnimatedVisibility(visible = showTankCalc) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
+                                VmCompactField(
                                     value = tankCap,
                                     onValueChange = { tankCap = it },
-                                    label = { Text(stringResource(R.string.mil_tank_cap_label, unit), maxLines = 1) },
+                                    label = stringResource(R.string.mil_tank_cap_label, unit),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)
                                 )
-                                OutlinedTextField(
+                                VmCompactField(
                                     value = currentInTank,
                                     onValueChange = {
                                         currentInTank = it
                                         val cap = tankCap.toDoubleOrNull()
                                         val cur = it.toDoubleOrNull()
-                                        if (cap != null && cur != null && cap >= cur) {
-                                            emptySpace = formatDec(cap - cur)
-                                        }
+                                        if (cap != null && cur != null && cap >= cur) emptySpace = formatDec(cap - cur)
                                     },
-                                    label = { Text(stringResource(R.string.mil_tank_current_label, unit), maxLines = 1) },
+                                    label = stringResource(R.string.mil_tank_current_label, unit),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            OutlinedTextField(
+                            VmCompactField(
                                 value = emptySpace,
                                 onValueChange = { emptySpace = it },
-                                label = { Text(stringResource(R.string.mil_tank_empty_label, unit), maxLines = 1) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                label = stringResource(R.string.mil_tank_empty_label, unit),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                             )
-                            val needQty = emptySpace.toDoubleOrNull()
-                                ?: run {
-                                    val cap = tankCap.toDoubleOrNull()
-                                    val cur = currentInTank.toDoubleOrNull()
-                                    if (cap != null && cur != null && cap > cur) cap - cur else null
-                                }
+                            val needQty = emptySpace.toDoubleOrNull() ?: run {
+                                val cap = tankCap.toDoubleOrNull()
+                                val cur = currentInTank.toDoubleOrNull()
+                                if (cap != null && cur != null && cap > cur) cap - cur else null
+                            }
                             if (needQty != null && needQty > 0.0) {
                                 val r = price.toDoubleOrNull()
                                 val estCost = if (r != null && r > 0.0) needQty * r else null
@@ -2183,88 +2115,36 @@ private fun FuelRecordEditorDialog(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
-                                    TextButton(onClick = {
-                                        val qs = formatDec(needQty)
-                                        qty = qs
-                                        lastEdited = "QTY"
-                                        recalcFromQty(qs, price)
-                                        tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
-                                    }) {
-                                        Text(stringResource(R.string.mil_apply))
-                                    }
+                                    VmSoftPill(
+                                        text = stringResource(R.string.mil_apply),
+                                        selected = true,
+                                        onClick = {
+                                            val qs = formatDec(needQty)
+                                            qty = qs
+                                            lastEdited = "QTY"
+                                            recalcFromQty(qs, price)
+                                            tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
+                                        },
+                                        heightDp = 28,
+                                        horizontalPaddingDp = 12
+                                    )
                                 }
                             }
                         }
                     }
                 }
 
-                OutlinedTextField(
+                VmCompactField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text(stringResource(R.string.note)) },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    label = stringResource(R.string.note),
+                    placeholder = "..."
                 )
-                errorMsg?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
             }
+        }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-
-            // Sticky compact footer
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-                Button(
-                    onClick = {
-                        val o = odo.toDoubleOrNull()
-                        val p = price.toDoubleOrNull() ?: 0.0
-                        val tInput = total.toDoubleOrNull()
-                        val qInput = qty.toDoubleOrNull()
-                        val q = qInput ?: (if (tInput != null && p > 0.0) tInput / p else null)
-                        val t = tInput ?: (if (q != null && p > 0.0) q * p else 0.0)
-                        when {
-                            o == null || o < 0.0 -> errorMsg = errOdo
-                            q == null || q <= 0.0 -> errorMsg = errQty
-                            p < 0.0 || t < 0.0 -> errorMsg = errNeg
-                            else -> {
-                                if (isNew && saveAsCurrentRate && p > 0.0) {
-                                    FuelRateStore.setRate(context, fType, p)
-                                }
-                                tankCap.toDoubleOrNull()?.let { FuelRateStore.setTankCapacity(context, vehicle.id, it) }
-                                onSave(
-                                    (initial ?: FuelRecordEntity(vehicleId = vehicle.id, dateIso = dateTimeText, odometerKm = o, fuelType = fType, quantity = q)).copy(
-                                        vehicleId = vehicle.id,
-                                        dateIso = dateTimeText.trim().ifBlank { LocalDateTime.now().format(DT_FMT) },
-                                        odometerKm = o,
-                                        fuelType = fType,
-                                        quantity = q,
-                                        unitPricePaise = Math.round(p * 100.0),
-                                        totalAmountPaise = Math.round(t * 100.0),
-                                        fillType = fillType,
-                                        notes = notes.trim()
-                                    )
-                                )
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.save))
-                }
-            }
+        errorMsg?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 
