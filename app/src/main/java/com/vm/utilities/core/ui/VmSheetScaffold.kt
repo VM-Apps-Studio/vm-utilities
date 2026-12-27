@@ -41,7 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +56,25 @@ import com.vm.utilities.R
  * - Hairline HorizontalDivider bounds above and below scrollable content
  * - Sticky borderless footer with navigationBarsPadding + imePadding
  */
+
+/**
+ * Universal Light/Dark elevated control surface:
+ * - Light mode: pure white (#FFFFFF) lifted off soft gray card (#EEF0F4)
+ * - Dark mode: softly lifted charcoal (#2A2D34) — never a sunken pitch-black hole
+ */
+@Composable
+fun vmElevatedControlColor(): Color {
+    val cs = MaterialTheme.colorScheme
+    return if (cs.background.luminance() < 0.5f) cs.surfaceContainerHighest else cs.surfaceContainerLowest
+}
+
+@Composable
+fun vmSelectedPillBg(): Color {
+    val cs = MaterialTheme.colorScheme
+    val alpha = if (cs.background.luminance() < 0.5f) 0.20f else 0.16f
+    return cs.primary.copy(alpha = alpha)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VmFormBottomSheet(
@@ -179,7 +200,7 @@ fun VmCompactField(
         }
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = vmElevatedControlColor(),
             shadowElevation = if (focused) 1.5.dp else 0.5.dp,
             border = if (focused) {
                 BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
@@ -244,9 +265,9 @@ fun VmSoftPill(
     horizontalPaddingDp: Int = 14
 ) {
     val bgColor = if (selected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+        vmSelectedPillBg()
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
+        vmElevatedControlColor()
     }
     val textColor = if (selected) {
         MaterialTheme.colorScheme.primary

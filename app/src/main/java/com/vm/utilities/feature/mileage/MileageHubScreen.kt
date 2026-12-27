@@ -105,6 +105,8 @@ import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
 import com.vm.utilities.core.ui.VmFormBottomSheet
 import com.vm.utilities.core.ui.VmSoftPill
+import com.vm.utilities.core.ui.vmSelectedPillBg
+import com.vm.utilities.core.ui.vmElevatedControlColor
 import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
@@ -731,7 +733,7 @@ fun MileageHubScreen(
                         color = if (isSelected)
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                         else
-                            MaterialTheme.colorScheme.surfaceContainerLowest,
+                            vmElevatedControlColor(),
                         shadowElevation = if (isSelected) 0.dp else 1.5.dp,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1655,7 +1657,7 @@ private fun FuelRecordEditorDialog(
                     }
                 },
                 shape = RoundedCornerShape(99.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                color = vmSelectedPillBg(),
                 modifier = Modifier.height(38.dp)
             ) {
                 Row(
@@ -1696,7 +1698,7 @@ private fun FuelRecordEditorDialog(
                     Surface(
                         onClick = { showDatePicker = true },
                         shape = RoundedCornerShape(99.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        color = vmElevatedControlColor(),
                         shadowElevation = 0.5.dp,
                         modifier = Modifier.weight(1f).height(34.dp)
                     ) {
@@ -1713,7 +1715,7 @@ private fun FuelRecordEditorDialog(
                     Surface(
                         onClick = { showTimePicker = true },
                         shape = RoundedCornerShape(99.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        color = vmElevatedControlColor(),
                         shadowElevation = 0.5.dp,
                         modifier = Modifier.weight(1f).height(34.dp)
                     ) {
@@ -1937,7 +1939,7 @@ private fun FuelRecordEditorDialog(
                     Surface(
                         onClick = onManageRates,
                         shape = RoundedCornerShape(99.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        color = vmElevatedControlColor(),
                         shadowElevation = 0.5.dp,
                         modifier = Modifier.size(30.dp)
                     ) {
