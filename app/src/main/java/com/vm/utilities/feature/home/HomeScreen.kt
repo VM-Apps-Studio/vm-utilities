@@ -100,7 +100,8 @@ fun HomeScreen(
     onOpenCalculators: () -> Unit = {},
     onOpenCategory: (ToolCategory) -> Unit = {},
     onOpenBackup: () -> Unit = {},
-    onOpenAbout: () -> Unit = {}
+    onOpenAbout: () -> Unit = {},
+    onCheckUpdates: () -> Unit = {}
 ) {
     val live by batteryVm.liveSnapshot.collectAsState()
     val waterLogs by remindersVm.waterLogs.collectAsState()
