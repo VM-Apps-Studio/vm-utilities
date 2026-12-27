@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -192,7 +193,24 @@ fun HomeScreen(
                     modifier = Modifier.padding(start = 28.dp, top = 12.dp, bottom = 4.dp)
                 )
 
-                ToolCategory.entries.forEach { cat ->
+                val orderedCategories = listOf(
+                    ToolCategory.MONEY,
+                    ToolCategory.REMINDERS,
+                    ToolCategory.WELLNESS,
+                    ToolCategory.QR_LINKS,
+                    ToolCategory.POWER_DEVICE,
+                    ToolCategory.PERSONAL
+                ) + ToolCategory.entries.filter {
+                    it !in listOf(
+                        ToolCategory.MONEY,
+                        ToolCategory.REMINDERS,
+                        ToolCategory.WELLNESS,
+                        ToolCategory.QR_LINKS,
+                        ToolCategory.POWER_DEVICE,
+                        ToolCategory.PERSONAL
+                    )
+                }
+                orderedCategories.forEach { cat ->
                     val count = ToolRegistry.toolsIn(cat).size
                     NavigationDrawerItem(
                         label = { Text(stringResource(cat.titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -218,22 +236,32 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 NavigationDrawerItem(
-                    label = { Text(stringResource(R.string.nav_settings)) },
-                    selected = false,
-                    icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        onOpenSettings()
-                    },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                )
-                NavigationDrawerItem(
                     label = { Text(stringResource(R.string.drawer_backup_short)) },
                     selected = false,
                     icon = { Icon(Icons.Outlined.Backup, contentDescription = null) },
                     onClick = {
                         scope.launch { drawerState.close() }
                         onOpenBackup()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.settings_check_updates)) },
+                    selected = false,
+                    icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onCheckUpdates()
+                    },
+                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                )
+                NavigationDrawerItem(
+                    label = { Text(stringResource(R.string.nav_settings)) },
+                    selected = false,
+                    icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        onOpenSettings()
                     },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )

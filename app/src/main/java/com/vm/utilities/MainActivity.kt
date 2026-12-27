@@ -2,6 +2,7 @@ package com.vm.utilities
 import com.vm.utilities.core.design.VmFilledButton
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -317,7 +318,24 @@ private fun VmRootScaffold(
                     onOpenCalculators = { navController.navigate(Routes.CALCULATORS) },
                     onOpenCategory = { cat -> navController.navigate(Routes.category(cat.name)) },
                     onOpenBackup = { navController.navigate(Routes.BACKUP) },
-                    onOpenAbout = { navController.navigate(Routes.ABOUT) }
+                    onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                    onCheckUpdates = {
+                        updateScope.launch {
+                            when (val res = AppUpdateChecker.checkForUpdate(context)) {
+                                is UpdateCheckResult.Available -> availableUpdate = res.info
+                                UpdateCheckResult.UpToDate -> Toast.makeText(
+                                    context,
+                                    context.getString(R.string.update_up_to_date),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                else -> Toast.makeText(
+                                    context,
+                                    context.getString(R.string.update_check_failed),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
                 )
             }
             composable(Routes.CATEGORY, arguments = listOf(navArgument("categoryKey") { type = NavType.StringType })) { entry ->
