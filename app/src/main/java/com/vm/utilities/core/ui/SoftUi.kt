@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.core.design.VmTokens
+import com.vm.utilities.core.design.VmTextField
+import com.vm.utilities.core.design.VmOutlinedTextField
 
 @Composable
 fun SoftTextField(
@@ -75,11 +77,11 @@ fun SoftTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
-    val fieldShape = RoundedCornerShape(VmTokens.Radius.md)
-    OutlinedTextField(
+    VmTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
+        label = label,
+        modifier = modifier,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
@@ -88,32 +90,10 @@ fun SoftTextField(
         isError = isError,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
         supportingText = supportingText,
         keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation,
-        shape = fieldShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            errorContainerColor = Color.Transparent,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = VmTokens.Alpha.disabled),
-            errorBorderColor = MaterialTheme.colorScheme.error,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            errorLabelColor = MaterialTheme.colorScheme.error,
-            cursorColor = MaterialTheme.colorScheme.primary
-        ),
-        trailingIcon = trailingIcon ?: if (value.isNotEmpty() && enabled && !readOnly) {
-            {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-            }
-        } else null,
-        modifier = modifier.fillMaxWidth()
+        visualTransformation = visualTransformation
     )
 }
 
@@ -136,10 +116,10 @@ fun SoftInputField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
-    val fieldShape = RoundedCornerShape(VmTokens.Radius.md)
-    OutlinedTextField(
+    VmOutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        modifier = modifier,
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
@@ -152,23 +132,7 @@ fun SoftInputField(
         readOnly = readOnly,
         isError = isError,
         keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation,
-        shape = fieldShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            errorContainerColor = Color.Transparent,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = VmTokens.Alpha.disabled),
-            errorBorderColor = MaterialTheme.colorScheme.error,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            errorLabelColor = MaterialTheme.colorScheme.error,
-            cursorColor = MaterialTheme.colorScheme.primary
-        ),
-        modifier = modifier
+        visualTransformation = visualTransformation
     )
 }
 

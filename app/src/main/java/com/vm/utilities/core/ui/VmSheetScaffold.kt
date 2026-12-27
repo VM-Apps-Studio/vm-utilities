@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
 import com.vm.utilities.core.design.VmTokens
+import com.vm.utilities.core.design.VmTextField
 
 /**
  * Universal compact ModalBottomSheet shell used across VM Utilities:
@@ -182,80 +183,23 @@ fun VmCompactField(
     singleLine: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    var focused by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        if (!label.isNullOrBlank()) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (focused) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 2.dp)
-            )
-        }
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = vmElevatedControlColor(),
-            shadowElevation = if (focused) 1.5.dp else 0.5.dp,
-            border = if (focused) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
-            } else null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp)
-        ) {
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-            ) {
-                if (value.isEmpty() && !placeholder.isNullOrBlank()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = singleLine,
-                    keyboardOptions = keyboardOptions,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { focused = it.isFocused }
-                )
-            }
-        }
-        if (!supportingText.isNullOrBlank()) {
-            Text(
-                text = supportingText,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 2.dp)
-            )
-        }
-    }
+    val effectiveLabel = label?.takeIf { it.isNotBlank() } ?: placeholder.orEmpty()
+    VmTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = effectiveLabel,
+        placeholder = if (!label.isNullOrBlank() && !placeholder.isNullOrBlank()) {
+            { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        } else null,
+        supportingText = if (!supportingText.isNullOrBlank()) {
+            { Text(supportingText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        } else null,
+        keyboardOptions = keyboardOptions,
+        singleLine = singleLine,
+        modifier = modifier
+    )
 }
 
-/**
- * Slim borderless soft-tinted pill button/chip matching Modern UI Standards.
- */
 @Composable
 fun VmSoftPill(
     text: String,

@@ -68,6 +68,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 
 /**
@@ -99,6 +103,7 @@ fun VmCaptionText(text: String, modifier: Modifier = Modifier, color: Color = Ma
 
 // ── Inputs (Native M3 Notched OutlinedTextField) ─────────────────────────────
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VmTextField(
     value: String,
@@ -119,44 +124,87 @@ fun VmTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
     val shape = RoundedCornerShape(VmTokens.Radius.md)
-    OutlinedTextField(
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+        disabledContainerColor = Color.Transparent,
+        errorContainerColor = Color.Transparent,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = VmTokens.Alpha.disabled),
+        errorBorderColor = MaterialTheme.colorScheme.error,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        errorLabelColor = MaterialTheme.colorScheme.error,
+        cursorColor = MaterialTheme.colorScheme.primary
+    )
+    val resolvedTrailing = trailingIcon ?: if (value.isNotEmpty() && enabled && !readOnly) {
+        {
+            IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+        }
+    } else null
+
+    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+    val labelComposable: @Composable () -> Unit = {
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = VmTokens.Type.floatingLabelSize,
+                fontWeight = FontWeight.Medium
+            )
+        )
+    }
+
+    BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = VmTokens.Size.notchedInput),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
-        enabled = enabled,
-        readOnly = readOnly,
-        isError = isError,
-        placeholder = placeholder,
-        leadingIcon = leadingIcon,
-        supportingText = supportingText,
-        keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
-        shape = shape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            errorContainerColor = Color.Transparent,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = VmTokens.Alpha.disabled),
-            errorBorderColor = MaterialTheme.colorScheme.error,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            errorLabelColor = MaterialTheme.colorScheme.error,
-            cursorColor = MaterialTheme.colorScheme.primary
-        ),
-        trailingIcon = trailingIcon ?: if (value.isNotEmpty() && enabled && !readOnly) {
-            {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                visualTransformation = visualTransformation,
+                innerTextField = innerTextField,
+                placeholder = placeholder,
+                label = labelComposable,
+                leadingIcon = leadingIcon,
+                trailingIcon = resolvedTrailing,
+                supportingText = supportingText,
+                singleLine = singleLine,
+                enabled = enabled,
+                isError = isError,
+                interactionSource = interactionSource,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                container = {
+                    OutlinedTextFieldDefaults.Container(
+                        enabled = enabled,
+                        isError = isError,
+                        interactionSource = interactionSource,
+                        colors = colors,
+                        shape = shape,
+                        focusedBorderThickness = 1.5.dp,
+                        unfocusedBorderThickness = 1.dp
+                    )
                 }
-            }
-        } else null,
-        modifier = modifier.fillMaxWidth()
+            )
+        }
     )
 }
 
@@ -507,6 +555,7 @@ fun VmModalBottomSheet(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VmOutlinedTextField(
     value: String,
@@ -541,30 +590,53 @@ fun VmOutlinedTextField(
         cursorColor = MaterialTheme.colorScheme.primary
     )
 ) {
-    OutlinedTextField(
+    val mergedTextStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+    BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = VmTokens.Size.notchedInput),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle,
-        label = label,
-        placeholder = placeholder,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        prefix = prefix,
-        suffix = suffix,
-        supportingText = supportingText,
-        isError = isError,
-        visualTransformation = visualTransformation,
+        textStyle = mergedTextStyle,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        visualTransformation = visualTransformation,
         interactionSource = interactionSource,
-        shape = shape,
-        colors = colors
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorationBox = { innerTextField ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                visualTransformation = visualTransformation,
+                innerTextField = innerTextField,
+                placeholder = placeholder,
+                label = label,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+                prefix = prefix,
+                suffix = suffix,
+                supportingText = supportingText,
+                singleLine = singleLine,
+                enabled = enabled,
+                isError = isError,
+                interactionSource = interactionSource,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                container = {
+                    OutlinedTextFieldDefaults.Container(
+                        enabled = enabled,
+                        isError = isError,
+                        interactionSource = interactionSource,
+                        colors = colors,
+                        shape = shape,
+                        focusedBorderThickness = 1.5.dp,
+                        unfocusedBorderThickness = 1.dp
+                    )
+                }
+            )
+        }
     )
 }
 

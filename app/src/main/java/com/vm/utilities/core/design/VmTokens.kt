@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * VM Universal Single Design System — Layer 1: Design Tokens
@@ -20,6 +21,11 @@ object VmTokens {
         val md = 12.dp
         val lg = 16.dp
         val xl = 24.dp
+    }
+
+    /** Typography tweaks for unified controls */
+    object Type {
+        val floatingLabelSize = 13.sp
     }
 
     /** Corner radius scale */
@@ -39,6 +45,7 @@ object VmTokens {
         val iconBtn = 36.dp
         val primaryBtn = 38.dp
         val compactInput = 44.dp
+        val notchedInput = 50.dp
     }
 
     /** Border strokes & shadow elevations */
