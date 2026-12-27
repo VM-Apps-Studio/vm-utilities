@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.prefs.UserPrefs
 import com.vm.utilities.core.ui.SoftInputField
 import com.vm.utilities.core.ui.TonalSwitch
@@ -64,8 +65,11 @@ fun WaterSettingsScreen(viewModel: RemindersViewModel, prefs: UserPrefs, onBack:
                 Text(stringResource(R.string.water_stop_after_goal), modifier = Modifier.weight(1f))
                 TonalSwitch(checked = stopAfterGoal, onCheckedChange = { stopAfterGoal = it })
             }
-            Button(
-                onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = true,
+                    onClick = {
                     viewModel.saveWaterSettings(
                         goalMl = goal.toIntOrNull()?.coerceAtLeast(100) ?: 2000,
                         startMin = (startHr.toIntOrNull()?.coerceIn(0, 23) ?: 8) * 60,
@@ -74,9 +78,9 @@ fun WaterSettingsScreen(viewModel: RemindersViewModel, prefs: UserPrefs, onBack:
                         stopAfterGoal = stopAfterGoal
                     )
                     onBack()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.save)) }
+                }
+                )
+            }
         }
     }
 }

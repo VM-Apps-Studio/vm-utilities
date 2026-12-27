@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.data.repository.EmergencyCardModel
 import com.vm.utilities.data.repository.EmergencyContact
 import com.vm.utilities.core.ui.SoftInputField
@@ -100,8 +101,11 @@ fun EmergencyCardEditorScreen(viewModel: MyInfoViewModel, onBack: () -> Unit) {
             SoftInputField(doctor, { doctor = it }, label = { Text(stringResource(R.string.emergency_doctor)) }, modifier = Modifier.fillMaxWidth())
             SoftInputField(address, { address = it }, label = { Text(stringResource(R.string.emergency_address)) }, modifier = Modifier.fillMaxWidth())
             SoftInputField(notes, { notes = it }, label = { Text(stringResource(R.string.emergency_notes)) }, modifier = Modifier.fillMaxWidth())
-            Button(
-                onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = true,
+                    onClick = {
                     viewModel.saveCard(
                         EmergencyCardModel(
                             fullName = fullName.trim(),
@@ -120,9 +124,9 @@ fun EmergencyCardEditorScreen(viewModel: MyInfoViewModel, onBack: () -> Unit) {
                         )
                     )
                     onBack()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.save)) }
+                }
+                )
+            }
         }
     }
 }

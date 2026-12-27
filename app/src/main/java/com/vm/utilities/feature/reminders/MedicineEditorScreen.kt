@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.data.db.MedicineEntity
 import com.vm.utilities.core.ui.SoftInputField
@@ -101,9 +102,11 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
                 SoftInputField(lowStockStr, { lowStockStr = it }, label = { Text(stringResource(R.string.med_low_stock_at)) }, modifier = Modifier.weight(1f), singleLine = true)
             }
 
-            Button(
-                enabled = name.isNotBlank() && doseNote.isNotBlank(),
-                onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = name.isNotBlank() && doseNote.isNotBlank(),
+                    onClick = {
                     val minutes = hourText.split(",").mapNotNull { it.trim().toIntOrNull()?.coerceIn(0, 23)?.times(60) }.ifEmpty { listOf(8 * 60) }
                     viewModel.saveMedicine(
                         MedicineEntity(
@@ -122,9 +125,9 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
                         minutes
                     )
                     onBack()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.save)) }
+                }
+                )
+            }
         }
     }
 

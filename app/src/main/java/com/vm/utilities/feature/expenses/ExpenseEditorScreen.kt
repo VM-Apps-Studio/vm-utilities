@@ -47,6 +47,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.vmElevatedControlColor
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.prefs.CustomOptionsStore
@@ -298,9 +300,12 @@ fun ExpenseEditorScreen(
             )
 
             // Save button
-            Button(
-                onClick = {
-                    val paise = amountPaise ?: return@Button
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = amountPaise != null,
+                    onClick = {
+                    val paise = amountPaise ?: return@VmPrimaryPill
                     viewModel.save(
                         id = existing?.id ?: 0L,
                         type = type,
@@ -313,11 +318,8 @@ fun ExpenseEditorScreen(
                     )
                     Toast.makeText(context, context.getString(R.string.exp_saved), Toast.LENGTH_SHORT).show()
                     onDone()
-                },
-                enabled = amountPaise != null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.save))
+                }
+                )
             }
         }
     }
@@ -360,13 +362,14 @@ fun ExpenseEditorScreen(
             title = { Text(stringResource(R.string.delete)) },
             text = { Text(stringResource(R.string.exp_delete_confirm)) },
             confirmButton = {
-                Button(
+                TextButton(
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         existing?.let { viewModel.delete(it) }
                         showDeleteConfirm = false
                         onDone()
                     }
-                ) { Text(stringResource(R.string.delete)) }
+                ) { Text(stringResource(R.string.delete), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {

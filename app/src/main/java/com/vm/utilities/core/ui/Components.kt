@@ -53,7 +53,7 @@ fun EmptyStateCard(
         ) {
             Text(text = message, style = MaterialTheme.typography.bodyLarge)
             if (actionLabel != null && onAction != null) {
-                Button(onClick = onAction) { Text(actionLabel) }
+                VmPrimaryPill(text = actionLabel, onClick = onAction)
             }
         }
     }

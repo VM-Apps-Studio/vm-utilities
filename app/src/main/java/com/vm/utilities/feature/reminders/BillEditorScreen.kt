@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.SoftInputField
@@ -199,9 +200,11 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
                 singleLine = true
             )
 
-            Button(
-                enabled = title.isNotBlank() && firstDue.isNotBlank(),
-                onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = title.isNotBlank() && firstDue.isNotBlank(),
+                    onClick = {
                     viewModel.saveBill(
                         BillEntity(
                             id = existing?.id ?: 0L,
@@ -217,12 +220,9 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
                     )
                     Toast.makeText(context, savedMsg, Toast.LENGTH_SHORT).show()
                     onBack()
-                },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) { Text(stringResource(R.string.save)) }
+                }
+                )
+            }
         }
     }
 

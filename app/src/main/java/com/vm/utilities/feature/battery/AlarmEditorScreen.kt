@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.SoftSegmentedControl
 import com.vm.utilities.core.ui.SoftTextField
 import com.vm.utilities.core.ui.TonalChipFlow
@@ -267,8 +268,11 @@ fun AlarmEditorScreen(
                 }
             }
 
-            Button(
-                onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = existing?.enabled ?: true,
+                    onClick = {
                     val defaultLabel = when (kind) {
                         AlarmKind.CHARGE_LEVEL -> "Charge $threshold%"
                         AlarmKind.LOW_BATTERY -> "Low $threshold%"
@@ -290,11 +294,8 @@ fun AlarmEditorScreen(
                         )
                     )
                     onBack()
-                },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text(stringResource(R.string.save))
+                }
+                )
             }
         }
     }

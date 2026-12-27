@@ -66,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.prefs.CustomOptionsStore
@@ -487,12 +488,12 @@ fun HabitEditorScreen(
                 }
             }
 
-            Button(
-                onClick = doSave,
-                enabled = title.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.save))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = title.isNotBlank(),
+                    onClick = doSave
+                )
             }
 
             if (loaded != null) {

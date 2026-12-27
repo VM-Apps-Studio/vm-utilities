@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.VmSoftPill
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vm.utilities.core.ui.SoftInputField
@@ -183,10 +184,13 @@ fun PranayamaEditorScreen(
             }
 
             val savedMsg = stringResource(R.string.prana_saved)
-            Button(
-                onClick = {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
+                    enabled = name.trim().isNotEmpty(),
+                    onClick = {
                     val trimmed = name.trim()
-                    if (trimmed.isEmpty()) return@Button
+                    if (trimmed.isEmpty()) return@VmPrimaryPill
                     viewModel.save(
                         id = existing?.id ?: 0L,
                         name = trimmed,
@@ -201,11 +205,8 @@ fun PranayamaEditorScreen(
                     )
                     Toast.makeText(context, savedMsg, Toast.LENGTH_SHORT).show()
                     onDone()
-                },
-                enabled = name.trim().isNotEmpty(),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.save))
+                }
+                )
             }
         }
     }
@@ -218,11 +219,14 @@ fun PranayamaEditorScreen(
             title = { Text(stringResource(R.string.delete)) },
             text = { Text(stringResource(R.string.prana_delete_confirm)) },
             confirmButton = {
-                Button(onClick = {
-                    existing?.let { viewModel.delete(it) }
-                    showDeleteConfirm = false
-                    onDone()
-                }) { Text(stringResource(R.string.delete)) }
+                TextButton(
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    onClick = {
+                        existing?.let { viewModel.delete(it) }
+                        showDeleteConfirm = false
+                        onDone()
+                    }
+                ) { Text(stringResource(R.string.delete), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
