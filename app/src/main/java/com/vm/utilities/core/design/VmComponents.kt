@@ -56,7 +56,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SelectableChipBorder
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.SheetState
@@ -583,7 +582,7 @@ fun VmFilterChip(
         labelColor = MaterialTheme.colorScheme.onSurface
     ),
     elevation: SelectableChipElevation? = null,
-    border: SelectableChipBorder? = null,
+    border: BorderStroke? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     FilterChip(

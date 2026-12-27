@@ -98,7 +98,7 @@ fun WhatsAppChatScreen(
                 onClick = {
                     if (link == null) {
                         notice = invalidMsg
-                        return@Button
+                        return@VmFilledButton
                     }
                     viewModel.addWaRecent(countryCode, number.trim())
                     val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage("com.whatsapp")
