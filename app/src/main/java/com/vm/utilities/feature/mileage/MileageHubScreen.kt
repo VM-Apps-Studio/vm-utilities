@@ -361,8 +361,8 @@ fun MileageHubScreen(
                     }
                     VmOutlinedButton(
                         onClick = { showManageVehicles = true },
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                        shape = RoundedCornerShape(99.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
@@ -868,7 +868,7 @@ private fun OverviewTab(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        VmFilledButton(onClick = onAddVehicle, modifier = Modifier.heightIn(min = 48.dp)) {
+                        VmFilledButton(onClick = onAddVehicle, modifier = Modifier) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.mil_add_vehicle))
@@ -877,7 +877,7 @@ private fun OverviewTab(
                 }
             }
             item {
-                VmOutlinedButton(onClick = onOpenCalc, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                VmOutlinedButton(onClick = onOpenCalc, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Calculate, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.mil_open_quick_calc))
@@ -957,12 +957,12 @@ private fun OverviewTab(
         // Quick Actions 2x1
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                VmFilledButton(onClick = onAddFuel, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                VmFilledButton(onClick = onAddFuel, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.LocalGasStation, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.mil_add_fuel))
                 }
-                VmOutlinedButton(onClick = onOpenCalc, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                VmOutlinedButton(onClick = onOpenCalc, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Route, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.mil_trip_cost))
@@ -1332,7 +1332,7 @@ private fun HistoryTab(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(stringResource(R.string.mil_empty_history_clean), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            VmOutlinedButton(onClick = onAddFuel, modifier = Modifier.heightIn(min = 48.dp)) {
+            VmOutlinedButton(onClick = onAddFuel, modifier = Modifier) {
                 Icon(Icons.Default.LocalGasStation, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.mil_add_fuel))

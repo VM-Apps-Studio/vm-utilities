@@ -285,7 +285,7 @@ fun SubscriptionHubScreen(
                                         Icon(Icons.Default.Subscriptions, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                                         Text(stringResource(R.string.sub_empty_title), style = MaterialTheme.typography.titleMedium)
                                         Text(stringResource(R.string.sub_empty_msg), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        VmFilledButton(onClick = { editingSub = null; showEditor = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                        VmFilledButton(onClick = { editingSub = null; showEditor = true }, modifier = Modifier) {
                                             Icon(Icons.Default.Add, contentDescription = null)
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.sub_add))

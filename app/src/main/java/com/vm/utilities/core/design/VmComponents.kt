@@ -390,13 +390,13 @@ fun VmFilledButton(
     ),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(defaultElevation = VmTokens.Shadow.primaryBtn),
     border: BorderStroke? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = VmTokens.Space.lg, vertical = VmTokens.Space.sm),
+    contentPadding: PaddingValues = PaddingValues(horizontal = VmTokens.Space.lg, vertical = 0.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.height(VmTokens.Size.primaryBtn),
         enabled = enabled,
         shape = shape,
         colors = colors,
@@ -414,16 +414,19 @@ fun VmOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = RoundedCornerShape(VmTokens.Radius.pill),
-    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+    colors: ButtonColors = ButtonDefaults.buttonColors(
+        containerColor = VmTokens.utilityControlColor(),
+        contentColor = MaterialTheme.colorScheme.primary
+    ),
     elevation: ButtonElevation? = null,
-    border: BorderStroke? = BorderStroke(VmTokens.Stroke.hairline, MaterialTheme.colorScheme.outlineVariant),
-    contentPadding: PaddingValues = PaddingValues(horizontal = VmTokens.Space.lg, vertical = VmTokens.Space.sm),
+    border: BorderStroke? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = VmTokens.Space.lg, vertical = 0.dp),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable RowScope.() -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.height(VmTokens.Size.primaryBtn),
         enabled = enabled,
         shape = shape,
         colors = colors,
@@ -589,7 +592,7 @@ fun VmFilterChip(
         selected = selected,
         onClick = onClick,
         label = label,
-        modifier = modifier,
+        modifier = modifier.height(VmTokens.Size.pill),
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
