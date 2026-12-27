@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.data.db.HabitEntity
@@ -146,15 +147,19 @@ fun HabitHistoryScreen(
             if (stats.isNotEmpty()) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
+                        VmSoftPill(
+                            text = stringResource(R.string.habit_view_7d),
                             selected = !showMonthView,
                             onClick = { showMonthView = false },
-                            label = { Text(stringResource(R.string.habit_view_7d)) }
+                            heightDp = 32,
+                            horizontalPaddingDp = 12
                         )
-                        FilterChip(
+                        VmSoftPill(
+                            text = stringResource(R.string.habit_view_28d),
                             selected = showMonthView,
                             onClick = { showMonthView = true },
-                            label = { Text(stringResource(R.string.habit_view_28d)) }
+                            heightDp = 32,
+                            horizontalPaddingDp = 12
                         )
                     }
                 }

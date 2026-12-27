@@ -302,7 +302,7 @@ fun AlarmEditorScreen(
     if (showDeleteConfirm && existing != null) {
         AlertDialog(
         shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.confirm_delete_title)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },

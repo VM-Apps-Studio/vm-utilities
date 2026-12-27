@@ -131,7 +131,7 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
     if (confirmDeleteStep == 1 && existing != null) {
         AlertDialog(
         shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmDeleteStep = 0 },
             title = { Text(stringResource(R.string.confirm_delete_title)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },
@@ -142,7 +142,7 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
     if (confirmDeleteStep == 2 && existing != null) {
         AlertDialog(
         shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmDeleteStep = 0 },
             title = { Text(stringResource(R.string.delete)) },
             text = { Text(stringResource(R.string.med_delete_confirm_2)) },

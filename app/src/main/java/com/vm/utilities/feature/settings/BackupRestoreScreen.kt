@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.core.ui.TonalSwitch
 
@@ -151,7 +152,7 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         val summary = preview.counts.entries.joinToString("\n") { "${it.key}: ${it.value}" }
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = viewModel::dismissRestorePreview,
             title = { Text(stringResource(R.string.restore_confirm_title)) },
             text = { Text(stringResource(R.string.restore_confirm_counts, summary)) },
@@ -172,7 +173,7 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         val canDelete = eraseConfirmText.trim().equals("ERASE", ignoreCase = true)
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = {
                 showEraseDialog = false
                 eraseConfirmText = ""
@@ -181,13 +182,10 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.erase_confirm_hint))
-                    OutlinedTextField(
+                    VmCompactField(
                         value = eraseConfirmText,
                         onValueChange = { eraseConfirmText = it },
-                        placeholder = { Text("ERASE") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        placeholder = "ERASE"
                     )
                 }
             },

@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vm.utilities.R
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
 import com.vm.utilities.core.ui.VmCompactField
@@ -255,7 +256,7 @@ fun SubscriptionHubScreen(
                                     "ARCHIVED" to stringResource(R.string.sub_filter_archived),
                                     "ALL" to stringResource(R.string.sub_filter_all)
                                 ).forEach { (k, label) ->
-                                    FilterChip(selected = filterKey == k, onClick = { filterKey = k }, label = { Text(label) })
+                                    VmSoftPill(text = label, selected = filterKey == k, onClick = { filterKey = k }, heightDp = 32, horizontalPaddingDp = 12)
                                 }
                             }
                         }
@@ -265,7 +266,7 @@ fun SubscriptionHubScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.sub_sort), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 listOf("DATE" to stringResource(R.string.sub_sort_date), "AMOUNT" to stringResource(R.string.sub_sort_amount), "NAME" to stringResource(R.string.sub_sort_name)).forEach { (k, label) ->
-                                    FilterChip(selected = sortKey == k, onClick = { sortKey = k }, label = { Text(label) })
+                                    VmSoftPill(text = label, selected = sortKey == k, onClick = { sortKey = k }, heightDp = 32, horizontalPaddingDp = 12)
                                 }
                             }
                         }
@@ -427,6 +428,8 @@ fun SubscriptionHubScreen(
 
     deletingSub?.let { sub ->
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingSub = null },
             title = { Text(stringResource(R.string.sub_delete_title)) },
             text = { Text(stringResource(R.string.sub_delete_msg, sub.serviceName)) },
@@ -508,10 +511,12 @@ private fun SubscriptionRowCard(
                     color = badgeColor
                 )
                 if (sub.status == "ACTIVE") {
-                    AssistChip(
+                    VmSoftPill(
+                        text = stringResource(R.string.sub_mark_paid),
+                        selected = true,
                         onClick = onMarkPaid,
-                        label = { Text(stringResource(R.string.sub_mark_paid)) },
-                        leadingIcon = { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        heightDp = 30,
+                        horizontalPaddingDp = 12
                     )
                 }
             }

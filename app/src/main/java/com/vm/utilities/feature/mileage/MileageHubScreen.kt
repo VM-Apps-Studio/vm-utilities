@@ -506,6 +506,8 @@ fun MileageHubScreen(
 
     deletingFuel?.let { rec ->
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingFuel = null },
             title = { Text(stringResource(R.string.mil_delete_record_title)) },
             text = { Text(stringResource(R.string.mil_delete_record_msg, rec.dateIso, formatDec(rec.odometerKm))) },
@@ -565,6 +567,8 @@ fun MileageHubScreen(
 
     deletingService?.let { svc ->
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingService = null },
             title = { Text(stringResource(R.string.svc_delete_title)) },
             text = { Text(stringResource(R.string.svc_delete_msg, svc.serviceTitle)) },
@@ -800,6 +804,8 @@ fun MileageHubScreen(
 
     deletingVehicle?.let { veh ->
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingVehicle = null },
             title = { Text(stringResource(R.string.mil_delete_vehicle_title)) },
             text = { Text(stringResource(R.string.mil_delete_vehicle_msg, veh.name)) },
@@ -1011,8 +1017,8 @@ private fun CalculatorAndTripTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text(stringResource(R.string.mil_mode_manual)) })
-            FilterChip(selected = mode == 1, onClick = { mode = 1 }, label = { Text(stringResource(R.string.mil_trip_cost)) })
+            VmSoftPill(text = stringResource(R.string.mil_mode_manual), selected = mode == 0, onClick = { mode = 0 }, heightDp = 34, horizontalPaddingDp = 14)
+            VmSoftPill(text = stringResource(R.string.mil_trip_cost), selected = mode == 1, onClick = { mode = 1 }, heightDp = 34, horizontalPaddingDp = 14)
         }
         Text(
             if (mode == 0) stringResource(R.string.calc_hint_manual) else stringResource(R.string.calc_hint_trip),
@@ -1023,15 +1029,19 @@ private fun CalculatorAndTripTab(
         if (mode == 0) {
             // Distance mode toggle: Direct KM vs Start -> End Odometer
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.calc_dist_direct),
                     selected = !useOdoRange,
                     onClick = { useOdoRange = false },
-                    label = { Text(stringResource(R.string.calc_dist_direct)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12
                 )
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.calc_dist_odo_range),
                     selected = useOdoRange,
                     onClick = { useOdoRange = true },
-                    label = { Text(stringResource(R.string.calc_dist_odo_range)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12
                 )
             }
 
@@ -1242,23 +1252,23 @@ private fun CalculatorAndTripTab(
                 }
             }
         } else {
-            OutlinedTextField(
-                value = dist, onValueChange = { dist = it },
-                label = { Text(stringResource(R.string.mil_trip_distance_km)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
+            VmCompactField(
+                value = dist,
+                onValueChange = { dist = it },
+                label = stringResource(R.string.mil_trip_distance_km),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
-            OutlinedTextField(
-                value = mileageIn, onValueChange = { mileageIn = it },
-                label = { Text(stringResource(R.string.mil_mileage_label, mileageUnit)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
+            VmCompactField(
+                value = mileageIn,
+                onValueChange = { mileageIn = it },
+                label = stringResource(R.string.mil_mileage_label, mileageUnit),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
-            OutlinedTextField(
-                value = priceIn, onValueChange = { priceIn = it },
-                label = { Text(stringResource(R.string.mil_price_optional, qtyUnit)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
+            VmCompactField(
+                value = priceIn,
+                onValueChange = { priceIn = it },
+                label = stringResource(R.string.mil_price_optional, qtyUnit),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2179,6 +2189,8 @@ private fun FuelRecordEditorDialog(
             is24Hour = true
         )
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showTimePicker = false },
             title = { Text(stringResource(R.string.mil_pick_time)) },
             text = { TimePicker(state = state) },

@@ -176,6 +176,8 @@ fun BillsTab(
         val billTitle = billMap[occ.billId]?.title ?: ""
         val amt = occ.amountPaise ?: 0L
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingPayOcc = null },
             title = { Text(stringResource(R.string.bill_log_expense_title)) },
             text = {

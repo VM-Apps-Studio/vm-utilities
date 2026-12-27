@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.GroupedCard
@@ -366,18 +367,22 @@ fun ExpensesHubScreen(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        FilterChip(
+                        VmSoftPill(
+                            text = stringResource(R.string.exp_filter_all),
                             selected = selectedCategory == null,
                             onClick = { selectedCategory = null },
-                            label = { Text(stringResource(R.string.exp_filter_all)) }
+                            heightDp = 32,
+                            horizontalPaddingDp = 12
                         )
                         ExpenseConstants.categories.forEach { cat ->
-                            FilterChip(
+                            VmSoftPill(
+                                text = stringResource(cat.labelRes),
                                 selected = selectedCategory == cat.key,
                                 onClick = {
                                     selectedCategory = if (selectedCategory == cat.key) null else cat.key
                                 },
-                                label = { Text(stringResource(cat.labelRes)) }
+                                heightDp = 32,
+                                horizontalPaddingDp = 12
                             )
                         }
                     }
@@ -441,6 +446,8 @@ fun ExpensesHubScreen(
 
     if (showBudgetDialog) {
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showBudgetDialog = false },
             title = { Text(stringResource(R.string.exp_budget_title)) },
             text = {

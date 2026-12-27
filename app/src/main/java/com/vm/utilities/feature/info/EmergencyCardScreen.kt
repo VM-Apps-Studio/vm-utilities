@@ -143,7 +143,7 @@ fun EmergencyCardScreen(
     if (showLockWarning) {
         AlertDialog(
         shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showLockWarning = false },
             title = { Text(stringResource(R.string.emergency_lock_notif)) },
             text = { Text(stringResource(R.string.emergency_lock_warning)) },

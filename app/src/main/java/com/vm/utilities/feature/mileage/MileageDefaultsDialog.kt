@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.prefs.CustomOptionsStore
 
 val DEFAULT_SERVICE_KM_INTERVALS = listOf("2000", "3000", "5000", "10000")
@@ -289,22 +290,18 @@ fun MileageDefaultsDialog(
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.mil_restore_defaults), style = MaterialTheme.typography.labelLarge)
                 }
-                TextButton(onClick = onDismiss) {
-                    Text(
-                        text = stringResource(R.string.done),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                VmPrimaryPill(
+                    text = stringResource(R.string.done),
+                    onClick = onDismiss
+                )
             }
         }
     }
 
     if (showRestoreConfirm) {
         AlertDialog(
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showRestoreConfirm = false },
             title = { Text(stringResource(R.string.mil_restore_defaults)) },
             text = { Text(stringResource(R.string.mil_restore_defaults_msg)) },

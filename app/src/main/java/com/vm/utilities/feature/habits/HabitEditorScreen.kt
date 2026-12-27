@@ -66,6 +66,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmCompactField
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
 import com.vm.utilities.core.ui.SoftCard
@@ -237,13 +239,10 @@ fun HabitEditorScreen(
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary
             )
-            OutlinedTextField(
+            VmCompactField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text(stringResource(R.string.habit_name_label)) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.habit_name_label)
             )
             if (habitId == 0L) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -259,15 +258,19 @@ fun HabitEditorScreen(
 
             Text(stringResource(R.string.habit_polarity_label), style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.habit_polarity_do),
                     selected = polarity == HabitConstants.POLARITY_DO,
                     onClick = { polarity = HabitConstants.POLARITY_DO },
-                    label = { Text(stringResource(R.string.habit_polarity_do)) }
+                    heightDp = 34,
+                    horizontalPaddingDp = 14
                 )
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.habit_polarity_avoid),
                     selected = polarity == HabitConstants.POLARITY_AVOID,
                     onClick = { polarity = HabitConstants.POLARITY_AVOID },
-                    label = { Text(stringResource(R.string.habit_polarity_avoid)) }
+                    heightDp = 34,
+                    horizontalPaddingDp = 14
                 )
             }
 
@@ -284,30 +287,32 @@ fun HabitEditorScreen(
                     )
                 }
                 savedCustomSlots.forEach { cs ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = cs,
                         selected = useCustomSlot && customSlotText == cs,
                         onClick = {
                             useCustomSlot = true
                             customSlotText = cs
                         },
-                        label = { Text(cs) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.habit_slot_custom),
                     selected = useCustomSlot && customSlotText !in savedCustomSlots,
                     onClick = { useCustomSlot = true },
-                    label = { Text(stringResource(R.string.habit_slot_custom)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12,
+                    isUtility = true
                 )
             }
             if (useCustomSlot) {
-                OutlinedTextField(
+                VmCompactField(
                     value = customSlotText,
                     onValueChange = { customSlotText = it },
-                    label = { Text(stringResource(R.string.habit_slot_custom_label)) },
-                    placeholder = { Text(stringResource(R.string.habit_slot_custom_hint)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    label = stringResource(R.string.habit_slot_custom_label),
+                    placeholder = stringResource(R.string.habit_slot_custom_hint)
                 )
             }
 
@@ -317,10 +322,12 @@ fun HabitEditorScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.habit_days_label), style = MaterialTheme.typography.bodyMedium)
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.habit_days_all),
                     selected = selectedDays.size == 7,
                     onClick = { daysCsv = HabitConstants.ALL_DAYS_CSV },
-                    label = { Text(stringResource(R.string.habit_days_all)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12
                 )
             }
             Row(
@@ -406,14 +413,11 @@ fun HabitEditorScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
 
-            OutlinedTextField(
+            VmCompactField(
                 value = targetLabel,
                 onValueChange = { targetLabel = it },
-                label = { Text(stringResource(R.string.habit_target_label)) },
-                placeholder = { Text(stringResource(R.string.habit_target_hint)) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.habit_target_label),
+                placeholder = stringResource(R.string.habit_target_hint)
             )
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -527,7 +531,7 @@ fun HabitEditorScreen(
         )
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { timePickerTarget = 0 },
             title = {
                 Text(
@@ -557,7 +561,7 @@ fun HabitEditorScreen(
     if (showDeleteDialog && loaded != null) {
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteDialog = false },
             title = { Text(stringResource(R.string.habit_delete_title)) },
             text = { Text(stringResource(R.string.habit_delete_msg, loaded!!.title)) },
@@ -583,7 +587,7 @@ fun HabitEditorScreen(
     if (showDiscardDialog) {
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDiscardDialog = false },
             title = { Text(stringResource(R.string.habit_discard_title)) },
             text = { Text(stringResource(R.string.habit_discard_msg)) },

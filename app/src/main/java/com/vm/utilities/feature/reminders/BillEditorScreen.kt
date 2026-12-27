@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.ui.SoftInputField
 import com.vm.utilities.data.db.BillEntity
@@ -179,18 +180,13 @@ fun BillEditorScreen(viewModel: RemindersViewModel, billId: Long, onBack: () -> 
                     "QUARTERLY" to R.string.bill_repeat_quarterly,
                     "YEARLY" to R.string.bill_repeat_yearly
                 ).forEach { (k, res) ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = stringResource(res),
                         selected = repeatType == k,
                         onClick = { repeatType = k },
-                        modifier = Modifier.weight(1f),
-                        label = {
-                            Text(
-                                text = stringResource(res),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        heightDp = 34,
+                        horizontalPaddingDp = 8,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }

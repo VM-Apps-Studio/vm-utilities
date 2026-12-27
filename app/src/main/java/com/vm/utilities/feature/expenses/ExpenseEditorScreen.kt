@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.i18n.FormatUtils
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
@@ -152,16 +153,20 @@ fun ExpenseEditorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.exp_type_expense),
                     selected = type == ExpenseConstants.TYPE_EXPENSE,
                     onClick = { type = ExpenseConstants.TYPE_EXPENSE },
-                    label = { Text(stringResource(R.string.exp_type_expense)) },
+                    heightDp = 34,
+                    horizontalPaddingDp = 12,
                     modifier = Modifier.weight(1f)
                 )
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.exp_type_income),
                     selected = type == ExpenseConstants.TYPE_INCOME,
                     onClick = { type = ExpenseConstants.TYPE_INCOME },
-                    label = { Text(stringResource(R.string.exp_type_income)) },
+                    heightDp = 34,
+                    horizontalPaddingDp = 12,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -219,24 +224,30 @@ fun ExpenseEditorScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ExpenseConstants.categories.forEach { cat ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = stringResource(cat.labelRes),
                         selected = category == cat.key,
                         onClick = { category = cat.key },
-                        leadingIcon = { Icon(cat.icon, contentDescription = null) },
-                        label = { Text(stringResource(cat.labelRes)) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
                 customCategories.forEach { cc ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = cc,
                         selected = category == cc,
                         onClick = { category = cc },
-                        label = { Text(cc) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.custom_opt_manage_chip),
                     selected = false,
                     onClick = { showManageCats = true },
-                    label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12,
+                    isUtility = true
                 )
             }
 
@@ -250,23 +261,30 @@ fun ExpenseEditorScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ExpenseConstants.paymentModes.forEach { mode ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = stringResource(mode.labelRes),
                         selected = paymentMode == mode.key,
                         onClick = { paymentMode = mode.key },
-                        label = { Text(stringResource(mode.labelRes), maxLines = 1, softWrap = false) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
                 customModes.forEach { cm ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = cm,
                         selected = paymentMode == cm,
                         onClick = { paymentMode = cm },
-                        label = { Text(cm, maxLines = 1, softWrap = false) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.custom_opt_manage_chip),
                     selected = false,
                     onClick = { showManageModes = true },
-                    label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12,
+                    isUtility = true
                 )
             }
 
@@ -336,6 +354,8 @@ fun ExpenseEditorScreen(
 
     if (showDeleteConfirm && existing != null) {
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.delete)) },
             text = { Text(stringResource(R.string.exp_delete_confirm)) },

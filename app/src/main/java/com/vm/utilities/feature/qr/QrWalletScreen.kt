@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.core.ui.SoftInputField
@@ -168,10 +169,12 @@ fun QrWalletScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 filters.forEach { (key, label) ->
-                    FilterChip(
+                    VmSoftPill(
+                        text = label,
                         selected = selectedFilter == key,
                         onClick = { selectedFilter = key },
-                        label = { Text(label, maxLines = 1) }
+                        heightDp = 32,
+                        horizontalPaddingDp = 12
                     )
                 }
             }
@@ -280,7 +283,7 @@ fun QrWalletScreen(
     pendingEdit?.let { item ->
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingEdit = null },
             title = { Text(stringResource(R.string.wallet_edit_dialog_title)) },
             text = {
@@ -320,7 +323,7 @@ fun QrWalletScreen(
     pendingDelete?.let { item ->
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.wallet_delete_title)) },
             text = { Text(stringResource(R.string.wallet_delete_confirm, item.title)) },
@@ -342,7 +345,7 @@ fun QrWalletScreen(
     if (showAdd) {
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showAdd = false },
             title = { Text(stringResource(R.string.wallet_add_manual)) },
             text = {

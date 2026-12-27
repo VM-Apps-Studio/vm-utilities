@@ -1,6 +1,5 @@
 package com.vm.utilities.core.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,13 +67,9 @@ fun CustomOptionsManagerDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 6.dp,
-            border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-            )
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 6.dp
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Compact header
@@ -105,7 +99,7 @@ fun CustomOptionsManagerDialog(
                     }
                 }
 
-                // Input row (single-line, balanced height with + button)
+                // Input row aligned strictly to VM Tonal Spec v1.0 (44.dp height)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -113,45 +107,33 @@ fun CustomOptionsManagerDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedTextField(
+                    VmCompactField(
                         value = inputText,
                         onValueChange = { inputText = it },
-                        placeholder = {
-                            Text(
-                                placeholder,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        placeholder = placeholder,
                         modifier = Modifier.weight(1f)
                     )
+                    val canAdd = inputText.isNotBlank()
                     Surface(
                         onClick = {
-                            if (inputText.isNotBlank()) {
+                            if (canAdd) {
                                 onAdd(inputText.trim())
                                 inputText = ""
                             }
                         },
-                        enabled = inputText.isNotBlank(),
+                        enabled = canAdd,
                         shape = RoundedCornerShape(12.dp),
-                        color = if (inputText.isNotBlank()) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                        ),
-                        modifier = Modifier.size(52.dp)
+                        color = if (canAdd) MaterialTheme.colorScheme.primary else vmUtilityControlColor(),
+                        shadowElevation = if (canAdd) 1.5.dp else 0.dp,
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Add,
                                 contentDescription = stringResource(R.string.add),
-                                tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                                tint = if (canAdd) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -159,10 +141,10 @@ fun CustomOptionsManagerDialog(
 
                 HorizontalDivider(
                     modifier = Modifier.padding(top = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
                 )
 
-                // Scrollable list with clean divider bounds
+                // Scrollable list with elevated tonal cards
                 if (items.isEmpty()) {
                     Text(
                         text = stringResource(R.string.custom_opt_empty),
@@ -181,12 +163,13 @@ fun CustomOptionsManagerDialog(
                         items(items, key = { it }) { item ->
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                color = vmElevatedControlColor(),
+                                shadowElevation = 0.5.dp
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                        .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
@@ -201,17 +184,18 @@ fun CustomOptionsManagerDialog(
                                             editingItem = item
                                             editText = item
                                         },
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier.size(34.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.Edit,
                                             contentDescription = stringResource(R.string.edit),
-                                            modifier = Modifier.size(17.dp)
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                     IconButton(
                                         onClick = { pendingDelete = item },
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier.size(34.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.DeleteOutline,
@@ -226,17 +210,22 @@ fun CustomOptionsManagerDialog(
                     }
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f))
 
-                // Tight footer bar
+                // Compact sticky footer matching VM Tonal Spec v1.0
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { showResetConfirm = true }) {
+                    TextButton(
+                        onClick = { showResetConfirm = true },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
                         Icon(
                             Icons.Default.RestartAlt,
                             contentDescription = null,
@@ -244,12 +233,10 @@ fun CustomOptionsManagerDialog(
                         )
                         Text(" " + stringResource(R.string.custom_opt_reset))
                     }
-                    TextButton(onClick = onDismiss) {
-                        Text(
-                            stringResource(R.string.done),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    VmPrimaryPill(
+                        text = stringResource(R.string.done),
+                        onClick = onDismiss
+                    )
                 }
             }
         }
@@ -257,32 +244,39 @@ fun CustomOptionsManagerDialog(
 
     editingItem?.let { oldVal ->
         AlertDialog(
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { editingItem = null },
-            title = { Text(stringResource(R.string.custom_opt_edit_title)) },
+            title = {
+                Text(
+                    stringResource(R.string.custom_opt_edit_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             text = {
-                OutlinedTextField(
+                VmCompactField(
                     value = editText,
-                    onValueChange = { editText = it },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    onValueChange = { editText = it }
                 )
             },
             confirmButton = {
-                TextButton(
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
                     enabled = editText.isNotBlank(),
                     onClick = {
                         onRename(oldVal, editText.trim())
                         editingItem = null
                     }
-                ) {
-                    Text(stringResource(R.string.save))
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { editingItem = null }) {
+                TextButton(
+                    onClick = { editingItem = null },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -291,10 +285,16 @@ fun CustomOptionsManagerDialog(
 
     pendingDelete?.let { target ->
         AlertDialog(
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.custom_opt_delete_title)) },
+            title = {
+                Text(
+                    stringResource(R.string.custom_opt_delete_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             text = { Text(stringResource(R.string.custom_opt_delete_msg, target)) },
             confirmButton = {
                 TextButton(
@@ -304,11 +304,16 @@ fun CustomOptionsManagerDialog(
                         pendingDelete = null
                     }
                 ) {
-                    Text(stringResource(R.string.delete))
+                    Text(stringResource(R.string.delete), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
+                TextButton(
+                    onClick = { pendingDelete = null },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -317,10 +322,16 @@ fun CustomOptionsManagerDialog(
 
     if (showResetConfirm) {
         AlertDialog(
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showResetConfirm = false },
-            title = { Text(stringResource(R.string.custom_opt_reset)) },
+            title = {
+                Text(
+                    stringResource(R.string.custom_opt_reset),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
             text = { Text(stringResource(R.string.custom_opt_reset_msg)) },
             confirmButton = {
                 TextButton(
@@ -330,11 +341,16 @@ fun CustomOptionsManagerDialog(
                         showResetConfirm = false
                     }
                 ) {
-                    Text(stringResource(R.string.custom_opt_reset))
+                    Text(stringResource(R.string.custom_opt_reset), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetConfirm = false }) {
+                TextButton(
+                    onClick = { showResetConfirm = false },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }

@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.ui.EmptyStateCard
 import com.vm.utilities.core.ui.SoftCard
 import com.vm.utilities.data.db.HabitEntity
@@ -221,15 +222,19 @@ fun HabitHubScreen(
                                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp))
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
+                                VmSoftPill(
+                                    text = stringResource(R.string.habit_today),
                                     selected = !isYesterday,
                                     onClick = { viewModel.selectYesterday(false) },
-                                    label = { Text(stringResource(R.string.habit_today)) }
+                                    heightDp = 32,
+                                    horizontalPaddingDp = 12
                                 )
-                                FilterChip(
+                                VmSoftPill(
+                                    text = stringResource(R.string.habit_yesterday),
                                     selected = isYesterday,
                                     onClick = { viewModel.selectYesterday(true) },
-                                    label = { Text(stringResource(R.string.habit_yesterday)) }
+                                    heightDp = 32,
+                                    horizontalPaddingDp = 12
                                 )
                             }
                             if (reorderMode) {
@@ -343,7 +348,11 @@ fun HabitHubScreen(
     }
 
     if (showIdeasSheet) {
-        ModalBottomSheet(onDismissRequest = { showIdeasSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showIdeasSheet = false },
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -406,7 +415,7 @@ fun HabitHubScreen(
     pendingDelete?.let { habit ->
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.habit_delete_title)) },
             text = { Text(stringResource(R.string.habit_delete_msg, habit.title)) },

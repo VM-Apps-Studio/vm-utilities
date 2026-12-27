@@ -56,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.InfoRow
 import com.vm.utilities.domain.QrUtils
 import com.vm.utilities.data.repository.WalletItemModel
@@ -394,7 +396,7 @@ fun QrResultSheet(
         )
         AlertDialog(
             shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showSaveDialog = false },
             title = { Text(stringResource(R.string.wallet_save_dialog_title)) },
             text = {
@@ -427,10 +429,12 @@ fun QrResultSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         tagOptions.forEach { tag ->
-                            FilterChip(
+                            VmSoftPill(
+                                text = tag,
                                 selected = selectedTag == tag,
                                 onClick = { selectedTag = if (selectedTag == tag) null else tag },
-                                label = { Text(tag, maxLines = 1) }
+                                heightDp = 32,
+                                horizontalPaddingDp = 12
                             )
                         }
                     }
@@ -444,7 +448,8 @@ fun QrResultSheet(
                 }
             },
             confirmButton = {
-                Button(
+                VmPrimaryPill(
+                    text = stringResource(R.string.save),
                     enabled = customName.isNotBlank(),
                     onClick = {
                         val combinedNote = listOfNotNull(
@@ -456,7 +461,7 @@ fun QrResultSheet(
                         showSaveDialog = false
                         onDismiss()
                     }
-                ) { Text(stringResource(R.string.save)) }
+                )
             },
             dismissButton = {
                 TextButton(onClick = { showSaveDialog = false }) { Text(stringResource(R.string.cancel)) }

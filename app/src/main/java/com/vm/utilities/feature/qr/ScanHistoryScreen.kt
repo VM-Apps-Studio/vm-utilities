@@ -132,7 +132,7 @@ fun ScanHistoryScreen(viewModel: QrViewModel, use24h: Boolean, onBack: () -> Uni
     if (confirmClear) {
         AlertDialog(
         shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.clear_all)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },

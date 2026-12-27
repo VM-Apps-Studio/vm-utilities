@@ -163,12 +163,10 @@ fun CalculatorHubScreen(
                         SoftCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(R.string.calc_quick_basic), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                OutlinedTextField(
+                                VmCompactField(
                                     value = quickExpr,
                                     onValueChange = { quickExpr = it },
-                                    placeholder = { Text("e.g. (1250 + 350) × 18%") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
+                                    placeholder = "e.g. (1250 + 350) × 18%"
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -201,13 +199,10 @@ fun CalculatorHubScreen(
 
                     // Search bar
                     item {
-                        OutlinedTextField(
+                        VmCompactField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            placeholder = { Text(stringResource(R.string.calc_search_hint)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            placeholder = stringResource(R.string.calc_search_hint)
                         )
                     }
 
@@ -222,10 +217,12 @@ fun CalculatorHubScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 favoriteItems.forEach { item ->
-                                    FilterChip(
+                                    VmSoftPill(
+                                        text = item.title,
                                         selected = true,
                                         onClick = { activeTool = item },
-                                        label = { Text(item.title) }
+                                        heightDp = 32,
+                                        horizontalPaddingDp = 12
                                     )
                                 }
                             }

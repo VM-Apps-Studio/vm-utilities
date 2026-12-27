@@ -135,7 +135,7 @@ fun SessionDetailScreen(
     if (confirmDelete && session != null) {
         AlertDialog(
         shape = RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.confirm_delete_title)) },
             text = { Text(stringResource(R.string.confirm_delete_message)) },

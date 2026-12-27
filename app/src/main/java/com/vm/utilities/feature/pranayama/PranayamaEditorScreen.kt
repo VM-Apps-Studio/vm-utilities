@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.ui.VmSoftPill
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vm.utilities.core.ui.SoftInputField
 import com.vm.utilities.data.db.PranayamaPatternEntity
 import kotlin.math.roundToInt
@@ -142,22 +144,28 @@ fun PranayamaEditorScreen(
                 style = MaterialTheme.typography.titleSmall
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.prana_voice_cue),
                     selected = voiceMode == "CUE_ONLY",
                     onClick = { voiceMode = "CUE_ONLY" },
-                    label = { Text(stringResource(R.string.prana_voice_cue), maxLines = 1, softWrap = false) },
+                    heightDp = 34,
+                    horizontalPaddingDp = 8,
                     modifier = Modifier.weight(1f)
                 )
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.prana_voice_countdown),
                     selected = voiceMode == "COUNTDOWN",
                     onClick = { voiceMode = "COUNTDOWN" },
-                    label = { Text(stringResource(R.string.prana_voice_countdown), maxLines = 1, softWrap = false) },
+                    heightDp = 34,
+                    horizontalPaddingDp = 8,
                     modifier = Modifier.weight(1f)
                 )
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.prana_voice_silent),
                     selected = voiceMode == "SILENT",
                     onClick = { voiceMode = "SILENT" },
-                    label = { Text(stringResource(R.string.prana_voice_silent), maxLines = 1, softWrap = false) },
+                    heightDp = 34,
+                    horizontalPaddingDp = 8,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -204,6 +212,8 @@ fun PranayamaEditorScreen(
 
     if (showDeleteConfirm && existing != null) {
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.delete)) },
             text = { Text(stringResource(R.string.prana_delete_confirm)) },

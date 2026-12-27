@@ -213,6 +213,8 @@ fun WaterTab(
 
     if (showCustomDialog) {
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showCustomDialog = false },
             title = { Text(stringResource(R.string.water_custom)) },
             text = {
