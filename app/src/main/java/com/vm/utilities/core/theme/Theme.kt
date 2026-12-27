@@ -23,13 +23,73 @@ data class AccentPalette(
     val onContainerDark: Color
 )
 
+/**
+ * Cohesive single-family accent palettes inspired by calm modern system UIs:
+ * - Dark mode: neutral charcoal surfaces + soft muted tinted container + crisp bright accent text
+ * - Light mode: off-white canvas + pure white lifted cards + soft whisper-tint container
+ * Eliminates clashing baby-blue/chalky/navy mismatches across chips, checkboxes, and buttons.
+ */
 val VmAccentPalettes: List<AccentPalette> = listOf(
-    AccentPalette("blue", Color(0xFF1A56DB), Color(0xFFDCE7FF), Color(0xFF001B4D), Color(0xFFA8C7FA), Color(0xFF062E6F), Color(0xFF174EA6), Color(0xFFDCE7FF)),
-    AccentPalette("teal", Color(0xFF006A6A), Color(0xFFC2F0EE), Color(0xFF002020), Color(0xFF80D5D4), Color(0xFF003737), Color(0xFF004F4F), Color(0xFFC2F0EE)),
-    AccentPalette("green", GreenPrimaryLight, GreenContainerLight, GreenOnContainerLight, GreenPrimaryDark, GreenOnPrimaryDark, GreenContainerDark, GreenOnContainerDark),
-    AccentPalette("purple", Color(0xFF6750A4), Color(0xFFEADDFF), Color(0xFF21005D), Color(0xFFD0BCFF), Color(0xFF381E72), Color(0xFF4F378B), Color(0xFFEADDFF)),
-    AccentPalette("saffron", Color(0xFFB45309), Color(0xFFFFE5B8), Color(0xFF3B1A00), Color(0xFFFFB963), Color(0xFF4B2800), Color(0xFF6D3B00), Color(0xFFFFE5B8)),
-    AccentPalette("rose", Color(0xFFB42357), Color(0xFFFFD9E3), Color(0xFF3E001A), Color(0xFFFFB1C7), Color(0xFF65002B), Color(0xFF8D0A40), Color(0xFFFFD9E3))
+    AccentPalette(
+        key = "blue",
+        primaryLight = Color(0xFF1D6FE2),
+        containerLight = Color(0xFFE1EEFF),
+        onContainerLight = Color(0xFF0E4FA8),
+        primaryDark = Color(0xFF4D9EFF),
+        onPrimaryDark = Color(0xFF061B33),
+        containerDark = Color(0xFF172C47),
+        onContainerDark = Color(0xFF6EB0FF)
+    ),
+    AccentPalette(
+        key = "teal",
+        primaryLight = Color(0xFF007B7B),
+        containerLight = Color(0xFFD8F3F2),
+        onContainerLight = Color(0xFF005252),
+        primaryDark = Color(0xFF3CC4C2),
+        onPrimaryDark = Color(0xFF042626),
+        containerDark = Color(0xFF133333),
+        onContainerDark = Color(0xFF62D6D4)
+    ),
+    AccentPalette(
+        key = "green",
+        primaryLight = GreenPrimaryLight,
+        containerLight = GreenContainerLight,
+        onContainerLight = GreenOnContainerLight,
+        primaryDark = GreenPrimaryDark,
+        onPrimaryDark = GreenOnPrimaryDark,
+        containerDark = GreenContainerDark,
+        onContainerDark = GreenOnContainerDark
+    ),
+    AccentPalette(
+        key = "purple",
+        primaryLight = Color(0xFF6B4EFF),
+        containerLight = Color(0xFFECE7FF),
+        onContainerLight = Color(0xFF452DB8),
+        primaryDark = Color(0xFF9C86FF),
+        onPrimaryDark = Color(0xFF1F1254),
+        containerDark = Color(0xFF282047),
+        onContainerDark = Color(0xFFB5A3FF)
+    ),
+    AccentPalette(
+        key = "saffron",
+        primaryLight = Color(0xFFC8640B),
+        containerLight = Color(0xFFFFEBD6),
+        onContainerLight = Color(0xFF873E00),
+        primaryDark = Color(0xFFFF9F43),
+        onPrimaryDark = Color(0xFF381900),
+        containerDark = Color(0xFF3B2714),
+        onContainerDark = Color(0xFFFFB56B)
+    ),
+    AccentPalette(
+        key = "rose",
+        primaryLight = Color(0xFFC92C63),
+        containerLight = Color(0xFFFFE3ED),
+        onContainerLight = Color(0xFF8A133F),
+        primaryDark = Color(0xFFFF6B9E),
+        onPrimaryDark = Color(0xFF3D061B),
+        containerDark = Color(0xFF3D1A28),
+        onContainerDark = Color(0xFFFF8DB4)
+    )
 )
 
 fun accentByKey(key: String): AccentPalette =
@@ -40,41 +100,43 @@ private fun buildLightScheme(accent: AccentPalette): ColorScheme = lightColorSch
     onPrimary = Color.White,
     primaryContainer = accent.containerLight,
     onPrimaryContainer = accent.onContainerLight,
-    secondary = SecondaryLight,
+    secondary = accent.primaryLight,
     onSecondary = Color.White,
-    secondaryContainer = accent.containerLight.copy(alpha = 0.7f),
+    secondaryContainer = accent.containerLight.copy(alpha = 0.85f),
     onSecondaryContainer = accent.onContainerLight,
-    background = Color(0xFFF4F6F9),
-    surface = Color(0xFFF4F6F9),
+    background = Color(0xFFF5F6F8),
+    surface = Color(0xFFF5F6F8),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFECEFF4),
-    surfaceContainerHigh = Color(0xFFE4E8EF),
-    surfaceContainerHighest = Color(0xFFDADFE8),
-    surfaceVariant = Color(0xFFE4E8EF),
-    onBackground = Color(0xFF171A18),
-    onSurface = Color(0xFF171A18),
-    onSurfaceVariant = Color(0xFF484E49),
+    surfaceContainer = Color(0xFFEEF0F4),
+    surfaceContainerHigh = Color(0xFFE7E9EE),
+    surfaceContainerHighest = Color(0xFFDDE0E7),
+    surfaceVariant = Color(0xFFE7E9EE),
+    onBackground = Color(0xFF14161A),
+    onSurface = Color(0xFF14161A),
+    onSurfaceVariant = Color(0xFF5D636E),
+    outline = Color(0xFF9AA0AA),
+    outlineVariant = Color(0xFFD5D9E0),
     error = ErrorLight,
     onError = OnErrorLight
 )
 
 private fun buildDarkScheme(accent: AccentPalette, amoled: Boolean): ColorScheme {
-    val bg = if (amoled) Color.Black else Color(0xFF101311)
-    val lowest = if (amoled) Color.Black else Color(0xFF0A0D0B)
-    val low = if (amoled) Color(0xFF0B0B0B) else Color(0xFF161A17)
-    val def = if (amoled) Color(0xFF121212) else Color(0xFF1C201D)
-    val high = if (amoled) Color(0xFF1B1B1B) else Color(0xFF252A26)
-    val highest = if (amoled) Color(0xFF242424) else Color(0xFF303531)
+    val bg = if (amoled) Color.Black else Color(0xFF0D0E10)
+    val lowest = if (amoled) Color(0xFF09090B) else Color(0xFF141518)
+    val low = if (amoled) Color(0xFF101012) else Color(0xFF17181C)
+    val def = if (amoled) Color(0xFF141416) else Color(0xFF1C1D22)
+    val high = if (amoled) Color(0xFF1B1C1F) else Color(0xFF22242A)
+    val highest = if (amoled) Color(0xFF242529) else Color(0xFF2A2D34)
 
     return darkColorScheme(
         primary = accent.primaryDark,
         onPrimary = accent.onPrimaryDark,
         primaryContainer = accent.containerDark,
         onPrimaryContainer = accent.onContainerDark,
-        secondary = accent.primaryDark.copy(alpha = 0.85f),
+        secondary = accent.primaryDark,
         onSecondary = accent.onPrimaryDark,
-        secondaryContainer = accent.containerDark.copy(alpha = 0.65f),
+        secondaryContainer = accent.containerDark,
         onSecondaryContainer = accent.onContainerDark,
         background = bg,
         surface = bg,
@@ -84,9 +146,11 @@ private fun buildDarkScheme(accent: AccentPalette, amoled: Boolean): ColorScheme
         surfaceContainerHigh = high,
         surfaceContainerHighest = highest,
         surfaceVariant = high,
-        onBackground = Color(0xFFE6EAE6),
-        onSurface = Color(0xFFE6EAE6),
-        onSurfaceVariant = Color(0xFFB5BCB6),
+        onBackground = Color(0xFFECEDF0),
+        onSurface = Color(0xFFECEDF0),
+        onSurfaceVariant = Color(0xFF9FA4AE),
+        outline = Color(0xFF525660),
+        outlineVariant = Color(0xFF2E3138),
         error = ErrorDark,
         onError = OnErrorDark
     )
@@ -116,16 +180,17 @@ fun VmUtilitiesTheme(
         baseScheme.copy(
             background = Color.Black,
             surface = Color.Black,
-            surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color(0xFF0B0B0B),
-            surfaceContainer = Color(0xFF121212),
-            surfaceContainerHigh = Color(0xFF1B1B1B),
-            surfaceContainerHighest = Color(0xFF242424)
+            surfaceContainerLowest = Color(0xFF09090B),
+            surfaceContainerLow = Color(0xFF101012),
+            surfaceContainer = Color(0xFF141416),
+            surfaceContainerHigh = Color(0xFF1B1C1F),
+            surfaceContainerHighest = Color(0xFF242529)
         )
     } else if (!useDark && accentColor == "dynamic") {
         baseScheme.copy(
-            background = Color(0xFFF4F6F9),
-            surface = Color(0xFFF4F6F9),
+            background = Color(0xFFF5F6F8),
+            surface = Color(0xFFF5F6F8),
+            surfaceContainerLowest = Color.White,
             surfaceContainerLow = Color.White
         )
     } else {
