@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.battery
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.os.BatteryManager
 import android.content.Context
@@ -442,7 +443,7 @@ fun BatteryHubScreen(
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
-                        Button(onClick = { viewModel.setMonitorEnabled(true) }) {
+                        VmFilledButton(onClick = { viewModel.setMonitorEnabled(true) }) {
                             Text(stringResource(R.string.enable))
                         }
                     }

@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.mileage
+import com.vm.utilities.core.design.VmFilledButton
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -206,7 +207,7 @@ fun ServiceTab(
                     Text(stringResource(R.string.svc_total_maintenance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("₹${fmtSvc(totalServicePaise / 100.0)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
-                Button(onClick = onAddService, modifier = Modifier.heightIn(min = 48.dp)) {
+                VmFilledButton(onClick = onAddService, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.svc_add))

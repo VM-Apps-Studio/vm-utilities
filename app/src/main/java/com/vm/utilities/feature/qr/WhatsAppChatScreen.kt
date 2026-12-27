@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -93,7 +94,7 @@ fun WhatsAppChatScreen(
 
             if (notice != null) Text(notice!!, color = MaterialTheme.colorScheme.error)
 
-            Button(
+            VmFilledButton(
                 onClick = {
                     if (link == null) {
                         notice = invalidMsg

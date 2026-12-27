@@ -43,12 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import com.vm.utilities.core.design.VmTokens
 
 /**
  * Universal compact ModalBottomSheet shell used across VM Utilities:
@@ -63,10 +63,7 @@ import com.vm.utilities.R
  * - Dark mode: softly lifted charcoal (#2A2D34) — never a sunken pitch-black hole
  */
 @Composable
-fun vmElevatedControlColor(): Color {
-    val cs = MaterialTheme.colorScheme
-    return if (cs.background.luminance() < 0.5f) cs.surfaceContainerHighest else cs.surfaceContainerLowest
-}
+fun vmElevatedControlColor(): Color = VmTokens.elevatedControlColor()
 
 /**
  * Universal Light/Dark utility/secondary control surface (Gboard-inspired):
@@ -74,17 +71,10 @@ fun vmElevatedControlColor(): Color {
  * - Dark mode: soft recessed charcoal (#22242A) between card (#1C1D22) and lifted inputs (#2A2D34)
  */
 @Composable
-fun vmUtilityControlColor(): Color {
-    val cs = MaterialTheme.colorScheme
-    return cs.surfaceContainerHigh
-}
+fun vmUtilityControlColor(): Color = VmTokens.utilityControlColor()
 
 @Composable
-fun vmSelectedPillBg(): Color {
-    val cs = MaterialTheme.colorScheme
-    val alpha = if (cs.background.luminance() < 0.5f) 0.20f else 0.16f
-    return cs.primary.copy(alpha = alpha)
-}
+fun vmSelectedPillBg(): Color = VmTokens.selectedPillBg()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,8 +90,8 @@ fun VmFormBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = VmTokens.Radius.xl, topEnd = VmTokens.Radius.xl),
+        containerColor = VmTokens.sheetShellColor(),
         dragHandle = {
             BottomSheetDefaults.DragHandle(modifier = Modifier.padding(top = 6.dp, bottom = 0.dp))
         }

@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.info
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -104,7 +106,7 @@ fun EmergencyCardScreen(
                 }
 
                 c.contacts.filter { it.phone.isNotBlank() }.forEach { contact ->
-                    Button(
+                    VmFilledButton(
                         onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${contact.phone.trim()}"))) } },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -141,7 +143,7 @@ fun EmergencyCardScreen(
     }
 
     if (showLockWarning) {
-        AlertDialog(
+        VmAlertDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showLockWarning = false },

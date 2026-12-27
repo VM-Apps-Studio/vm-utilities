@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.reminders
+import com.vm.utilities.core.design.VmAlertDialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -132,7 +133,7 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
     }
 
     if (confirmDeleteStep == 1 && existing != null) {
-        AlertDialog(
+        VmAlertDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmDeleteStep = 0 },
@@ -143,7 +144,7 @@ fun MedicineEditorScreen(viewModel: RemindersViewModel, medId: Long, onBack: () 
         )
     }
     if (confirmDeleteStep == 2 && existing != null) {
-        AlertDialog(
+        VmAlertDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmDeleteStep = 0 },

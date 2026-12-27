@@ -1,4 +1,5 @@
 package com.vm.utilities
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -580,7 +581,7 @@ private fun VmRootScaffold(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(onClick = { triggerAppUnlock() }) {
+                VmFilledButton(onClick = { triggerAppUnlock() }) {
                     Text(unlockTitle)
                 }
             }

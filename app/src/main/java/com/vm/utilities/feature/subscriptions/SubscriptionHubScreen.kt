@@ -1,4 +1,7 @@
 package com.vm.utilities.feature.subscriptions
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
+import com.vm.utilities.core.design.VmSwitchCompat
 
 import android.content.Intent
 import android.net.Uri
@@ -282,7 +285,7 @@ fun SubscriptionHubScreen(
                                         Icon(Icons.Default.Subscriptions, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                                         Text(stringResource(R.string.sub_empty_title), style = MaterialTheme.typography.titleMedium)
                                         Text(stringResource(R.string.sub_empty_msg), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Button(onClick = { editingSub = null; showEditor = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                        VmFilledButton(onClick = { editingSub = null; showEditor = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                                             Icon(Icons.Default.Add, contentDescription = null)
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.sub_add))
@@ -427,7 +430,7 @@ fun SubscriptionHubScreen(
     }
 
     deletingSub?.let { sub ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingSub = null },
@@ -668,11 +671,11 @@ private fun SubscriptionEditorDialog(
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.sub_auto_renewal), style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = autoRenew, onCheckedChange = { autoRenew = it })
+                        VmSwitchCompat(checked = autoRenew, onCheckedChange = { autoRenew = it })
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.sub_free_trial), style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = trial, onCheckedChange = { trial = it })
+                        VmSwitchCompat(checked = trial, onCheckedChange = { trial = it })
                     }
                     if (trial) {
                         VmCompactField(value = trialEnd, onValueChange = { trialEnd = it }, label = stringResource(R.string.sub_trial_end))

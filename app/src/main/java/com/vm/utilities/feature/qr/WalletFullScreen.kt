@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.app.Activity
 import android.content.Intent
@@ -117,7 +118,7 @@ fun WalletFullScreen(
                     modifier = Modifier.padding(top = 20.dp).fillMaxWidth()
                 ) { Text(stringResource(R.string.share)) }
             }
-            Button(
+            VmFilledButton(
                 onClick = { showDetails = !showDetails },
                 modifier = Modifier.padding(top = 10.dp).fillMaxWidth()
             ) {

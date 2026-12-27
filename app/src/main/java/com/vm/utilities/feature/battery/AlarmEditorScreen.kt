@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.battery
+import com.vm.utilities.core.design.VmAlertDialog
 
 import android.app.Activity
 import android.content.Intent
@@ -301,7 +302,7 @@ fun AlarmEditorScreen(
     }
 
     if (showDeleteConfirm && existing != null) {
-        AlertDialog(
+        VmAlertDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteConfirm = false },

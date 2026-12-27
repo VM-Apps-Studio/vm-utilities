@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.pranayama
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.app.Activity
 import android.content.Context
@@ -328,7 +329,7 @@ fun PranayamaSessionScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (!isCompleted) {
-                    Button(
+                    VmFilledButton(
                         onClick = { isRunning = !isRunning },
                         modifier = Modifier.weight(1f)
                     ) {
@@ -346,7 +347,7 @@ fun PranayamaSessionScreen(
                         Text(stringResource(R.string.prana_stop))
                     }
                 } else {
-                    Button(
+                    VmFilledButton(
                         onClick = onDone,
                         modifier = Modifier.fillMaxWidth()
                     ) {

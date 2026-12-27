@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.content.Intent
 import android.net.Uri
@@ -281,7 +283,7 @@ fun QrWalletScreen(
     }
 
     pendingEdit?.let { item ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingEdit = null },
@@ -305,7 +307,7 @@ fun QrWalletScreen(
                 }
             },
             confirmButton = {
-                Button(
+                VmFilledButton(
                     enabled = editTitle.isNotBlank(),
                     onClick = {
                         viewModel.updateWalletDetails(item.id, editTitle, editNote)
@@ -321,7 +323,7 @@ fun QrWalletScreen(
     }
 
     pendingDelete?.let { item ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingDelete = null },
@@ -343,7 +345,7 @@ fun QrWalletScreen(
     }
 
     if (showAdd) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showAdd = false },

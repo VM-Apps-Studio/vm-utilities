@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.battery
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +113,7 @@ fun SessionDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            Button(onClick = { viewModel.updateSessionLabel(session, labelInput) }, modifier = Modifier.fillMaxWidth()) {
+            VmFilledButton(onClick = { viewModel.updateSessionLabel(session, labelInput) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.save))
             }
 
@@ -133,7 +135,7 @@ fun SessionDetailScreen(
     }
 
     if (confirmDelete && session != null) {
-        AlertDialog(
+        VmAlertDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmDelete = false },

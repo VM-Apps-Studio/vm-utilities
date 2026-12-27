@@ -1,4 +1,7 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmModalBottomSheet
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -119,7 +122,7 @@ fun QrResultSheet(
         else -> Icons.Default.QrCode2
     }
 
-    ModalBottomSheet(
+    VmModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -201,7 +204,7 @@ fun QrResultSheet(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
+                    VmFilledButton(
                         onClick = {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(raw))
                             val resolved = intent.resolveActivity(context.packageManager)
@@ -246,7 +249,7 @@ fun QrResultSheet(
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.scanner_copy_password), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Button(
+                            VmFilledButton(
                                 onClick = {
                                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     cb.setPrimaryClip(ClipData.newPlainText("WiFi Password", wifi.password))
@@ -289,7 +292,7 @@ fun QrResultSheet(
                             modifier = Modifier.padding(14.dp)
                         )
                     }
-                    Button(
+                    VmFilledButton(
                         onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(raw))) } },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -311,7 +314,7 @@ fun QrResultSheet(
                             modifier = Modifier.padding(14.dp)
                         )
                     }
-                    Button(
+                    VmFilledButton(
                         onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse(raw))) } },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -394,7 +397,7 @@ fun QrResultSheet(
             stringResource(R.string.wallet_tag_bill),
             stringResource(R.string.wallet_tag_rent)
         )
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showSaveDialog = false },

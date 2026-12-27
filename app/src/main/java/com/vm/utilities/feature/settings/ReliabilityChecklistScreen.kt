@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.settings
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +113,7 @@ fun ReliabilityChecklistScreen(onBack: () -> Unit) {
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
+                VmFilledButton(
                     onClick = { NotificationHelper.launchTestAlarmScreen(context) },
                     modifier = Modifier.weight(1f)
                 ) {

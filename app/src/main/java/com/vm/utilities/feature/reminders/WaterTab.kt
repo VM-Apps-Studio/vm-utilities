@@ -1,4 +1,7 @@
 package com.vm.utilities.feature.reminders
+import com.vm.utilities.core.design.VmOutlinedButton
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -158,7 +161,7 @@ fun WaterTab(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    VmOutlinedButton(
                         onClick = {
                             customInput = ""
                             showCustomDialog = true
@@ -169,7 +172,7 @@ fun WaterTab(
                         Text(stringResource(R.string.water_custom))
                     }
                     if (todayLogs.isNotEmpty()) {
-                        OutlinedButton(
+                        VmOutlinedButton(
                             onClick = { todayLogs.firstOrNull()?.let { viewModel.deleteWater(it) } },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -212,7 +215,7 @@ fun WaterTab(
     }
 
     if (showCustomDialog) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showCustomDialog = false },
@@ -228,7 +231,7 @@ fun WaterTab(
                 )
             },
             confirmButton = {
-                Button(
+                VmFilledButton(
                     onClick = {
                         val ml = customInput.toIntOrNull()
                         if (ml != null && ml > 0) {

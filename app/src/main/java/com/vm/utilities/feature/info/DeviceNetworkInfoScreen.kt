@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.info
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.app.ActivityManager
 import android.content.ClipData
@@ -93,7 +94,7 @@ fun DeviceNetworkInfoScreen(onBack: () -> Unit) {
                 footerNote = stringResource(R.string.device_wifi_name_note)
             )
 
-            Button(
+            VmFilledButton(
                 onClick = {
                     val all = (data.deviceRows + data.memoryRows + data.networkRows).joinToString("\n") { "${it.first}: ${it.second}" }
                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

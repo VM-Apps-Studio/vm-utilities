@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.settings
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,7 +117,7 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 TonalSwitch(checked = excludeSensitive, onCheckedChange = { excludeSensitive = it })
             }
 
-            Button(
+            VmFilledButton(
                 onClick = { createLauncher.launch("vm-utilities-backup.json") },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -150,7 +152,7 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     pendingRestore?.let { preview ->
         val summary = preview.counts.entries.joinToString("\n") { "${it.key}: ${it.value}" }
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = viewModel::dismissRestorePreview,
@@ -171,7 +173,7 @@ fun BackupRestoreScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
     if (showEraseDialog) {
         val canDelete = eraseConfirmText.trim().equals("ERASE", ignoreCase = true)
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = {

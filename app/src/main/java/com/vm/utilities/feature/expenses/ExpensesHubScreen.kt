@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.expenses
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -445,7 +447,7 @@ fun ExpensesHubScreen(
     }
 
     if (showBudgetDialog) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showBudgetDialog = false },
@@ -464,7 +466,7 @@ fun ExpensesHubScreen(
                 )
             },
             confirmButton = {
-                Button(
+                VmFilledButton(
                     onClick = {
                         val parsed = budgetInput.trim().toDoubleOrNull() ?: 0.0
                         val paise = if (parsed > 0.0) (parsed * 100.0).roundToLong() else 0L

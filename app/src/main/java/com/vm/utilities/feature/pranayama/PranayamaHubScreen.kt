@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.pranayama
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -163,7 +164,7 @@ fun PranayamaHubScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Button(onClick = { onStartPattern(quick.id) }) {
+                            VmFilledButton(onClick = { onStartPattern(quick.id) }) {
                                 Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                                 Text(startLabel)
                             }

@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.reminders
+import com.vm.utilities.core.design.VmFilledButton
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,7 +97,7 @@ fun MedicineTab(
                                             .padding(start = 66.dp, end = 14.dp, bottom = 12.dp),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Button(
+                                        VmFilledButton(
                                             onClick = { viewModel.setDoseStatus(dose, "TAKEN") },
                                             modifier = Modifier.weight(1f)
                                         ) {

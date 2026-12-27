@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.battery
+import com.vm.utilities.core.design.VmOutlinedButton
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -133,7 +134,7 @@ fun BatteryInfoScreen(
                 Text(stringResource(R.string.info_health_note), modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                OutlinedButton(onClick = copyAll) {
+                VmOutlinedButton(onClick = copyAll) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.info_copy_all))

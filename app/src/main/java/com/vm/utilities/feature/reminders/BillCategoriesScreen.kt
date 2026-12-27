@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.reminders
+import com.vm.utilities.core.design.VmFilledButton
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,7 @@ fun BillCategoriesScreen(viewModel: RemindersViewModel, onBack: () -> Unit) {
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SoftInputField(newName, { newName = it }, label = { Text(stringResource(R.string.bill_new_category)) }, modifier = Modifier.weight(1f), singleLine = true)
-                Button(onClick = {
+                VmFilledButton(onClick = {
                     if (newName.isNotBlank()) {
                         viewModel.saveBillCategory(BillCategoryEntity(name = newName.trim(), active = true))
                         newName = ""

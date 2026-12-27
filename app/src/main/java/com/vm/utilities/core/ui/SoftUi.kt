@@ -44,20 +44,17 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vm.utilities.core.design.VmTokens
 
 @Composable
 fun SoftTextField(
@@ -78,10 +75,8 @@ fun SoftTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
-    var focused by remember { mutableStateOf(false) }
-    val fieldShape = RoundedCornerShape(12.dp)
-    val elevColor = vmElevatedControlColor()
-    TextField(
+    val fieldShape = RoundedCornerShape(VmTokens.Radius.md)
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
@@ -97,16 +92,19 @@ fun SoftTextField(
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
         shape = fieldShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = elevColor,
-            unfocusedContainerColor = elevColor,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-            focusedLabelColor = MaterialTheme.colorScheme.primary
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+            errorContainerColor = Color.Transparent,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = VmTokens.Alpha.disabled),
+            errorBorderColor = MaterialTheme.colorScheme.error,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            errorLabelColor = MaterialTheme.colorScheme.error,
+            cursorColor = MaterialTheme.colorScheme.primary
         ),
         trailingIcon = trailingIcon ?: if (value.isNotEmpty() && enabled && !readOnly) {
             {
@@ -115,14 +113,7 @@ fun SoftTextField(
                 }
             }
         } else null,
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused && !isError) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.70f), fieldShape)
-                } else Modifier
-            )
+        modifier = modifier.fillMaxWidth()
     )
 }
 
@@ -145,10 +136,8 @@ fun SoftInputField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
-    var focused by remember { mutableStateOf(false) }
-    val fieldShape = RoundedCornerShape(12.dp)
-    val elevColor = vmElevatedControlColor()
-    TextField(
+    val fieldShape = RoundedCornerShape(VmTokens.Radius.md)
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = label,
@@ -165,24 +154,21 @@ fun SoftInputField(
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
         shape = fieldShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = elevColor,
-            unfocusedContainerColor = elevColor,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-            focusedLabelColor = MaterialTheme.colorScheme.primary
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+            errorContainerColor = Color.Transparent,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = VmTokens.Alpha.disabled),
+            errorBorderColor = MaterialTheme.colorScheme.error,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            errorLabelColor = MaterialTheme.colorScheme.error,
+            cursorColor = MaterialTheme.colorScheme.primary
         ),
         modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused && !isError) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.70f), fieldShape)
-                } else Modifier
-            )
     )
 }
 
@@ -234,12 +220,12 @@ fun TonalChip(
     enabled: Boolean = true
 ) {
     Surface(
-        shape = RoundedCornerShape(99.dp),
-        color = if (selected) vmSelectedPillBg() else vmElevatedControlColor(),
+        shape = RoundedCornerShape(VmTokens.Radius.pill),
+        color = if (selected) VmTokens.selectedPillBg() else VmTokens.elevatedControlColor(),
         contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        shadowElevation = if (selected) 0.dp else 0.5.dp,
+        shadowElevation = if (selected) VmTokens.Shadow.none else VmTokens.Shadow.control,
         modifier = modifier
-            .clip(RoundedCornerShape(99.dp))
+            .clip(RoundedCornerShape(VmTokens.Radius.pill))
             .clickable(enabled = enabled, onClick = onClick)
     ) {
         Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {

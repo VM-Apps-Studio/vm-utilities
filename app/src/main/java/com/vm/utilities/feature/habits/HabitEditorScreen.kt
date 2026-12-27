@@ -1,4 +1,8 @@
 package com.vm.utilities.feature.habits
+import com.vm.utilities.core.design.VmOutlinedTextField
+import com.vm.utilities.core.design.VmFilterChip
+import com.vm.utilities.core.design.VmOutlinedButton
+import com.vm.utilities.core.design.VmAlertDialog
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -278,7 +282,7 @@ fun HabitEditorScreen(
             Text(stringResource(R.string.habit_slot_label), style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HabitConstants.SLOT_ORDER.forEach { s ->
-                    FilterChip(
+                    VmFilterChip(
                         selected = !useCustomSlot && slot == s,
                         onClick = {
                             useCustomSlot = false
@@ -422,13 +426,13 @@ fun HabitEditorScreen(
             )
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                VmOutlinedButton(
                     onClick = { timePickerTarget = 1 },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(if (startTime.isBlank()) stringResource(R.string.habit_start_time) else startTime)
                 }
-                OutlinedButton(
+                VmOutlinedButton(
                     onClick = { timePickerTarget = 2 },
                     modifier = Modifier.weight(1f)
                 ) {
@@ -476,7 +480,7 @@ fun HabitEditorScreen(
                 }
             }
 
-            OutlinedTextField(
+            VmOutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
                 label = { Text(stringResource(R.string.habit_note_label)) },
@@ -498,7 +502,7 @@ fun HabitEditorScreen(
 
             if (loaded != null) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
+                    VmOutlinedButton(
                         onClick = { viewModel.setArchived(loaded!!.id, true, onBack) },
                         modifier = Modifier.weight(1f)
                     ) {
@@ -506,7 +510,7 @@ fun HabitEditorScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.habit_archive))
                     }
-                    OutlinedButton(
+                    VmOutlinedButton(
                         onClick = { showDeleteDialog = true },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.weight(1f)
@@ -530,7 +534,7 @@ fun HabitEditorScreen(
             initialMinute = initM,
             is24Hour = true
         )
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { timePickerTarget = 0 },
@@ -560,7 +564,7 @@ fun HabitEditorScreen(
     }
 
     if (showDeleteDialog && loaded != null) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteDialog = false },
@@ -586,7 +590,7 @@ fun HabitEditorScreen(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDiscardDialog = false },

@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.pranayama
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmSwitchCompat
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -180,7 +182,7 @@ fun PranayamaEditorScreen(
                     text = stringResource(R.string.prana_vibrate),
                     style = MaterialTheme.typography.bodyLarge
                 )
-                Switch(checked = vibrateOnChange, onCheckedChange = { vibrateOnChange = it })
+                VmSwitchCompat(checked = vibrateOnChange, onCheckedChange = { vibrateOnChange = it })
             }
 
             val savedMsg = stringResource(R.string.prana_saved)
@@ -212,7 +214,7 @@ fun PranayamaEditorScreen(
     }
 
     if (showDeleteConfirm && existing != null) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteConfirm = false },

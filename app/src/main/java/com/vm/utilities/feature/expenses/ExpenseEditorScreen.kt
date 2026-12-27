@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.expenses
+import com.vm.utilities.core.design.VmAlertDialog
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -355,7 +356,7 @@ fun ExpenseEditorScreen(
     }
 
     if (showDeleteConfirm && existing != null) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showDeleteConfirm = false },

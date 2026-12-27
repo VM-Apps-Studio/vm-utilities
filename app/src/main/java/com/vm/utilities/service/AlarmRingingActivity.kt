@@ -1,4 +1,5 @@
 package com.vm.utilities.service
+import com.vm.utilities.core.design.VmTokens
 
 import android.app.NotificationManager
 import android.content.Context
@@ -200,10 +201,10 @@ private fun HybridAlarmRingingContent(
     onStop: () -> Unit
 ) {
     val isOverheat = tempC10 >= 420
-    val accent = if (isOverheat) Color(0xFFFF6B6B) else MaterialTheme.colorScheme.primary
-    val topGlow = if (isOverheat) Color(0xFF3A1A1E) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-    val baseBg = Color(0xFF0C1016)
-    val bottomBg = Color(0xFF141B24)
+    val accent = if (isOverheat) VmTokens.AlarmOverlay.overheatAccent else MaterialTheme.colorScheme.primary
+    val topGlow = if (isOverheat) VmTokens.AlarmOverlay.overheatGlow else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    val baseBg = VmTokens.AlarmOverlay.bgBase
+    val bottomBg = VmTokens.AlarmOverlay.bgBottom
 
     val now = remember { LocalDateTime.now() }
     val timeText = remember(use24Hour) {
@@ -369,7 +370,7 @@ private fun HybridAlarmRingingContent(
                 shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.elevatedButtonColors(
                     containerColor = Color.White.copy(alpha = 0.92f),
-                    contentColor = Color(0xFF14181F)
+                    contentColor = VmTokens.AlarmOverlay.onAccent
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.78f)

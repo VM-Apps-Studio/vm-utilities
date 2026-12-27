@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -371,7 +372,7 @@ private fun QrActionButton(
     onClick: () -> Unit
 ) {
     if (active) {
-        Button(onClick = onClick, modifier = modifier) {
+        VmFilledButton(onClick = onClick, modifier = modifier) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)

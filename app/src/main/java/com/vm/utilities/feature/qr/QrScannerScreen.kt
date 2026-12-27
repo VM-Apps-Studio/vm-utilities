@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.Manifest
 import android.graphics.Rect
@@ -297,7 +298,7 @@ fun QrScannerScreen(
                 ) {
                     Text(stringResource(R.string.scanner_permission_denied), style = MaterialTheme.typography.bodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
-                        Button(onClick = { PermissionHelper.openAppDetailsSettings(context) }) {
+                        VmFilledButton(onClick = { PermissionHelper.openAppDetailsSettings(context) }) {
                             Text(stringResource(R.string.open_settings))
                         }
                         FilledTonalButton(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {

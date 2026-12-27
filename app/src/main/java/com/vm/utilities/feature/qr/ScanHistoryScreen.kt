@@ -1,4 +1,5 @@
 package com.vm.utilities.feature.qr
+import com.vm.utilities.core.design.VmAlertDialog
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -130,7 +131,7 @@ fun ScanHistoryScreen(viewModel: QrViewModel, use24h: Boolean, onBack: () -> Uni
     }
 
     if (confirmClear) {
-        AlertDialog(
+        VmAlertDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { confirmClear = false },

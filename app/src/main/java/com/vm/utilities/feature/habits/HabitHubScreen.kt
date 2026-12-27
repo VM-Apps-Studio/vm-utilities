@@ -1,4 +1,7 @@
 package com.vm.utilities.feature.habits
+import com.vm.utilities.core.design.VmOutlinedButton
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmModalBottomSheet
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -348,7 +351,7 @@ fun HabitHubScreen(
     }
 
     if (showIdeasSheet) {
-        ModalBottomSheet(
+        VmModalBottomSheet(
             onDismissRequest = { showIdeasSheet = false },
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -399,7 +402,7 @@ fun HabitHubScreen(
                         }
                     }
                 }
-                OutlinedButton(
+                VmOutlinedButton(
                     onClick = {
                         showIdeasSheet = false
                         onAddHabit()
@@ -413,7 +416,7 @@ fun HabitHubScreen(
     }
 
     pendingDelete?.let { habit ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingDelete = null },

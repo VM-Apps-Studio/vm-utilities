@@ -1,4 +1,11 @@
 package com.vm.utilities.feature.mileage
+import com.vm.utilities.core.design.VmOutlinedTextField
+import com.vm.utilities.core.design.VmFilterChip
+import com.vm.utilities.core.design.VmOutlinedButton
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
+import com.vm.utilities.core.design.VmSwitchCompat
+import com.vm.utilities.core.design.VmCheckboxCompat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -352,7 +359,7 @@ fun MileageHubScreen(
                             }
                         }
                     }
-                    OutlinedButton(
+                    VmOutlinedButton(
                         onClick = { showManageVehicles = true },
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
@@ -505,7 +512,7 @@ fun MileageHubScreen(
     }
 
     deletingFuel?.let { rec ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingFuel = null },
@@ -566,7 +573,7 @@ fun MileageHubScreen(
     }
 
     deletingService?.let { svc ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingService = null },
@@ -803,7 +810,7 @@ fun MileageHubScreen(
     }
 
     deletingVehicle?.let { veh ->
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { deletingVehicle = null },
@@ -861,7 +868,7 @@ private fun OverviewTab(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Button(onClick = onAddVehicle, modifier = Modifier.heightIn(min = 48.dp)) {
+                        VmFilledButton(onClick = onAddVehicle, modifier = Modifier.heightIn(min = 48.dp)) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.mil_add_vehicle))
@@ -870,7 +877,7 @@ private fun OverviewTab(
                 }
             }
             item {
-                OutlinedButton(onClick = onOpenCalc, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                VmOutlinedButton(onClick = onOpenCalc, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Default.Calculate, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.mil_open_quick_calc))
@@ -950,12 +957,12 @@ private fun OverviewTab(
         // Quick Actions 2x1
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onAddFuel, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                VmFilledButton(onClick = onAddFuel, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(Icons.Default.LocalGasStation, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.mil_add_fuel))
                 }
-                OutlinedButton(onClick = onOpenCalc, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                VmOutlinedButton(onClick = onOpenCalc, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(Icons.Default.Route, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.mil_trip_cost))
@@ -1046,7 +1053,7 @@ private fun CalculatorAndTripTab(
             }
 
             val effectiveDist: Double? = if (!useOdoRange) {
-                OutlinedTextField(
+                VmOutlinedTextField(
                     value = dist,
                     onValueChange = { dist = it },
                     label = { Text(stringResource(R.string.mil_distance_km)) },
@@ -1057,7 +1064,7 @@ private fun CalculatorAndTripTab(
                 dist.toDoubleOrNull()?.takeIf { it > 0.0 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    VmOutlinedTextField(
                         value = startOdo,
                         onValueChange = { startOdo = it },
                         label = { Text(stringResource(R.string.calc_start_odo)) },
@@ -1065,7 +1072,7 @@ private fun CalculatorAndTripTab(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    VmOutlinedTextField(
                         value = endOdo,
                         onValueChange = { endOdo = it },
                         label = { Text(stringResource(R.string.calc_end_odo)) },
@@ -1093,7 +1100,7 @@ private fun CalculatorAndTripTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
+                VmFilterChip(
                     selected = multiStopMode,
                     onClick = {
                         multiStopMode = !multiStopMode
@@ -1106,7 +1113,7 @@ private fun CalculatorAndTripTab(
             }
 
             val totalFuelAndCost: Triple<Double, Double?, Double?>? = if (!multiStopMode) {
-                OutlinedTextField(
+                VmOutlinedTextField(
                     value = priceIn,
                     onValueChange = { newRate ->
                         priceIn = newRate
@@ -1125,7 +1132,7 @@ private fun CalculatorAndTripTab(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    VmOutlinedTextField(
                         value = amountSpent,
                         onValueChange = { newAmt ->
                             amountSpent = newAmt; lastFuelEdit = "AMOUNT"
@@ -1140,7 +1147,7 @@ private fun CalculatorAndTripTab(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    VmOutlinedTextField(
                         value = fuel,
                         onValueChange = { newQty ->
                             fuel = newQty; lastFuelEdit = "QTY"
@@ -1182,7 +1189,7 @@ private fun CalculatorAndTripTab(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            OutlinedTextField(
+                            VmOutlinedTextField(
                                 value = st.amountText,
                                 onValueChange = { stops[idx] = st.copy(amountText = it) },
                                 label = { Text("Stop ${idx + 1} (₹)") },
@@ -1190,7 +1197,7 @@ private fun CalculatorAndTripTab(
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            VmOutlinedTextField(
                                 value = st.rateText,
                                 onValueChange = { stops[idx] = st.copy(rateText = it) },
                                 label = { Text("Rate ₹/$qtyUnit") },
@@ -1276,7 +1283,7 @@ private fun CalculatorAndTripTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.mil_round_trip), style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = roundTrip, onCheckedChange = { roundTrip = it })
+                VmSwitchCompat(checked = roundTrip, onCheckedChange = { roundTrip = it })
             }
             val est = MileageMath.estimateTripCost(
                 distanceKm = dist.toDoubleOrNull() ?: 0.0,
@@ -1325,7 +1332,7 @@ private fun HistoryTab(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(stringResource(R.string.mil_empty_history_clean), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = onAddFuel, modifier = Modifier.heightIn(min = 48.dp)) {
+            VmOutlinedButton(onClick = onAddFuel, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Default.LocalGasStation, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.mil_add_fuel))
@@ -1964,7 +1971,7 @@ private fun FuelRecordEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable { saveAsCurrentRate = !saveAsCurrentRate }
                     ) {
-                        Checkbox(checked = saveAsCurrentRate, onCheckedChange = { saveAsCurrentRate = it })
+                        VmCheckboxCompat(checked = saveAsCurrentRate, onCheckedChange = { saveAsCurrentRate = it })
                         Text(stringResource(R.string.mil_save_rate_default, fType), style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -2188,7 +2195,7 @@ private fun FuelRecordEditorDialog(
             initialMinute = currentDt.minute,
             is24Hour = true
         )
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showTimePicker = false },

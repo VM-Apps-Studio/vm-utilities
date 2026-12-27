@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.mileage
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmModalBottomSheet
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -102,7 +104,7 @@ fun MileageDefaultsDialog(
     var showRestoreConfirm by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    VmModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -299,7 +301,7 @@ fun MileageDefaultsDialog(
     }
 
     if (showRestoreConfirm) {
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { showRestoreConfirm = false },

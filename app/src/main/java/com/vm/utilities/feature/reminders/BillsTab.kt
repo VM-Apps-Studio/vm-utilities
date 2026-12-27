@@ -1,4 +1,6 @@
 package com.vm.utilities.feature.reminders
+import com.vm.utilities.core.design.VmAlertDialog
+import com.vm.utilities.core.design.VmFilledButton
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -175,7 +177,7 @@ fun BillsTab(
     pendingPayOcc?.let { occ ->
         val billTitle = billMap[occ.billId]?.title ?: ""
         val amt = occ.amountPaise ?: 0L
-        AlertDialog(
+        VmAlertDialog(
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             onDismissRequest = { pendingPayOcc = null },
@@ -184,7 +186,7 @@ fun BillsTab(
                 Text(stringResource(R.string.bill_log_expense_msg, billTitle, FormatUtils.formatInrPaise(amt)))
             },
             confirmButton = {
-                Button(
+                VmFilledButton(
                     onClick = {
                         viewModel.markBillPaid(occ, occ.amountPaise)
                         onLogBillAsExpense?.invoke(billTitle, amt, today)
