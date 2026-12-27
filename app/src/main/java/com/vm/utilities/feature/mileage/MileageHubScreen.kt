@@ -107,6 +107,8 @@ import com.vm.utilities.core.ui.VmFormBottomSheet
 import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.ui.vmSelectedPillBg
 import com.vm.utilities.core.ui.vmElevatedControlColor
+import com.vm.utilities.core.ui.vmUtilityControlColor
+import com.vm.utilities.core.ui.VmPrimaryPill
 import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
@@ -1623,7 +1625,8 @@ private fun FuelRecordEditorDialog(
                 )
             }
             // Slim soft-tinted Save pill (no heavy solid block)
-            Surface(
+            VmPrimaryPill(
+                text = stringResource(R.string.save),
                 onClick = {
                     val o = odo.toDoubleOrNull()
                     val p = price.toDoubleOrNull() ?: 0.0
@@ -1655,24 +1658,8 @@ private fun FuelRecordEditorDialog(
                             )
                         }
                     }
-                },
-                shape = RoundedCornerShape(99.dp),
-                color = vmSelectedPillBg(),
-                modifier = Modifier.height(38.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.save),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1
-                    )
                 }
-            }
+            )
         }
     ) {
         // Group 1: Date, Time & Odometer
@@ -1698,8 +1685,8 @@ private fun FuelRecordEditorDialog(
                     Surface(
                         onClick = { showDatePicker = true },
                         shape = RoundedCornerShape(99.dp),
-                        color = vmElevatedControlColor(),
-                        shadowElevation = 0.5.dp,
+                        color = vmUtilityControlColor(),
+                        shadowElevation = 0.dp,
                         modifier = Modifier.weight(1f).height(34.dp)
                     ) {
                         Row(
@@ -1715,8 +1702,8 @@ private fun FuelRecordEditorDialog(
                     Surface(
                         onClick = { showTimePicker = true },
                         shape = RoundedCornerShape(99.dp),
-                        color = vmElevatedControlColor(),
-                        shadowElevation = 0.5.dp,
+                        color = vmUtilityControlColor(),
+                        shadowElevation = 0.dp,
                         modifier = Modifier.weight(1f).height(34.dp)
                     ) {
                         Row(
@@ -1768,11 +1755,11 @@ private fun FuelRecordEditorDialog(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Bottom
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                color = vmUtilityControlColor(),
                                 modifier = Modifier.height(44.dp)
                             ) {
                                 Row(
@@ -1792,7 +1779,6 @@ private fun FuelRecordEditorDialog(
                                     errorMsg = null
                                     odo = if (digitsOnly.isNotEmpty()) lockedPrefix + digitsOnly.padStart(odoEditDigits, '0') else ""
                                 },
-                                label = stringResource(R.string.mil_odo_mode_last, odoEditDigits),
                                 placeholder = prevIntStr.takeLast(odoEditDigits),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f)
@@ -1876,7 +1862,8 @@ private fun FuelRecordEditorDialog(
                         selected = false,
                         onClick = onManageFuelTypes,
                         heightDp = 32,
-                        horizontalPaddingDp = 12
+                        horizontalPaddingDp = 12,
+                        isUtility = true
                     )
                 }
 
@@ -1913,7 +1900,8 @@ private fun FuelRecordEditorDialog(
                                 else recalcFromQty(qty, ns)
                             },
                             heightDp = 30,
-                            horizontalPaddingDp = 10
+                            horizontalPaddingDp = 10,
+                            isUtility = true
                         )
                     }
                     Row(
@@ -1939,8 +1927,8 @@ private fun FuelRecordEditorDialog(
                     Surface(
                         onClick = onManageRates,
                         shape = RoundedCornerShape(99.dp),
-                        color = vmElevatedControlColor(),
-                        shadowElevation = 0.5.dp,
+                        color = vmUtilityControlColor(),
+                        shadowElevation = 0.dp,
                         modifier = Modifier.size(30.dp)
                     ) {
                         androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {

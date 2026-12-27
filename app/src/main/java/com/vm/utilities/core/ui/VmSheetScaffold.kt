@@ -68,6 +68,17 @@ fun vmElevatedControlColor(): Color {
     return if (cs.background.luminance() < 0.5f) cs.surfaceContainerHighest else cs.surfaceContainerLowest
 }
 
+/**
+ * Universal Light/Dark utility/secondary control surface (Gboard-inspired):
+ * - Light mode: cool slate-gray step (#E7E9EE) separating utility actions from pure white inputs
+ * - Dark mode: soft recessed charcoal (#22242A) between card (#1C1D22) and lifted inputs (#2A2D34)
+ */
+@Composable
+fun vmUtilityControlColor(): Color {
+    val cs = MaterialTheme.colorScheme
+    return cs.surfaceContainerHigh
+}
+
 @Composable
 fun vmSelectedPillBg(): Color {
     val cs = MaterialTheme.colorScheme
@@ -262,23 +273,24 @@ fun VmSoftPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     heightDp: Int = 34,
-    horizontalPaddingDp: Int = 14
+    horizontalPaddingDp: Int = 14,
+    isUtility: Boolean = false
 ) {
-    val bgColor = if (selected) {
-        vmSelectedPillBg()
-    } else {
-        vmElevatedControlColor()
+    val bgColor = when {
+        selected -> vmSelectedPillBg()
+        isUtility -> vmUtilityControlColor()
+        else -> vmElevatedControlColor()
     }
-    val textColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurface
+    val textColor = when {
+        selected -> MaterialTheme.colorScheme.primary
+        isUtility -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.onSurface
     }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(99.dp),
         color = bgColor,
-        shadowElevation = if (selected) 0.dp else 0.5.dp,
+        shadowElevation = if (selected || isUtility) 0.dp else 0.5.dp,
         modifier = modifier.height(heightDp.dp)
     ) {
         Box(
@@ -290,6 +302,42 @@ fun VmSoftPill(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * High-confidence primary confirm pill (like Gboard's solid checkmark key).
+ * Distinct from selected filter chips so the primary Save/Done action stands out instantly.
+ */
+@Composable
+fun VmPrimaryPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    heightDp: Int = 38,
+    horizontalPaddingDp: Int = 24
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(99.dp),
+        color = cs.primary,
+        shadowElevation = 1.5.dp,
+        modifier = modifier.height(heightDp.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = horizontalPaddingDp.dp)
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = cs.onPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
