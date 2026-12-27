@@ -1789,7 +1789,12 @@ private fun FuelRecordEditorDialog(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = vmUtilityControlColor(),
-                                modifier = Modifier.height(44.dp)
+                                onClick = {
+                                    odoEditDigits = 0
+                                    if (odo.isBlank()) odo = prevIntStr
+                                    errorMsg = null
+                                },
+                                modifier = Modifier.height(50.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp),
@@ -1808,20 +1813,22 @@ private fun FuelRecordEditorDialog(
                                     errorMsg = null
                                     odo = if (digitsOnly.isNotEmpty()) lockedPrefix + digitsOnly.padStart(odoEditDigits, '0') else ""
                                 },
+                                label = stringResource(R.string.mil_odo_last_n_label, odoEditDigits),
                                 placeholder = prevIntStr.takeLast(odoEditDigits),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f)
                             )
                         }
                         val combinedVal = odo.toDoubleOrNull()
+                        val lockTip = stringResource(R.string.mil_odo_lock_tip)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (combinedVal != null) stringResource(R.string.mil_odo_full_preview, formatDec(combinedVal))
-                                else stringResource(R.string.mil_prev_odo_hint, formatDec(previousMaxOdo)),
+                                text = (if (combinedVal != null) stringResource(R.string.mil_odo_full_preview, formatDec(combinedVal))
+                                else stringResource(R.string.mil_prev_odo_hint, formatDec(previousMaxOdo))) + " · $lockTip",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (combinedVal != null && combinedVal < previousMaxOdo) MaterialTheme.colorScheme.error
                                 else MaterialTheme.colorScheme.onSurfaceVariant

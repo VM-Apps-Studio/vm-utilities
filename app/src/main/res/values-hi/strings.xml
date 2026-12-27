@@ -974,4 +974,6 @@
     <string name="update_downloading_short">डाउनलोड… %1$d%%</string>
     <string name="update_now_action">अपडेट करें</string>
     <string name="update_build_label">बिल्ड %1$d</string>
+    <string name="mil_odo_last_n_label">आख़िरी %1$d अंक</string>
+    <string name="mil_odo_lock_tip">पूरा बदलने को 🔒 टैप करें</string>
 </resources>

@@ -974,4 +974,6 @@
     <string name="update_downloading_short">Downloading… %1$d%%</string>
     <string name="update_now_action">Update now</string>
     <string name="update_build_label">Build %1$d</string>
+    <string name="mil_odo_last_n_label">Last %1$d digits</string>
+    <string name="mil_odo_lock_tip">Tap 🔒 to edit full</string>
 </resources>
