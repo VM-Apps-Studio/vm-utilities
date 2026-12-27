@@ -669,86 +669,126 @@ fun MileageHubScreen(
     }
 
     if (showManageVehicles) {
-        AlertDialog(
-            shape = RoundedCornerShape(24.dp),
-            onDismissRequest = { showManageVehicles = false },
-            title = { Text(stringResource(R.string.mil_manage_vehicles_title)) },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+        VmFormBottomSheet(
+            title = stringResource(R.string.mil_manage_vehicles_title),
+            subtitle = if (vehicles.isNotEmpty()) "${vehicles.size}" else null,
+            onDismiss = { showManageVehicles = false },
+            footer = {
+                // Slim soft-tinted pill button (matches Modern UI Standard)
+                Surface(
+                    onClick = {
+                        showManageVehicles = false
+                        editingVehicle = null
+                        showAddVehicle = true
+                    },
+                    shape = RoundedCornerShape(99.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 ) {
-                    if (vehicles.isEmpty()) {
-                        Text(
-                            stringResource(R.string.mil_empty_vehicles_msg),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
                         )
-                    } else {
-                        vehicles.forEach { v ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selectedVehicle?.id == v.id)
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                                else
-                                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    vm.selectVehicle(v.id)
+                        Text(
+                            text = stringResource(R.string.mil_add_vehicle),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1
+                        )
+                    }
+                }
+                TextButton(onClick = { showManageVehicles = false }) {
+                    Text(
+                        text = stringResource(R.string.done),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        ) {
+            if (vehicles.isEmpty()) {
+                Text(
+                    stringResource(R.string.mil_empty_vehicles_msg),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                vehicles.forEach { v ->
+                    val isSelected = selectedVehicle?.id == v.id
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected)
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        else
+                            MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shadowElevation = if (isSelected) 0.dp else 1.5.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                vm.selectVehicle(v.id)
+                                showManageVehicles = false
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
+                                .fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    v.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${v.vehicleType} · ${v.fuelType}" + (if (v.makeModel.isNotBlank()) " · ${v.makeModel}" else ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(
+                                onClick = {
                                     showManageVehicles = false
-                                }
+                                    editingVehicle = v
+                                    showAddVehicle = true
+                                },
+                                modifier = Modifier.size(36.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(v.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            "${v.vehicleType} · ${v.fuelType}" + (if (v.makeModel.isNotBlank()) " · ${v.makeModel}" else ""),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    IconButton(onClick = {
-                                        showManageVehicles = false
-                                        editingVehicle = v
-                                        showAddVehicle = true
-                                    }) {
-                                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit), modifier = Modifier.size(18.dp))
-                                    }
-                                    IconButton(onClick = {
-                                        showManageVehicles = false
-                                        deletingVehicle = v
-                                    }) {
-                                        Icon(
-                                            Icons.Default.DeleteOutline,
-                                            contentDescription = stringResource(R.string.delete),
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
+                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit), modifier = Modifier.size(17.dp))
+                            }
+                            IconButton(
+                                onClick = {
+                                    showManageVehicles = false
+                                    deletingVehicle = v
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.DeleteOutline,
+                                    contentDescription = stringResource(R.string.delete),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(17.dp)
+                                )
                             }
                         }
                     }
-                    Button(
-                        onClick = {
-                            showManageVehicles = false
-                            editingVehicle = null
-                            showAddVehicle = true
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.mil_add_vehicle))
-                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showManageVehicles = false }) { Text(stringResource(R.string.done)) }
             }
-        )
+        }
     }
 
     deletingVehicle?.let { veh ->
