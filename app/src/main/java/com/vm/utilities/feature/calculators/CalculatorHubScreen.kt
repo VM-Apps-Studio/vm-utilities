@@ -68,7 +68,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vm.utilities.R
 import com.vm.utilities.core.ui.SoftCard
+import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.VmFormBottomSheet
+import com.vm.utilities.core.ui.VmPrimaryPill
+import com.vm.utilities.core.ui.VmSectionCard
+import com.vm.utilities.core.ui.VmSoftPill
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.pow
@@ -357,19 +361,21 @@ private fun CalculatorToolDialog(
         onDismiss = onDismiss,
         footer = {
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.done), fontWeight = FontWeight.SemiBold)
-            }
+            VmPrimaryPill(
+                text = stringResource(R.string.done),
+                onClick = onDismiss
+            )
         }
     ) {
+                VmSectionCard {
                 when (tool.key) {
                     "emi" -> {
                         NumField(a, { a = it }, "Loan Amount (₹)")
                         NumField(b, { b = it }, "Annual Interest Rate (%)")
                         NumField(c, { c = it }, if (toggle) "Tenure (Years)" else "Tenure (Months)")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = !toggle, onClick = { toggle = false }, label = { Text("Months") })
-                            FilterChip(selected = toggle, onClick = { toggle = true }, label = { Text("Years") })
+                            VmSoftPill(text = "Months", selected = !toggle, onClick = { toggle = false }, heightDp = 34, horizontalPaddingDp = 14)
+                            VmSoftPill(text = "Years", selected = toggle, onClick = { toggle = true }, heightDp = 34, horizontalPaddingDp = 14)
                         }
                         val p = a.toDoubleOrNull() ?: 0.0
                         val r = b.toDoubleOrNull() ?: 0.0
@@ -429,8 +435,8 @@ private fun CalculatorToolDialog(
                         } else setOut("", "", "")
                     }
                     "age" -> {
-                        OutlinedTextField(value = a, onValueChange = { a = it }, label = { Text("Date of Birth (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = b, onValueChange = { b = it }, label = { Text("As of Date (blank = Today)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        VmCompactField(value = a, onValueChange = { a = it }, label = "Date of Birth (YYYY-MM-DD)")
+                        VmCompactField(value = b, onValueChange = { b = it }, label = "As of Date (blank = Today)")
                         val res = CalculatorMath.calculateAge(a, b.ifBlank { LocalDate.now().toString() })
                         if (res != null) {
                             val leapNote = if (res.leapDayNote) "\nLeap-day birthdays observed on Feb 28 in non-leap years." else ""
@@ -442,8 +448,8 @@ private fun CalculatorToolDialog(
                         } else setOut("", "", "")
                     }
                     "date_diff" -> {
-                        OutlinedTextField(value = a, onValueChange = { a = it }, label = { Text("Start Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = b, onValueChange = { b = it }, label = { Text("End Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        VmCompactField(value = a, onValueChange = { a = it }, label = "Start Date (YYYY-MM-DD)")
+                        VmCompactField(value = b, onValueChange = { b = it }, label = "End Date (YYYY-MM-DD)")
                         val d1 = runCatching { LocalDate.parse(a.trim()) }.getOrNull()
                         val d2 = runCatching { LocalDate.parse(b.trim()) }.getOrNull()
                         if (d1 != null && d2 != null) {
@@ -452,7 +458,7 @@ private fun CalculatorToolDialog(
                         } else setOut("", "", "")
                     }
                     "date_add" -> {
-                        OutlinedTextField(value = a, onValueChange = { a = it }, label = { Text("Base Date (blank = Today)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        VmCompactField(value = a, onValueChange = { a = it }, label = "Base Date (blank = Today)")
                         NumField(b, { b = it }, "Days (+ or -)")
                         val base = runCatching { if (a.isBlank()) LocalDate.now() else LocalDate.parse(a.trim()) }.getOrNull()
                         val d = b.toLongOrNull()
@@ -485,8 +491,8 @@ private fun CalculatorToolDialog(
                         NumField(a, { a = it }, "Amount (₹)")
                         NumField(b, { b = it }, "GST Rate (%)")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = !toggle, onClick = { toggle = false }, label = { Text("Exclusive (+GST)") })
-                            FilterChip(selected = toggle, onClick = { toggle = true }, label = { Text("Inclusive (incl. GST)") })
+                            VmSoftPill(text = "Exclusive (+GST)", selected = !toggle, onClick = { toggle = false }, heightDp = 34, horizontalPaddingDp = 14)
+                            VmSoftPill(text = "Inclusive (incl. GST)", selected = toggle, onClick = { toggle = true }, heightDp = 34, horizontalPaddingDp = 14)
                         }
                         val res = CalculatorMath.gstCalc(a.toDoubleOrNull() ?: -1.0, b.toDoubleOrNull() ?: -1.0, toggle)
                         if (res != null) {
@@ -532,7 +538,7 @@ private fun CalculatorToolDialog(
                         } else setOut("", "", "")
                     }
                     "average" -> {
-                        OutlinedTextField(value = a, onValueChange = { a = it }, label = { Text("Numbers (comma separated)") }, modifier = Modifier.fillMaxWidth())
+                        VmCompactField(value = a, onValueChange = { a = it }, label = "Numbers (comma separated)")
                         val nums = a.split(",", " ", "\n").mapNotNull { it.trim().toDoubleOrNull() }
                         if (nums.isNotEmpty()) {
                             val sum = nums.sum()
@@ -564,11 +570,11 @@ private fun CalculatorToolDialog(
                         NumField(a, { a = it }, "Temperature")
                         val units = listOf("°C", "°F", "K")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            units.forEach { u -> FilterChip(selected = fromUnit == u, onClick = { fromUnit = u }, label = { Text(u) }) }
+                            units.forEach { u -> VmSoftPill(text = u, selected = fromUnit == u, onClick = { fromUnit = u }, heightDp = 32, horizontalPaddingDp = 12) }
                         }
                         Text("→", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            units.forEach { u -> FilterChip(selected = toUnit == u, onClick = { toUnit = u }, label = { Text(u) }) }
+                            units.forEach { u -> VmSoftPill(text = u, selected = toUnit == u, onClick = { toUnit = u }, heightDp = 32, horizontalPaddingDp = 12) }
                         }
                         val v = a.toDoubleOrNull()
                         if (v != null) {
@@ -596,8 +602,8 @@ private fun CalculatorToolDialog(
                         NumField(b, { b = it }, if (toggle) "Height (ft)" else "Width (ft)")
                         if (!toggle) NumField(c, { c = it }, "Depth (ft)")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = !toggle, onClick = { toggle = false }, label = { Text("Rectangular") })
-                            FilterChip(selected = toggle, onClick = { toggle = true }, label = { Text("Cylindrical") })
+                            VmSoftPill(text = "Rectangular", selected = !toggle, onClick = { toggle = false }, heightDp = 34, horizontalPaddingDp = 14)
+                            VmSoftPill(text = "Cylindrical", selected = toggle, onClick = { toggle = true }, heightDp = 34, horizontalPaddingDp = 14)
                         }
                         val x = a.toDoubleOrNull(); val y = b.toDoubleOrNull(); val z = c.toDoubleOrNull()
                         val cuFt = if (toggle) {
@@ -628,11 +634,11 @@ private fun CalculatorToolDialog(
                         if (table != null) {
                             NumField(a, { a = it }, "Value")
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                table.keys.forEach { u -> FilterChip(selected = fromUnit == u, onClick = { fromUnit = u }, label = { Text(u) }) }
+                                table.keys.forEach { u -> VmSoftPill(text = u, selected = fromUnit == u, onClick = { fromUnit = u }, heightDp = 32, horizontalPaddingDp = 12) }
                             }
                             Text("→", style = MaterialTheme.typography.labelLarge)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                table.keys.forEach { u -> FilterChip(selected = toUnit == u, onClick = { toUnit = u }, label = { Text(u) }) }
+                                table.keys.forEach { u -> VmSoftPill(text = u, selected = toUnit == u, onClick = { toUnit = u }, heightDp = 32, horizontalPaddingDp = 12) }
                             }
                             val v = a.toDoubleOrNull()
                             val f1 = table[fromUnit]; val f2 = table[toUnit]
@@ -644,6 +650,7 @@ private fun CalculatorToolDialog(
                     }
                 }
 
+                }
                 if (primaryResult.isNotBlank()) {
                     SoftCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -652,22 +659,10 @@ private fun CalculatorToolDialog(
                             if (detailText.isNotBlank()) {
                                 Text(detailText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TextButton(onClick = { onCopy("${tool.title}: $primaryResult") }) {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.copy))
-                                }
-                                TextButton(onClick = { onShare("${tool.title}\n$inputSummary\n$primaryResult\n$detailText") }) {
-                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.share))
-                                }
-                                TextButton(onClick = { onSaveHistory(inputSummary, primaryResult) }) {
-                                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.save))
-                                }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                VmSoftPill(text = stringResource(R.string.copy), selected = false, onClick = { onCopy("${tool.title}: $primaryResult") }, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
+                                VmSoftPill(text = stringResource(R.string.share), selected = false, onClick = { onShare("${tool.title}\n$inputSummary\n$primaryResult\n$detailText") }, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
+                                VmSoftPill(text = stringResource(R.string.save), selected = true, onClick = { onSaveHistory(inputSummary, primaryResult) }, heightDp = 32, horizontalPaddingDp = 12)
                             }
                         }
                     }
@@ -677,13 +672,11 @@ private fun CalculatorToolDialog(
 
 @Composable
 private fun NumField(value: String, onValueChange: (String) -> Unit, label: String) {
-    OutlinedTextField(
+    VmCompactField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
+        label = label,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
 }
 

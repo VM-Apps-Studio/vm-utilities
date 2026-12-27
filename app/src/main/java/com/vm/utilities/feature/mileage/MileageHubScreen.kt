@@ -109,6 +109,7 @@ import com.vm.utilities.core.ui.vmSelectedPillBg
 import com.vm.utilities.core.ui.vmElevatedControlColor
 import com.vm.utilities.core.ui.vmUtilityControlColor
 import com.vm.utilities.core.ui.VmPrimaryPill
+import com.vm.utilities.core.ui.VmSectionCard
 import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
@@ -1451,7 +1452,8 @@ private fun VehicleEditorDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(
+            VmPrimaryPill(
+                text = stringResource(R.string.save),
                 enabled = name.isNotBlank(),
                 onClick = {
                     onSave(
@@ -1464,33 +1466,43 @@ private fun VehicleEditorDialog(
                         )
                     )
                 }
-            ) {
-                Text(stringResource(R.string.save), fontWeight = FontWeight.SemiBold)
-            }
+            )
         }
     ) {
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.mil_vehicle_name)) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.mil_vehicle_type), style = MaterialTheme.typography.labelMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            vehicleTypes.forEach { t ->
-                FilterChip(selected = vType == t, onClick = { vType = t }, label = { Text(t) })
-            }
-            FilterChip(selected = false, onClick = onManageVehicleTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+        VmSectionCard {
+            VmCompactField(
+                value = name,
+                onValueChange = { name = it },
+                label = stringResource(R.string.mil_vehicle_name)
+            )
+            VmCompactField(
+                value = makeModel,
+                onValueChange = { makeModel = it },
+                label = stringResource(R.string.mil_make_model)
+            )
+            VmCompactField(
+                value = defaultMileage,
+                onValueChange = { defaultMileage = it },
+                label = stringResource(R.string.mil_default_mileage),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
         }
-        Text(stringResource(R.string.mil_fuel_type), style = MaterialTheme.typography.labelMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            fuelTypes.forEach { f ->
-                FilterChip(selected = fType == f, onClick = { fType = f }, label = { Text(f) })
+        VmSectionCard {
+            Text(stringResource(R.string.mil_vehicle_type), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                vehicleTypes.forEach { t ->
+                    VmSoftPill(text = t, selected = vType == t, onClick = { vType = t }, heightDp = 32, horizontalPaddingDp = 12)
+                }
+                VmSoftPill(text = stringResource(R.string.custom_opt_manage_chip), selected = false, onClick = onManageVehicleTypes, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
             }
-            FilterChip(selected = false, onClick = onManageFuelTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+            Text(stringResource(R.string.mil_fuel_type), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                fuelTypes.forEach { f ->
+                    VmSoftPill(text = f, selected = fType == f, onClick = { fType = f }, heightDp = 32, horizontalPaddingDp = 12)
+                }
+                VmSoftPill(text = stringResource(R.string.custom_opt_manage_chip), selected = false, onClick = onManageFuelTypes, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
+            }
         }
-        OutlinedTextField(value = makeModel, onValueChange = { makeModel = it }, label = { Text(stringResource(R.string.mil_make_model)) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(
-            value = defaultMileage, onValueChange = { defaultMileage = it },
-            label = { Text(stringResource(R.string.mil_default_mileage)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 

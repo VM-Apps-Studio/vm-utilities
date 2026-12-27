@@ -314,19 +314,40 @@ fun VmSoftPill(
  * Distinct from selected filter chips so the primary Save/Done action stands out instantly.
  */
 @Composable
+fun VmSectionCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 0.5.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
 fun VmPrimaryPill(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     heightDp: Int = 38,
     horizontalPaddingDp: Int = 24
 ) {
     val cs = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = RoundedCornerShape(99.dp),
-        color = cs.primary,
-        shadowElevation = 1.5.dp,
+        color = if (enabled) cs.primary else vmUtilityControlColor(),
+        shadowElevation = if (enabled) 1.5.dp else 0.dp,
         modifier = modifier.height(heightDp.dp)
     ) {
         Box(
@@ -337,7 +358,7 @@ fun VmPrimaryPill(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = cs.onPrimary,
+                color = if (enabled) cs.onPrimary else cs.onSurfaceVariant.copy(alpha = 0.6f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

@@ -56,6 +56,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vm.utilities.R
+import androidx.compose.foundation.layout.Box
+import com.vm.utilities.core.ui.VmCompactField
+import com.vm.utilities.core.ui.VmFormBottomSheet
+import com.vm.utilities.core.ui.VmPrimaryPill
+import com.vm.utilities.core.ui.VmSectionCard
+import com.vm.utilities.core.ui.VmSoftPill
+import com.vm.utilities.core.ui.vmUtilityControlColor
+import androidx.compose.foundation.shape.RoundedCornerShape
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -367,220 +375,214 @@ fun ServiceEditorDialog(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                if (isNew) stringResource(R.string.svc_add) else stringResource(R.string.svc_edit),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+    VmFormBottomSheet(
+        title = if (isNew) stringResource(R.string.svc_add) else stringResource(R.string.svc_edit),
+        onDismiss = onDismiss,
+        footer = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            VmPrimaryPill(
+                text = stringResource(R.string.save),
+                onClick = {
+                    val o = odo.toDoubleOrNull()
+                    val t = totalAmount.toDoubleOrNull() ?: 0.0
+                    val nKm = nextDueKm.toDoubleOrNull() ?: 0.0
+                    when {
+                        title.isBlank() -> errorMsg = errTitle
+                        o == null || o < 0.0 -> errorMsg = errOdo
+                        else -> {
+                            onSave(
+                                (initial ?: VehicleServiceEntity(
+                                    vehicleId = vehicle.id,
+                                    serviceTitle = title.trim(),
+                                    serviceType = sType,
+                                    dateIso = dateIso,
+                                    odometerKm = o
+                                )).copy(
+                                    vehicleId = vehicle.id,
+                                    serviceTitle = title.trim(),
+                                    serviceType = sType,
+                                    dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
+                                    odometerKm = o,
+                                    nextDueKm = nKm.coerceAtLeast(0.0),
+                                    nextDueDateIso = nextDueDate.trim(),
+                                    totalAmountPaise = Math.round(t.coerceAtLeast(0.0) * 100.0),
+                                    partsChanged = partsSummary.trim(),
+                                    workshop = workshop.trim(),
+                                    notes = notes.trim()
+                                )
+                            )
+                        }
+                    }
+                }
             )
-
-            OutlinedTextField(
+        }
+    ) {
+        VmSectionCard {
+            VmCompactField(
                 value = title,
                 onValueChange = { title = it; errorMsg = null },
-                label = { Text(stringResource(R.string.svc_title_field)) },
-                placeholder = { Text(stringResource(R.string.svc_title_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.svc_title_field),
+                placeholder = stringResource(R.string.svc_title_hint)
             )
-
-            Text(stringResource(R.string.svc_type_label), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.svc_type_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 serviceTypes.forEach { t ->
-                    FilterChip(selected = sType == t, onClick = { sType = t }, label = { Text(t) })
+                    VmSoftPill(text = t, selected = sType == t, onClick = { sType = t }, heightDp = 32, horizontalPaddingDp = 12)
                 }
-                FilterChip(selected = false, onClick = onManageServiceTypes, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+                VmSoftPill(text = stringResource(R.string.custom_opt_manage_chip), selected = false, onClick = onManageServiceTypes, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
             }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = dateIso, onValueChange = { dateIso = it },
-                    label = { Text(stringResource(R.string.mil_date_short)) },
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date), modifier = Modifier.size(18.dp))
-                        }
-                    },
-                    singleLine = true,
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+                VmCompactField(
+                    value = dateIso,
+                    onValueChange = { dateIso = it },
+                    label = stringResource(R.string.mil_date_short),
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                Surface(
+                    onClick = { showDatePicker = true },
+                    shape = RoundedCornerShape(12.dp),
+                    color = vmUtilityControlColor(),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
+                VmCompactField(
                     value = odo,
                     onValueChange = { odo = it; errorMsg = null },
-                    label = { Text(stringResource(R.string.mil_odo_short)) },
+                    label = stringResource(R.string.mil_odo_short),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-
-            Text(stringResource(R.string.svc_next_reminder_title), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        VmSectionCard {
+            Text(stringResource(R.string.svc_next_reminder_title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 kmIntervals.forEach { ivStr ->
                     val iv = ivStr.toDoubleOrNull()
                     if (iv != null && iv > 0) {
-                        FilterChip(
+                        VmSoftPill(
+                            text = "+$ivStr KM",
                             selected = false,
                             onClick = {
                                 val base = odo.toDoubleOrNull() ?: 0.0
                                 nextDueKm = fmtSvc(base + iv)
                             },
-                            label = { Text("+$ivStr KM") }
+                            heightDp = 32,
+                            horizontalPaddingDp = 12
                         )
                     }
                 }
-                FilterChip(
+                VmSoftPill(
+                    text = stringResource(R.string.custom_opt_manage_chip),
                     selected = false,
                     onClick = onManageIntervals,
-                    label = { Text(stringResource(R.string.custom_opt_manage_chip)) }
+                    heightDp = 32,
+                    horizontalPaddingDp = 12,
+                    isUtility = true
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+                VmCompactField(
                     value = nextDueKm,
                     onValueChange = { nextDueKm = it },
-                    label = { Text(stringResource(R.string.svc_next_km_label)) },
+                    label = stringResource(R.string.svc_next_km_label),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                VmCompactField(
                     value = nextDueDate,
                     onValueChange = { nextDueDate = it },
-                    label = { Text(stringResource(R.string.svc_next_date_label)) },
-                    trailingIcon = {
-                        IconButton(onClick = { showNextDatePicker = true }) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date), modifier = Modifier.size(18.dp))
-                        }
-                    },
-                    singleLine = true,
+                    label = stringResource(R.string.svc_next_date_label),
                     modifier = Modifier.weight(1f)
                 )
+                Surface(
+                    onClick = { showNextDatePicker = true },
+                    shape = RoundedCornerShape(12.dp),
+                    color = vmUtilityControlColor(),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.CalendarToday, contentDescription = stringResource(R.string.mil_pick_date), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
+        }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-
+        VmSectionCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.svc_parts_label), style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = { partRows.add(PartRowItem("", "")) }) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.svc_add_part))
-                }
+                Text(stringResource(R.string.svc_parts_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                VmSoftPill(
+                    text = "+ " + stringResource(R.string.svc_add_part),
+                    selected = false,
+                    onClick = { partRows.add(PartRowItem("", "")) },
+                    heightDp = 30,
+                    horizontalPaddingDp = 12,
+                    isUtility = true
+                )
             }
             partRows.forEachIndexed { idx, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                    VmCompactField(
                         value = row.name,
                         onValueChange = { partRows[idx] = row.copy(name = it); syncFromParts() },
-                        label = { Text(stringResource(R.string.svc_part_name)) },
-                        singleLine = true,
+                        label = stringResource(R.string.svc_part_name),
                         modifier = Modifier.weight(1.5f)
                     )
-                    OutlinedTextField(
+                    VmCompactField(
                         value = row.costText,
                         onValueChange = { partRows[idx] = row.copy(costText = it); syncFromParts() },
-                        label = { Text("₹") },
+                        label = "₹",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(onClick = { partRows.removeAt(idx); syncFromParts() }) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = partsSummary,
-                onValueChange = { partsSummary = it },
-                label = { Text(stringResource(R.string.svc_parts_short)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = totalAmount,
-                    onValueChange = { totalAmount = it },
-                    label = { Text(stringResource(R.string.mil_total_amount)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = workshop,
-                    onValueChange = { workshop = it },
-                    label = { Text(stringResource(R.string.svc_workshop_short)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text(stringResource(R.string.note)) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.cancel))
-                }
-                Button(
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    onClick = {
-                        val o = odo.toDoubleOrNull()
-                        val t = totalAmount.toDoubleOrNull() ?: 0.0
-                        val nKm = nextDueKm.toDoubleOrNull() ?: 0.0
-                        when {
-                            title.isBlank() -> errorMsg = errTitle
-                            o == null || o < 0.0 -> errorMsg = errOdo
-                            else -> {
-                                onSave(
-                                    (initial ?: VehicleServiceEntity(
-                                        vehicleId = vehicle.id,
-                                        serviceTitle = title.trim(),
-                                        serviceType = sType,
-                                        dateIso = dateIso,
-                                        odometerKm = o
-                                    )).copy(
-                                        vehicleId = vehicle.id,
-                                        serviceTitle = title.trim(),
-                                        serviceType = sType,
-                                        dateIso = dateIso.trim().ifBlank { LocalDate.now().toString() },
-                                        odometerKm = o,
-                                        nextDueKm = nKm.coerceAtLeast(0.0),
-                                        nextDueDateIso = nextDueDate.trim(),
-                                        totalAmountPaise = Math.round(t.coerceAtLeast(0.0) * 100.0),
-                                        partsChanged = partsSummary.trim(),
-                                        workshop = workshop.trim(),
-                                        notes = notes.trim()
-                                    )
-                                )
-                            }
+                    Surface(
+                        onClick = { partRows.removeAt(idx); syncFromParts() },
+                        shape = RoundedCornerShape(12.dp),
+                        color = vmUtilityControlColor(),
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
-                ) { Text(stringResource(R.string.save)) }
+                }
             }
+            VmCompactField(
+                value = partsSummary,
+                onValueChange = { partsSummary = it },
+                label = stringResource(R.string.svc_parts_short)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                VmCompactField(
+                    value = totalAmount,
+                    onValueChange = { totalAmount = it },
+                    label = stringResource(R.string.mil_total_amount),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+                VmCompactField(
+                    value = workshop,
+                    onValueChange = { workshop = it },
+                    label = stringResource(R.string.svc_workshop_short),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            VmCompactField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = stringResource(R.string.note)
+            )
+            errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }
 

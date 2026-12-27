@@ -76,7 +76,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vm.utilities.R
 import com.vm.utilities.core.prefs.CustomOptionsStore
 import com.vm.utilities.core.ui.CustomOptionsManagerDialog
+import com.vm.utilities.core.ui.VmCompactField
 import com.vm.utilities.core.ui.VmFormBottomSheet
+import com.vm.utilities.core.ui.VmPrimaryPill
+import com.vm.utilities.core.ui.VmSectionCard
+import com.vm.utilities.core.ui.VmSoftPill
 import com.vm.utilities.core.ui.SoftCard
 import java.time.LocalDate
 import java.util.Locale
@@ -555,7 +559,8 @@ private fun SubscriptionEditorDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(
+            VmPrimaryPill(
+                text = stringResource(R.string.save),
                 enabled = name.isNotBlank(),
                 onClick = {
                     val amt = amount.toDoubleOrNull()
@@ -588,81 +593,97 @@ private fun SubscriptionEditorDialog(
                         }
                     }
                 }
-            ) {
-                Text(stringResource(R.string.save), fontWeight = FontWeight.SemiBold)
-            }
+            )
         }
     ) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.sub_service_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text(stringResource(R.string.sub_category), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    categories.forEach { c ->
-                        FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) })
-                    }
-                    FilterChip(selected = false, onClick = onManageCategories, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+        VmSectionCard {
+            VmCompactField(
+                value = name,
+                onValueChange = { name = it },
+                label = stringResource(R.string.sub_service_name)
+            )
+            Text(stringResource(R.string.sub_category), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                categories.forEach { c ->
+                    VmSoftPill(text = c, selected = category == c, onClick = { category = c }, heightDp = 32, horizontalPaddingDp = 12)
                 }
-                OutlinedTextField(value = plan, onValueChange = { plan = it }, label = { Text(stringResource(R.string.sub_plan_optional)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    value = amount, onValueChange = { amount = it; errorMsg = null },
-                    label = { Text(stringResource(R.string.sub_amount)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-                Text(stringResource(R.string.sub_billing_cycle), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SubscriptionMath.BILLING_CYCLES.forEach { c ->
-                        FilterChip(selected = cycle == c, onClick = { cycle = c }, label = { Text(cycleLabel(c, customDays.toIntOrNull() ?: 30)) })
-                    }
-                }
-                if (cycle == "CUSTOM") {
-                    OutlinedTextField(
-                        value = customDays, onValueChange = { customDays = it },
-                        label = { Text(stringResource(R.string.sub_custom_days)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true, modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = startDate, onValueChange = { startDate = it }, label = { Text(stringResource(R.string.sub_start_date)) }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = nextDate, onValueChange = { nextDate = it }, label = { Text(stringResource(R.string.sub_next_date)) }, singleLine = true, modifier = Modifier.weight(1f))
-                }
+                VmSoftPill(text = stringResource(R.string.custom_opt_manage_chip), selected = false, onClick = onManageCategories, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
+            }
+            VmCompactField(
+                value = plan,
+                onValueChange = { plan = it },
+                label = stringResource(R.string.sub_plan_optional)
+            )
+        }
 
-                // Expandable Advanced Settings
-                TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                    Text(stringResource(R.string.sub_advanced_settings))
-                    Icon(if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+        VmSectionCard {
+            VmCompactField(
+                value = amount,
+                onValueChange = { amount = it; errorMsg = null },
+                label = stringResource(R.string.sub_amount),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+            Text(stringResource(R.string.sub_billing_cycle), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SubscriptionMath.BILLING_CYCLES.forEach { c ->
+                    VmSoftPill(text = cycleLabel(c, customDays.toIntOrNull() ?: 30), selected = cycle == c, onClick = { cycle = c }, heightDp = 32, horizontalPaddingDp = 12)
                 }
-                AnimatedVisibility(visible = showAdvanced) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.sub_payment_method), style = MaterialTheme.typography.labelMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            paymentMethods.forEach { m ->
-                                FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m) })
-                            }
-                            FilterChip(selected = false, onClick = onManageMethods, label = { Text(stringResource(R.string.custom_opt_manage_chip)) })
+            }
+            if (cycle == "CUSTOM") {
+                VmCompactField(
+                    value = customDays,
+                    onValueChange = { customDays = it },
+                    label = stringResource(R.string.sub_custom_days),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VmCompactField(value = startDate, onValueChange = { startDate = it }, label = stringResource(R.string.sub_start_date), modifier = Modifier.weight(1f))
+                VmCompactField(value = nextDate, onValueChange = { nextDate = it }, label = stringResource(R.string.sub_next_date), modifier = Modifier.weight(1f))
+            }
+        }
+
+        VmSectionCard {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.sub_advanced_settings), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Icon(if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            }
+            AnimatedVisibility(visible = showAdvanced) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.sub_payment_method), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        paymentMethods.forEach { m ->
+                            VmSoftPill(text = m, selected = method == m, onClick = { method = m }, heightDp = 32, horizontalPaddingDp = 12)
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.sub_auto_renewal))
-                            Switch(checked = autoRenew, onCheckedChange = { autoRenew = it })
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.sub_free_trial))
-                            Switch(checked = trial, onCheckedChange = { trial = it })
-                        }
-                        if (trial) {
-                            OutlinedTextField(value = trialEnd, onValueChange = { trialEnd = it }, label = { Text(stringResource(R.string.sub_trial_end)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        }
-                        Text(stringResource(R.string.sub_remind_before), style = MaterialTheme.typography.labelMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(7 to "7d", 3 to "3d", 1 to "1d", 0 to "Due", -1 to "Off").forEach { (d, lbl) ->
-                                FilterChip(selected = remindDays == d, onClick = { remindDays = d }, label = { Text(lbl) })
-                            }
-                        }
-                        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(stringResource(R.string.sub_service_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+                        VmSoftPill(text = stringResource(R.string.custom_opt_manage_chip), selected = false, onClick = onManageMethods, heightDp = 32, horizontalPaddingDp = 12, isUtility = true)
                     }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.sub_auto_renewal), style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = autoRenew, onCheckedChange = { autoRenew = it })
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.sub_free_trial), style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = trial, onCheckedChange = { trial = it })
+                    }
+                    if (trial) {
+                        VmCompactField(value = trialEnd, onValueChange = { trialEnd = it }, label = stringResource(R.string.sub_trial_end))
+                    }
+                    Text(stringResource(R.string.sub_remind_before), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(7 to "7d", 3 to "3d", 1 to "1d", 0 to "Due", -1 to "Off").forEach { (d, lbl) ->
+                            VmSoftPill(text = lbl, selected = remindDays == d, onClick = { remindDays = d }, heightDp = 32, horizontalPaddingDp = 12)
+                        }
+                    }
+                    VmCompactField(value = url, onValueChange = { url = it }, label = stringResource(R.string.sub_service_url))
+                    VmCompactField(value = notes, onValueChange = { notes = it }, label = stringResource(R.string.note))
                 }
-                errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+            errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
     }
 }
 
@@ -694,72 +715,58 @@ private fun SubscriptionDetailDialog(
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.delete))
             }
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.done), fontWeight = FontWeight.SemiBold)
-            }
+            VmPrimaryPill(
+                text = stringResource(R.string.done),
+                onClick = onDismiss
+            )
         }
     ) {
-                SubMetricRow(stringResource(R.string.sub_amount), "₹${formatMoney(sub.amountPaise)} / ${cycleLabel(sub.billingCycle, sub.customIntervalDays)}")
-                SubMetricRow(stringResource(R.string.sub_next_date), sub.nextPaymentDateIso)
-                SubMetricRow(stringResource(R.string.sub_payment_method), sub.paymentMethod)
-                if (sub.planName.isNotBlank()) SubMetricRow(stringResource(R.string.sub_plan_optional), sub.planName)
-                if (sub.notes.isNotBlank()) Text(sub.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        VmSectionCard {
+            SubMetricRow(stringResource(R.string.sub_amount), "₹${formatMoney(sub.amountPaise)} / ${cycleLabel(sub.billingCycle, sub.customIntervalDays)}")
+            SubMetricRow(stringResource(R.string.sub_next_date), sub.nextPaymentDateIso)
+            SubMetricRow(stringResource(R.string.sub_payment_method), sub.paymentMethod)
+            if (sub.planName.isNotBlank()) SubMetricRow(stringResource(R.string.sub_plan_optional), sub.planName)
+            if (sub.notes.isNotBlank()) Text(sub.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
 
-                Text(stringResource(R.string.sub_usage_status), style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("FREQUENTLY" to "Frequent", "OCCASIONALLY" to "Occasional", "RARELY" to "Rarely", "NOT_USING" to "Not using").forEach { (k, lbl) ->
-                        FilterChip(selected = sub.usageStatus == k, onClick = { onUsageChange(k) }, label = { Text(lbl) })
-                    }
+        VmSectionCard {
+            Text(stringResource(R.string.sub_usage_status), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("FREQUENTLY" to "Frequent", "OCCASIONALLY" to "Occasional", "RARELY" to "Rarely", "NOT_USING" to "Not using").forEach { (k, lbl) ->
+                    VmSoftPill(text = lbl, selected = sub.usageStatus == k, onClick = { onUsageChange(k) }, heightDp = 32, horizontalPaddingDp = 12)
                 }
-
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (sub.status == "ACTIVE") {
-                        Button(onClick = onMarkPaid) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.sub_mark_paid))
-                        }
-                    }
-                    OutlinedButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(R.string.edit))
-                    }
-                    OutlinedButton(onClick = onTogglePause) {
-                        Icon(if (sub.status == "PAUSED") Icons.Default.PlayArrow else Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (sub.status == "PAUSED") "Resume" else "Pause")
-                    }
-                    OutlinedButton(onClick = onArchive) {
-                        Icon(Icons.Default.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (sub.status == "ARCHIVED") "Restore" else "Archive")
-                    }
-                    if (sub.serviceUrl.isNotBlank()) {
-                        OutlinedButton(onClick = { onOpenUrl(sub.serviceUrl) }) {
-                            Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.sub_open_link))
-                        }
-                    }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (sub.status == "ACTIVE") {
+                    VmPrimaryPill(
+                        text = stringResource(R.string.sub_mark_paid),
+                        onClick = onMarkPaid,
+                        heightDp = 34,
+                        horizontalPaddingDp = 16
+                    )
                 }
+                VmSoftPill(text = stringResource(R.string.edit), selected = false, onClick = onEdit, heightDp = 34, horizontalPaddingDp = 14, isUtility = true)
+                VmSoftPill(text = if (sub.status == "PAUSED") "Resume" else "Pause", selected = false, onClick = onTogglePause, heightDp = 34, horizontalPaddingDp = 14, isUtility = true)
+                VmSoftPill(text = if (sub.status == "ARCHIVED") "Restore" else "Archive", selected = false, onClick = onArchive, heightDp = 34, horizontalPaddingDp = 14, isUtility = true)
+                if (sub.serviceUrl.isNotBlank()) {
+                    VmSoftPill(text = stringResource(R.string.sub_open_link), selected = false, onClick = { onOpenUrl(sub.serviceUrl) }, heightDp = 34, horizontalPaddingDp = 14, isUtility = true)
+                }
+            }
+        }
 
-                if (payments.isNotEmpty()) {
-                    Text(stringResource(R.string.sub_payment_history), style = MaterialTheme.typography.labelMedium)
-                    payments.take(5).forEachIndexed { idx, p ->
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("${p.paidDateIso} · ₹${formatMoney(p.amountPaise)}", style = MaterialTheme.typography.bodySmall)
-                            if (idx == 0) {
-                                TextButton(onClick = { onUndoPayment(p) }) {
-                                    Icon(Icons.Default.Undo, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(2.dp))
-                                    Text(stringResource(R.string.undo))
-                                }
-                            }
+        if (payments.isNotEmpty()) {
+            VmSectionCard {
+                Text(stringResource(R.string.sub_payment_history), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                payments.take(5).forEachIndexed { idx, p ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("${p.paidDateIso} · ₹${formatMoney(p.amountPaise)}", style = MaterialTheme.typography.bodySmall)
+                        if (idx == 0) {
+                            VmSoftPill(text = stringResource(R.string.undo), selected = false, onClick = { onUndoPayment(p) }, heightDp = 30, horizontalPaddingDp = 10, isUtility = true)
                         }
                     }
                 }
-
+            }
+        }
     }
 }
 
