@@ -976,4 +976,20 @@
     <string name="update_build_label">बिल्ड %1$d</string>
     <string name="mil_odo_last_n_label">आख़िरी %1$d अंक</string>
     <string name="mil_odo_lock_tip">पूरा बदलने को 🔒 टैप करें</string>
+    <string name="qr_type_passkey">पासकी / अनलॉक</string>
+    <string name="qr_passkey_desc">यह QR कोड आपके फ़ोन के फ़िंगरप्रिंट/स्क्रीन लॉक से पासकी सेव या अनलॉक करता है। कृपया दोनों डिवाइस पर Bluetooth चालू रखें।</string>
+    <string name="qr_passkey_action">पासकी से आगे बढ़ें</string>
+    <string name="qr_passkey_unavailable">इस फ़ोन में Passkey हैंडलर नहीं मिला। कृपया Google Play Services अपडेट करें या सिस्टम कैमरे से स्कैन करें।</string>
+    <string name="qr_otp_desc">2FA ऑथेंटिकेटर सेटअप कोड</string>
+    <string name="qr_otp_action">ऑथेंटिकेटर में खोलें</string>
+    <string name="qr_otp_unavailable">इस कोड को खोलने के लिए कोई ऑथेंटिकेटर ऐप नहीं मिला।</string>
+    <string name="qr_sms_action">SMS खोलें</string>
+    <string name="qr_email_action">ईमेल खोलें</string>
+    <string name="qr_geo_action">मैप्स में खोलें</string>
+    <string name="qr_contact_action">कॉन्टैक्ट्स में जोड़ें</string>
+    <string name="qr_event_action">कैलेंडर में जोड़ें</string>
+    <string name="qr_esim_desc">eSIM एक्टिवेशन कोड मिला। मोबाइल नेटवर्क सेटिंग खोलें या कोड कॉपी करें।</string>
+    <string name="qr_esim_action">नेटवर्क सेटिंग खोलें</string>
+    <string name="qr_app_uri_action">ऐप लिंक खोलें</string>
+    <string name="qr_no_handler">इस QR लिंक को खोलने के लिए कोई उपयुक्त ऐप नहीं मिला।</string>
 </resources>

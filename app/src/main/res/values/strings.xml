@@ -976,4 +976,20 @@
     <string name="update_build_label">Build %1$d</string>
     <string name="mil_odo_last_n_label">Last %1$d digits</string>
     <string name="mil_odo_lock_tip">Tap 🔒 to edit full</string>
+    <string name="qr_type_passkey">Passkey / Unlock</string>
+    <string name="qr_passkey_desc">This QR code unlocks or saves a passkey using your phone\'s fingerprint/screen lock. Keep Bluetooth ON on both devices.</string>
+    <string name="qr_passkey_action">Continue with Passkey</string>
+    <string name="qr_passkey_unavailable">No compatible Passkey handler found. Update Google Play Services or scan with your phone\'s system camera.</string>
+    <string name="qr_otp_desc">2FA Authenticator setup code</string>
+    <string name="qr_otp_action">Open in Authenticator</string>
+    <string name="qr_otp_unavailable">No authenticator app found to open this code.</string>
+    <string name="qr_sms_action">Open SMS</string>
+    <string name="qr_email_action">Open Email</string>
+    <string name="qr_geo_action">Open in Maps</string>
+    <string name="qr_contact_action">Add to Contacts</string>
+    <string name="qr_event_action">Add to Calendar</string>
+    <string name="qr_esim_desc">eSIM activation profile detected. Open Mobile Network settings or copy the code.</string>
+    <string name="qr_esim_action">Open Network Settings</string>
+    <string name="qr_app_uri_action">Open App Link</string>
+    <string name="qr_no_handler">No installed app can open this QR link.</string>
 </resources>

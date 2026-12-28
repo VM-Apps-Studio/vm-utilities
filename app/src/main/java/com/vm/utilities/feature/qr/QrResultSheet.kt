@@ -10,6 +10,16 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.provider.CalendarContract
+import android.provider.ContactsContract
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -113,12 +123,33 @@ fun QrResultSheet(
         }
     }
 
+    val passkeyLabel = stringResource(R.string.qr_type_passkey)
+    val passkeyUnavailableMsg = stringResource(R.string.qr_passkey_unavailable)
+    val otpUnavailableMsg = stringResource(R.string.qr_otp_unavailable)
+    val noHandlerMsg = stringResource(R.string.qr_no_handler)
+
+    val displayTitle = when (type) {
+        "PASSKEY" -> passkeyLabel
+        "OTP" -> QrUtils.parseOtpSummary(raw).first.ifBlank { "2FA / OTP" }
+        "CONTACT" -> QrUtils.parseContactSummary(raw).first.ifBlank { type }
+        "EVENT" -> QrUtils.parseEventTitle(raw).ifBlank { type }
+        else -> parsedHost ?: type
+    }
+
     val typeIcon: ImageVector = when (type) {
+        "PASSKEY" -> Icons.Default.Fingerprint
+        "OTP" -> Icons.Default.Security
         "UPI" -> Icons.Default.AccountBalanceWallet
         "WIFI" -> Icons.Default.Wifi
         "URL" -> Icons.Default.Link
         "WHATSAPP" -> Icons.Default.Chat
         "PHONE" -> Icons.Default.Phone
+        "SMS" -> Icons.Default.Sms
+        "EMAIL" -> Icons.Default.Email
+        "GEO" -> Icons.Default.LocationOn
+        "CONTACT" -> Icons.Default.PersonAdd
+        "EVENT" -> Icons.Default.CalendarToday
+        "ESIM" -> Icons.Default.SimCard
         else -> Icons.Default.QrCode2
     }
 
@@ -154,7 +185,7 @@ fun QrResultSheet(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = parsedHost ?: type,
+                        text = displayTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -214,8 +245,7 @@ fun QrResultSheet(
                                 feedback = noUpiMsg
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -242,8 +272,7 @@ fun QrResultSheet(
                                     cb.setPrimaryClip(ClipData.newPlainText("WiFi Password", wifi.password))
                                     feedback = copiedMsg
                                 },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(1f).height(48.dp)
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -260,8 +289,7 @@ fun QrResultSheet(
                                     }
                                     runCatching { context.startActivity(intent) }
                                 },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(1f).height(48.dp)
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Default.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -294,12 +322,81 @@ fun QrResultSheet(
                     }
                     VmFilledButton(
                         onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(raw))) } },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(if (type == "WHATSAPP") R.string.scanner_open_chat else R.string.scanner_open_link))
+                    }
+                }
+                "PASSKEY" -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.qr_passkey_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = raw.take(48) + if (raw.length > 48) "…" else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(raw.trim())).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = passkeyUnavailableMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_passkey_action))
+                    }
+                }
+                "OTP" -> {
+                    val (issuer, account) = QrUtils.parseOtpSummary(raw)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.qr_otp_desc), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (issuer.isNotBlank()) InfoRow("Service", issuer)
+                            if (account.isNotBlank()) InfoRow("Account", account)
+                        }
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(raw.trim())))
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = otpUnavailableMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_otp_action))
                     }
                 }
                 "PHONE" -> {
@@ -309,19 +406,209 @@ fun QrResultSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = raw,
+                            text = raw.removePrefix("tel:").removePrefix("TEL:"),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(14.dp)
                         )
                     }
                     VmFilledButton(
-                        onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse(raw))) } },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse(raw.trim()))) } },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.scanner_open_dialer))
+                    }
+                }
+                "SMS" -> {
+                    val normalizedUri = if (raw.startsWith("SMSTO:", true)) {
+                        val parts = raw.substring(6).split(":", limit = 2)
+                        val num = parts.getOrNull(0).orEmpty()
+                        val body = parts.getOrNull(1).orEmpty()
+                        "smsto:$num" + if (body.isNotBlank()) "?body=${QrUtils.urlEncode(body)}" else ""
+                    } else raw.trim()
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = raw, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(normalizedUri)))
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Sms, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_sms_action))
+                    }
+                }
+                "EMAIL" -> {
+                    val mailUri = if (raw.startsWith("MATMSG:", true)) {
+                        val to = Regex("TO:([^;]*)", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1).orEmpty()
+                        val sub = Regex("SUB:([^;]*)", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1).orEmpty()
+                        val body = Regex("BODY:([^;]*)", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1).orEmpty()
+                        "mailto:$to?subject=${QrUtils.urlEncode(sub)}&body=${QrUtils.urlEncode(body)}"
+                    } else raw.trim()
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = raw, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(14.dp))
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mailUri)))
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_email_action))
+                    }
+                }
+                "GEO" -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = raw, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(raw.trim())))
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_geo_action))
+                    }
+                }
+                "CONTACT" -> {
+                    val (cName, cPhone, cEmail) = QrUtils.parseContactSummary(raw)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            if (cName.isNotBlank()) InfoRow("Name", cName)
+                            if (cPhone.isNotBlank()) InfoRow("Phone", cPhone)
+                            if (cEmail.isNotBlank()) InfoRow("Email", cEmail)
+                        }
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                val intent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
+                                    this.type = ContactsContract.RawContacts.CONTENT_TYPE
+                                    if (cName.isNotBlank()) putExtra(ContactsContract.Intents.Insert.NAME, cName)
+                                    if (cPhone.isNotBlank()) putExtra(ContactsContract.Intents.Insert.PHONE, cPhone)
+                                    if (cEmail.isNotBlank()) putExtra(ContactsContract.Intents.Insert.EMAIL, cEmail)
+                                }
+                                context.startActivity(intent)
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_contact_action))
+                    }
+                }
+                "EVENT" -> {
+                    val evTitle = QrUtils.parseEventTitle(raw)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = evTitle.ifBlank { raw.take(120) }, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).apply {
+                                    if (evTitle.isNotBlank()) putExtra(CalendarContract.Events.TITLE, evTitle)
+                                }
+                                context.startActivity(intent)
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_event_action))
+                    }
+                }
+                "ESIM" -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.qr_esim_desc), style = MaterialTheme.typography.bodyMedium)
+                            Text(raw, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                context.startActivity(Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.SimCard, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_esim_action))
+                    }
+                }
+                "APP_URI" -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = raw, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(14.dp))
+                    }
+                    VmFilledButton(
+                        onClick = {
+                            val ok = runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(raw.trim())))
+                                true
+                            }.getOrDefault(false)
+                            if (!ok) feedback = noHandlerMsg
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.qr_app_uri_action))
                     }
                 }
                 else -> {

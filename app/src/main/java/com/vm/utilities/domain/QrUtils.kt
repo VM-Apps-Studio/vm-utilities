@@ -169,15 +169,71 @@ object QrUtils {
         return if (cleanMsg.isEmpty()) base else "$base?text=${urlEncode(cleanMsg)}"
     }
 
+    fun parseContactSummary(raw: String): Triple<String, String, String> {
+        var name = ""
+        var phone = ""
+        var email = ""
+        val trimmed = raw.trim()
+        if (trimmed.startsWith("MECARD:", ignoreCase = true)) {
+            trimmed.substring(7).split(";").forEach { part ->
+                val p = part.trim()
+                when {
+                    p.startsWith("N:", true) && name.isBlank() -> name = p.substring(2).replace(",", " ").trim()
+                    p.startsWith("TEL:", true) && phone.isBlank() -> phone = p.substring(4).trim()
+                    p.startsWith("EMAIL:", true) && email.isBlank() -> email = p.substring(6).trim()
+                }
+            }
+        } else {
+            trimmed.lines().forEach { line ->
+                val l = line.trim()
+                when {
+                    l.startsWith("FN:", true) && name.isBlank() -> name = l.substring(3).trim()
+                    l.startsWith("N:", true) && name.isBlank() -> name = l.substring(2).split(";").filter { it.isNotBlank() }.reversed().joinToString(" ").trim()
+                    l.startsWith("TEL", true) && l.contains(":") && phone.isBlank() -> phone = l.substringAfter(":").trim()
+                    l.startsWith("EMAIL", true) && l.contains(":") && email.isBlank() -> email = l.substringAfter(":").trim()
+                }
+            }
+        }
+        return Triple(name, phone, email)
+    }
+
+    fun parseOtpSummary(raw: String): Pair<String, String> {
+        return runCatching {
+            val afterScheme = raw.trim().substringAfter("://")
+            val labelPart = URLDecoder.decode(afterScheme.substringAfter("/").substringBefore("?"), "UTF-8")
+            val query = afterScheme.substringAfter("?", "")
+            val issuerParam = query.split("&")
+                .firstOrNull { it.startsWith("issuer=", true) }
+                ?.substringAfter("=")
+                ?.let { URLDecoder.decode(it, "UTF-8") }
+                .orEmpty()
+            val issuer = issuerParam.ifBlank { labelPart.substringBefore(":").trim() }
+            val account = if (labelPart.contains(":")) labelPart.substringAfter(":").trim() else labelPart.trim()
+            issuer to account
+        }.getOrDefault("" to "")
+    }
+
+    fun parseEventTitle(raw: String): String =
+        raw.lines().firstOrNull { it.trim().startsWith("SUMMARY:", true) }?.substringAfter(":")?.trim().orEmpty()
+
     fun detectType(raw: String): String {
         val trimmed = raw.trim()
         val lower = trimmed.lowercase(Locale.ENGLISH)
         return when {
-            lower.startsWith("upi://pay") -> "UPI"
+            lower.startsWith("fido:/") -> "PASSKEY"
+            lower.startsWith("otpauth://") -> "OTP"
+            lower.startsWith("upi://") -> "UPI"
             lower.startsWith("wifi:") -> "WIFI"
-            lower.startsWith("https://wa.me/") || lower.startsWith("http://wa.me/") -> "WHATSAPP"
+            lower.startsWith("https://wa.me/") || lower.startsWith("http://wa.me/") || lower.startsWith("whatsapp://") -> "WHATSAPP"
             lower.startsWith("tel:") -> "PHONE"
+            lower.startsWith("smsto:") || lower.startsWith("sms:") -> "SMS"
+            lower.startsWith("mailto:") || lower.startsWith("matmsg:") -> "EMAIL"
+            lower.startsWith("geo:") -> "GEO"
+            lower.startsWith("begin:vcard") || lower.startsWith("mecard:") -> "CONTACT"
+            lower.startsWith("begin:vevent") -> "EVENT"
+            lower.startsWith("lpa:1$") -> "ESIM"
             lower.startsWith("https://") || lower.startsWith("http://") -> "URL"
+            Regex("^[a-z][a-z0-9+.-]*://.+").matches(lower) -> "APP_URI"
             else -> "TEXT"
         }
     }
