@@ -63,6 +63,7 @@ class UserPreferencesRepository(private val context: Context) {
         val BATTERY_MONITOR = booleanPreferencesKey("battery_monitor")
         val CHARGING_ONLY_AUTO = booleanPreferencesKey("charging_only_auto_mode")
         val VOICE_ALERT = booleanPreferencesKey("voice_alert")
+        val TONE_ALERT = booleanPreferencesKey("tone_alert")
         val DEFAULT_ALARM_SOUND_URI = stringPreferencesKey("default_alarm_sound_uri")
         val DEFAULT_ALARM_SOUND_NAME = stringPreferencesKey("default_alarm_sound_name")
         val SAVE_SCAN_HISTORY = booleanPreferencesKey("save_scan_history")
