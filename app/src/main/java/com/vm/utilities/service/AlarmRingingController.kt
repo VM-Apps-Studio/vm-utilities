@@ -32,7 +32,8 @@ object AlarmRingingController {
         soundUriString: String?,
         vibrate: Boolean,
         voiceAlertText: String? = null,
-        voiceLangTag: String = "hi"
+        voiceLangTag: String = "hi",
+        playTone: Boolean = voiceAlertText.isNullOrBlank()
     ) {
         stop()
         val appCtx = context.applicationContext
@@ -59,32 +60,36 @@ object AlarmRingingController {
         focusRequest = fr
         runCatching { am.requestAudioFocus(fr) }
 
-        // Build ordered fallback URI list so sound plays even if custom URI fails
-        val candidates = buildList<Uri> {
-            soundUriString?.takeIf { it.isNotBlank() }?.let { raw ->
-                runCatching { Uri.parse(raw) }.getOrNull()?.let { add(it) }
-            }
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { add(it) }
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.let { add(it) }
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { add(it) }
-        }.distinct()
-
+        val shouldPlayVoice = !voiceAlertText.isNullOrBlank()
+        val shouldPlayTone = playTone && !shouldPlayVoice
         var started = false
-        for (uri in candidates) {
-            val ok = runCatching {
-                val mp = MediaPlayer()
-                mp.setAudioAttributes(attrs)
-                mp.setDataSource(appCtx, uri)
-                mp.isLooping = true
-                mp.setVolume(if (!voiceAlertText.isNullOrBlank()) 0.22f else 1.0f, if (!voiceAlertText.isNullOrBlank()) 0.22f else 1.0f)
-                mp.prepare()
-                mp.start()
-                mediaPlayer = mp
-                true
-            }.getOrDefault(false)
-            if (ok) {
-                started = true
-                break
+        if (shouldPlayTone) {
+            // Build ordered fallback URI list so sound plays even if custom URI fails
+            val candidates = buildList<Uri> {
+                soundUriString?.takeIf { it.isNotBlank() }?.let { raw ->
+                    runCatching { Uri.parse(raw) }.getOrNull()?.let { add(it) }
+                }
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { add(it) }
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.let { add(it) }
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { add(it) }
+            }.distinct()
+
+            for (uri in candidates) {
+                val ok = runCatching {
+                    val mp = MediaPlayer()
+                    mp.setAudioAttributes(attrs)
+                    mp.setDataSource(appCtx, uri)
+                    mp.isLooping = true
+                    mp.setVolume(1.0f, 1.0f)
+                    mp.prepare()
+                    mp.start()
+                    mediaPlayer = mp
+                    true
+                }.getOrDefault(false)
+                if (ok) {
+                    started = true
+                    break
+                }
             }
         }
 

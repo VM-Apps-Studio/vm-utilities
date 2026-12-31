@@ -58,6 +58,9 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
     private val _voiceAlertEnabled = MutableStateFlow(false)
     val voiceAlertEnabled: StateFlow<Boolean> = _voiceAlertEnabled.asStateFlow()
 
+    private val _toneAlertEnabled = MutableStateFlow(true)
+    val toneAlertEnabled: StateFlow<Boolean> = _toneAlertEnabled.asStateFlow()
+
     private val _appLanguage = MutableStateFlow("hi")
     val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
 
@@ -80,6 +83,7 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
                 _monitorEnabled.value = it.batteryMonitorEnabled
                 _chargingOnlyAutoMode.value = it.chargingOnlyAutoMode
                 _voiceAlertEnabled.value = it.voiceAlertEnabled
+                _toneAlertEnabled.value = it.toneAlertEnabled
                 _appLanguage.value = it.language
                 _defaultAlarmSoundUri.value = it.defaultAlarmSoundUri
                 _defaultAlarmSoundName.value = it.defaultAlarmSoundName
@@ -183,6 +187,12 @@ class BatteryViewModel(app: Application) : AndroidViewModel(app) {
     fun setVoiceAlertEnabled(enabled: Boolean) {
         viewModelScope.launch {
             prefsRepo.setVoiceAlertEnabled(enabled)
+        }
+    }
+
+    fun setToneAlertEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setToneAlertEnabled(enabled)
         }
     }
 

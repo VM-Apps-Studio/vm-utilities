@@ -412,7 +412,7 @@ class BatteryMonitorService : Service() {
         // even when unlocked or full-screen intent is suppressed by Android/OEM.
         val effectiveSoundUri = alarm.soundUri?.takeIf { it.isNotBlank() } ?: prefs?.defaultAlarmSoundUri
         mainHandler.post {
-            AlarmRingingController.start(this, effectiveSoundUri, alarm.vibrate, voiceText, voiceLang)
+            AlarmRingingController.start(this, effectiveSoundUri, alarm.vibrate, voiceText, voiceLang, playTone = (prefs?.toneAlertEnabled ?: true) && voiceText.isNullOrBlank())
             autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
             BatteryRules.ringModeDurationMs(alarm.ringMode)?.let { dur ->
                 val r = Runnable {

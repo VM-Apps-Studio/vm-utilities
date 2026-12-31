@@ -126,6 +126,7 @@ fun BatteryHubScreen(
     val monitorOn by viewModel.monitorEnabled.collectAsState()
     val chargingOnlyMode by viewModel.chargingOnlyAutoMode.collectAsState()
     val voiceAlertOn by viewModel.voiceAlertEnabled.collectAsState()
+    val toneAlertOn by viewModel.toneAlertEnabled.collectAsState()
     val appLang by viewModel.appLanguage.collectAsState()
     val savedToneUri by viewModel.defaultAlarmSoundUri.collectAsState()
     val savedToneName by viewModel.defaultAlarmSoundName.collectAsState()
@@ -603,17 +604,50 @@ fun BatteryHubScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
+                    val sampleMsg = stringResource(R.string.battery_voice_sample, live.level.coerceAtLeast(80))
+                    val activeToneTitle = savedToneName.ifBlank { defaultToneLabel }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = if (toneAlertOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.battery_tone_alert), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.battery_saved_tone_label, activeToneTitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (toneAlertOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TonalSwitch(checked = toneAlertOn, onCheckedChange = viewModel::setToneAlertEnabled)
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.RecordVoiceOver,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = if (voiceAlertOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -628,8 +662,6 @@ fun BatteryHubScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         TonalSwitch(checked = voiceAlertOn, onCheckedChange = viewModel::setVoiceAlertEnabled)
                     }
-                    val sampleMsg = stringResource(R.string.battery_voice_sample, live.level.coerceAtLeast(80))
-                    val activeToneTitle = savedToneName.ifBlank { defaultToneLabel }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -637,11 +669,9 @@ fun BatteryHubScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.battery_saved_tone_label, activeToneTitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = stringResource(R.string.battery_tone_voice_exclusive_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),

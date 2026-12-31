@@ -992,4 +992,6 @@
     <string name="qr_esim_action">Open Network Settings</string>
     <string name="qr_app_uri_action">Open App Link</string>
     <string name="qr_no_handler">No installed app can open this QR link.</string>
+    <string name="battery_tone_alert">Alarm Tone</string>
+    <string name="battery_tone_voice_exclusive_hint">Tone and Voice play one at a time — turning one ON turns the other OFF. Both settings stay saved.</string>
 </resources>

@@ -29,6 +29,7 @@ data class UserPrefs(
     val batteryMonitorEnabled: Boolean = false,
     val chargingOnlyAutoMode: Boolean = false,
     val voiceAlertEnabled: Boolean = false,
+    val toneAlertEnabled: Boolean = true,
     val defaultAlarmSoundUri: String? = null,
     val defaultAlarmSoundName: String = "",
     val saveScanHistory: Boolean = true,
@@ -95,6 +96,7 @@ class UserPreferencesRepository(private val context: Context) {
             batteryMonitorEnabled = p[Keys.BATTERY_MONITOR] ?: false,
             chargingOnlyAutoMode = p[Keys.CHARGING_ONLY_AUTO] ?: false,
             voiceAlertEnabled = p[Keys.VOICE_ALERT] ?: false,
+            toneAlertEnabled = p[Keys.TONE_ALERT] ?: !(p[Keys.VOICE_ALERT] ?: false),
             defaultAlarmSoundUri = p[Keys.DEFAULT_ALARM_SOUND_URI],
             defaultAlarmSoundName = p[Keys.DEFAULT_ALARM_SOUND_NAME] ?: "",
             saveScanHistory = p[Keys.SAVE_SCAN_HISTORY] ?: true,
@@ -128,7 +130,18 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setFlagSecureBankQr(v: Boolean) { context.vmDataStore.edit { it[Keys.FLAG_SECURE_BANK] = v } }
     suspend fun setBatteryMonitorEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.BATTERY_MONITOR] = v } }
     suspend fun setChargingOnlyAutoMode(v: Boolean) { context.vmDataStore.edit { it[Keys.CHARGING_ONLY_AUTO] = v } }
-    suspend fun setVoiceAlertEnabled(v: Boolean) { context.vmDataStore.edit { it[Keys.VOICE_ALERT] = v } }
+    suspend fun setVoiceAlertEnabled(v: Boolean) {
+        context.vmDataStore.edit {
+            it[Keys.VOICE_ALERT] = v
+            if (v) it[Keys.TONE_ALERT] = false
+        }
+    }
+    suspend fun setToneAlertEnabled(v: Boolean) {
+        context.vmDataStore.edit {
+            it[Keys.TONE_ALERT] = v
+            if (v) it[Keys.VOICE_ALERT] = false
+        }
+    }
     suspend fun setDefaultAlarmSound(uri: String?, name: String) {
         context.vmDataStore.edit {
             if (uri.isNullOrBlank()) {

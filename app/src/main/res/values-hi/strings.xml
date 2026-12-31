@@ -992,4 +992,6 @@
     <string name="qr_esim_action">नेटवर्क सेटिंग खोलें</string>
     <string name="qr_app_uri_action">ऐप लिंक खोलें</string>
     <string name="qr_no_handler">इस QR लिंक को खोलने के लिए कोई उपयुक्त ऐप नहीं मिला।</string>
+    <string name="battery_tone_alert">अलार्म टोन</string>
+    <string name="battery_tone_voice_exclusive_hint">टोन और वॉइस एक साथ नहीं बजते — एक चालू करने पर दूसरा बंद हो जाता है। दोनों की सेटिंग सुरक्षित रहती है।</string>
 </resources>

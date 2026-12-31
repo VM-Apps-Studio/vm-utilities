@@ -3,7 +3,6 @@ package com.vm.utilities.core.scheduling
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import com.vm.utilities.core.prefs.UserPreferencesRepository
 import com.vm.utilities.service.BatteryMonitorService
 import com.vm.utilities.service.ChargingTriggerJobService
@@ -28,6 +27,10 @@ class BootAndTimeReceiver : BroadcastReceiver() {
                 if (prefs.batteryMonitorEnabled) {
                     if (prefs.chargingOnlyAutoMode) {
                         ChargingTriggerJobService.schedule(context)
+                        // If charger is already connected at boot/update time, start immediately without waiting.
+                        if (ChargingTriggerJobService.isCurrentlyCharging(context)) {
+                            BatteryMonitorService.start(context)
+                        }
                     } else {
                         ChargingTriggerJobService.cancel(context)
                         BatteryMonitorService.start(context)
